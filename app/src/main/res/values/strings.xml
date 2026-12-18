@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Crafting Kingdom Access</string>
+
+    <!-- ===== what the engine says back after an action ===== -->
+    <string name="unknown_place">Unknown place.</string>
+    <string name="location_costs">%1$s costs %2$s gold. You have %3$s.</string>
+    <string name="location_bought">You bought the %1$s for %2$s gold. It has %3$d slot.</string>
+    <string name="location_here">You are at the %1$s. %2$d slots.</string>
+    <string name="location_not_owned">You do not own the %1$s.</string>
+    <string name="slot_costs">An extra slot costs %1$s gold. You have %2$s.</string>
+    <string name="slot_bought">Bought slot %1$d for %2$s gold.</string>
+    <string name="no_such_slot">No such slot.</string>
+    <string name="unknown_product">Unknown product.</string>
+    <string name="slot_busy">That slot is busy producing.</string>
+    <string name="product_locked">%1$s is locked.</string>
+    <string name="product_already_unlocked">%1$s is already unlocked.</string>
+    <string name="slot_will_make">Slot %1$d will now make %2$s.</string>
+    <string name="unlock_costs">Unlocking %1$s costs %2$s gold. You have %3$s.</string>
+    <string name="unlocked">Unlocked %1$s for %2$s gold.</string>
+    <string name="choose_product_first">Choose a product for that slot first.</string>
+    <string name="already_producing">Already producing %1$s.</string>
+    <string name="storage_full">Your storage is full. Sell something first.</string>
+    <string name="not_enough_ingredients">Not enough ingredients for %1$s.</string>
+    <string name="production_started">Started %1$s at slot %2$d, %3$d seconds.</string>
+    <string name="production_finished">Finished producing %1$s.</string>
+    <string name="automation_costs">Automation costs %1$s gold. You have %2$s.</string>
+    <string name="automation_bought">Automation bought for slot %1$d for %2$s gold. It runs for %3$d minutes, and restarting it is free from now on.</string>
+    <string name="automation_restarted">Slot %1$d is automated for %2$d minutes.</string>
+    <string name="nothing_to_sell">You have no %1$s to sell.</string>
+    <string name="sold">Sold %1$d %2$s for %3$s gold.</string>
+    <string name="sold_all">Sold %1$s for %2$s gold.</string>
+    <string name="storage_empty">Your storage is empty.</string>
+    <string name="storage_extension_costs">Storage extension costs %1$s gold. You have %2$s.</string>
+    <string name="storage_now">Storage is now %1$s, adding %2$d each time.</string>
+    <string name="unknown_quest">Unknown quest.</string>
+    <string name="quest_not_finished">That quest is not finished yet.</string>
+    <string name="quest_already_claimed">That reward is already yours. Reroll it for a new quest.</string>
+    <string name="quest_claimed">Claimed %1$s.</string>
+    <string name="quest_claimed_gold">Claimed %1$s. You also get %2$s gold.</string>
+    <string name="reroll_costs">A reroll costs %1$s gold. You have %2$s.</string>
+    <string name="reroll_none">There is no other quest of that step to reroll into.</string>
+    <string name="rerolled">Rerolled into %1$s for %2$s gold.</string>
+
+    <!-- ===== quest wording: a task phrase, a reward phrase, then the two joined ===== -->
+    <string name="quest_task_sell">sell %1$s %2$s</string>
+    <string name="quest_task_gold">have %1$s gold in the bank</string>
+    <string name="quest_task_storage">have %1$s storage</string>
+    <string name="quest_task_slots">have %1$s production slots</string>
+    <string name="quest_task_automations">buy %1$s automations</string>
+    <string name="quest_task_boosts">use %1$s boosts</string>
+    <string name="quest_task_chests">open %1$s treasure chests</string>
+    <string name="quest_reward_sales">%1$d percent higher sale prices at %2$s</string>
+    <string name="quest_reward_output">one more %1$s per cycle</string>
+    <string name="quest_reward_speed">%1$d percent faster production at %2$s</string>
+    <string name="quest_reward_automation_duration">%1$d minutes longer automation</string>
+    <string name="quest_reward_automation_cost">%1$d percent cheaper automation at %2$s</string>
+    <string name="quest_reward_slot_cost">%1$d percent cheaper extra slots at %2$s</string>
+    <string name="quest_reward_slot_and_automation_cost">%1$d percent cheaper slots and automation at %2$s</string>
+    <string name="quest_reward_recipe_cost">%1$d percent cheaper unlocking %2$s</string>
+    <string name="quest_reward_storage_cost">%1$d percent cheaper storage</string>
+    <string name="quest_reward_gold">%1$d gold</string>
+    <string name="quest_reward_boost_slot">one more boost slot</string>
+    <string name="quest_reward_boost_duration">%1$d minutes longer boosts</string>
+    <string name="quest_reward_chest">%1$d percent more gold in chests</string>
+    <string name="quest_reward_refresh">restart all automations at %1$s</string>
+    <string name="quest_line">%1$s, for %2$s</string>
+
+    <!-- ===== princess, estate, boosts, chest, ascension ===== -->
+    <string name="princess_already">The princess has already given you today\'s gift. Come back after midnight UTC.</string>
+    <string name="princess_gift">The princess gave you %1$s gold. Her favour is now %2$d percent on all sale prices.</string>
+    <string name="estate_done">Your estate is fully built.</string>
+    <string name="estate_need">You need %1$d %2$s in storage and you have %3$d.</string>
+    <string name="estate_built">Your estate is now level %1$d. Storage extensions now add %2$d.</string>
+    <string name="estate_gold_costs">Building this level with gold costs %1$s. You have %2$s.</string>
+    <string name="estate_gold_paid">You paid %1$s gold. Your estate is now level %2$d.</string>
+    <string name="boost_slot_unknown">No such boost slot.</string>
+    <string name="boost_slot_busy">That boost slot is busy.</string>
+    <string name="unknown_boost">Unknown boost.</string>
+    <string name="boost_locked">%1$s is still locked.</string>
+    <string name="boost_costs">Activating a boost costs %1$s gold. You have %2$s.</string>
+    <string name="boost_active">Boost %1$s active in slot %2$d for %3$d minutes.</string>
+    <string name="no_chest">There is no chest on the map yet.</string>
+    <string name="chest_found">You found %1$s gold in the chest.</string>
+    <string name="ascended">Ascended. Round %1$d. You kept %2$d quest rewards.</string>
+
+    <!-- ===== large numbers, written out in full ===== -->
+    <string name="number_million">%1$s million</string>
+    <string name="number_billion">%1$s billion</string>
+    <string name="number_trillion">%1$s trillion</string>
+
+    <!-- ===== joining pieces into one sentence ===== -->
+    <string name="count_then_name">%1$d %2$s</string>
+    <string name="list_separator">, </string>
+
+    <!-- ===== the map ===== -->
+    <string name="map_header">World map. You have %1$s gold, %2$s of %3$s storage. Round %4$d.</string>
+    <string name="nav_city">City, sell your goods</string>
+    <string name="nav_castle">Castle, quests and ascension</string>
+    <string name="nav_boosts">Boosts, %1$d active of %2$d</string>
+    <string name="nav_princess">Princess, daily gift, favour %1$d percent</string>
+    <string name="nav_estate">Estate, level %1$d</string>
+    <string name="nav_chest">Treasure chest on the map. Open it</string>
+    <string name="nav_options">Options, volume, notifications and save</string>
+    <string name="loc_yours">%1$s, yours, %2$d slots, %3$d producing</string>
+    <string name="loc_price">%1$s, %2$s gold</string>
+
+    <!-- ===== one production site ===== -->
+    <string name="screen_header">%1$s. %2$d slots.</string>
+    <string name="slot_empty">Slot %1$d, empty, choose a product</string>
+    <string name="slot_idle">Slot %1$d, idle</string>
+    <string name="slot_producing">Slot %1$d, producing %2$s, %3$s seconds left</string>
+    <string name="slot_idle_automated">Slot %1$d, idle, automated for %2$s more minutes</string>
+    <string name="slot_producing_automated">Slot %1$d, producing %2$s, %3$s seconds left, automated for %4$s more minutes</string>
+    <string name="slot_change_product">Slot %1$d, choose a different product</string>
+    <string name="automation_restart_free">Restart automation for slot %1$d, free</string>
+    <string name="automation_buy">Buy automation for slot %1$d for %2$s gold</string>
+    <string name="buy_slot">Buy another slot for %1$s gold</string>
+    <string name="back_to_map">Back to the map</string>
+    <string name="back">Back</string>
+
+    <!-- ===== choosing a product ===== -->
+    <string name="product_line">%1$s, %2$s gold each, %3$d seconds</string>
+    <string name="product_locked_line">%1$s, locked, unlock for %2$s gold</string>
+    <string name="picker_header">Choose a product for slot %1$d.</string>
+
+    <!-- ===== the city, where goods are sold ===== -->
+    <string name="city_header">City. %1$s of %2$s storage used. %3$s gold.</string>
+    <string name="city_line">%1$s, %2$d in storage, %3$s gold each. Sell all %4$d</string>
+    <string name="sell_everything">Sell everything</string>
+    <string name="extend_storage">Extend storage by %1$d for %2$s gold</string>
+
+    <!-- ===== the princess ===== -->
+    <string name="princess_header">Princess. Favour %1$d percent on every sale price. Stamp %2$d.</string>
+    <string name="princess_take">Take today\'s gift, %1$s gold</string>
+    <string name="princess_taken">Today\'s gift is already taken. The next one is after midnight UTC.</string>
+    <string name="princess_favour_note">Favour adds %1$d percent to every sale price, and resets if you miss a day.</string>
+
+    <!-- ===== the estate ===== -->
+    <string name="estate_header">Estate, level %1$d. Storage extensions add %2$d each.</string>
+    <string name="estate_needs">Level %1$d needs %2$s</string>
+    <string name="estate_build_goods">Build it with the goods</string>
+    <string name="estate_build_gold">Build it with gold, %1$s</string>
+
+    <!-- ===== boosts ===== -->
+    <string name="boosts_header">Boosts. %1$d active of %2$d. Activation costs %3$s gold.</string>
+    <string name="boost_slot_active">Slot %1$d, %2$s, %3$s minutes left</string>
+    <string name="boost_slot_empty">Slot %1$d, empty. Choose a boost</string>
+    <string name="boost_line">%1$s, %2$s</string>
+    <string name="boost_line_locked">%1$s, %2$s, locked</string>
+    <string name="boost_is_locked">%1$s is locked.</string>
+    <string name="all_boost_slots_busy">All boost slots are busy.</string>
+    <string name="boost_effect_sales">%1$d percent higher sale prices</string>
+    <string name="boost_effect_output">%1$d more %2$s per cycle</string>
+    <string name="boost_effect_speed">%1$d percent faster production at %2$s</string>
+    <string name="boost_effect_slots">%1$d percent cheaper slots</string>
+    <string name="boost_effect_unlocks">%1$d percent cheaper unlocks</string>
+    <string name="boost_effect_gold">%1$d gold every second</string>
+
+    <!-- ===== the castle, where quests are ===== -->
+    <string name="castle_header">Castle. Quests. Showing %1$s.</string>
+    <string name="quest_category_selected">%1$s, selected</string>
+    <string name="quest_category_show">Show %1$s quests</string>
+    <string name="quests_in_category">%1$d quests in this category.</string>
+    <string name="quest_completed">%1$s. Completed.</string>
+    <string name="quest_progress">%1$s. Progress %2$s of %3$s.</string>
+    <string name="quest_progress_claim">%1$s. Progress %2$s of %3$s. Complete. Claim</string>
+    <string name="quest_reroll">Reroll it for %1$s gold</string>
+    <string name="ascend">Ascend and start a new round</string>
+    <string name="cat_all">All</string>
+    <string name="cat_selling">Selling</string>
+    <string name="cat_boosts">Boosts</string>
+    <string name="cat_gold">Gold</string>
+    <string name="cat_chests">Chests</string>
+    <string name="cat_storage">Storage</string>
+    <string name="cat_automations">Automations</string>
+    <string name="cat_slots">Slots</string>
+
+    <!-- ===== options ===== -->
+    <string name="options_header_on">Options. Music %1$d percent, effects %2$d percent, notifications on.</string>
+    <string name="options_header_off">Options. Music %1$d percent, effects %2$d percent, notifications off.</string>
+    <string name="music_now">Music %1$d percent.</string>
+    <string name="effects_now">Effects %1$d percent.</string>
+    <string name="notifications_toggle_off">Turn production notifications off</string>
+    <string name="notifications_toggle_on">Turn production notifications on</string>
+    <string name="notifications_now_on">Notifications on.</string>
+    <string name="notifications_now_off">Notifications off.</string>
+    <string name="export_save">Export save to a file and the clipboard</string>
+    <string name="import_save">Load save from the clipboard</string>
+    <string name="save_written">Save written to %1$s and copied to the clipboard.</string>
+    <string name="save_write_failed">Could not write the save: %1$s</string>
+    <string name="clipboard_empty">The clipboard is empty.</string>
+    <string name="save_loaded">Save loaded from the clipboard.</string>
+    <string name="clipboard_not_save">That clipboard text is not a save file.</string>
+    <string name="clipboard_label">Crafting Kingdom save</string>
+
+    <!-- ===== spoken focus and message joining ===== -->
+    <string name="item_selected">%1$s, selected</string>
+    <string name="message_then_item">%1$s. %2$s</string>
+
+    <string name="language_row_system">Language, %1$s, following the phone</string>
+    <string name="language_row_set">Language, %1$s</string>
+    <string name="lang_english">English</string>
+    <string name="lang_indonesian">Indonesian</string>
+    <string name="music_slider">Music volume</string>
+    <string name="sfx_slider">Effects volume</string>
+    <string name="music_row_muted">Music muted. Unmute music</string>
+    <string name="music_row_on">Music on at %1$d percent. Mute music</string>
+    <string name="sfx_row_muted">Effects muted. Unmute effects</string>
+    <string name="sfx_row_on">Effects on at %1$d percent. Mute effects</string>
+    <string name="music_muted_now">Music muted.</string>
+    <string name="music_on_now">Music on at %1$d percent.</string>
+    <string name="sfx_muted_now">Effects muted.</string>
+    <string name="sfx_on_now">Effects on at %1$d percent.</string>
+
+    <!-- ===== the background watcher ===== -->
+    <string name="watch_channel_alerts">Production alerts</string>
+    <string name="watch_channel_service">Background watch</string>
+    <string name="watch_title">Crafting Kingdom Access</string>
+    <string name="watch_text">Watching your production while the game is closed</string>
+    <string name="watch_full_title">Your storage is full</string>
+    <string name="watch_full_text">Production has stopped. Sell something to get going again.</string>
+    <string name="watch_auto_title">An automation has finished</string>
+    <string name="watch_auto_text">Open the game to restart it.</string>
+
+    <!-- ===== boost names, exactly as the original game showed them ===== -->
+    <string name="boost_name_PrivateInvestor">Bag of Gold</string>
+    <string name="boost_name_FastLearner">Quick Study</string>
+    <string name="boost_name_Salesman">Salesman</string>
+    <string name="boost_name_RealEstateMogul">Real Estate Mogul</string>
+    <string name="boost_name_MasterJeweler">Master Jeweler</string>
+    <string name="boost_name_MasterLumberjack">Master Lumberjack</string>
+    <string name="boost_name_MasterFarmer">Master Farmer</string>
+    <string name="boost_name_MasterGrinder">Master of Stones</string>
+    <string name="boost_name_MasterSmelter">Master Smelter</string>
+    <string name="boost_name_MasterBlacksmith">Master Blacksmith</string>
+    <string name="boost_name_MasterMiner">Master Miner</string>
+    <string name="boost_name_MasterWorker">Master Worker</string>
+    <string name="boost_name_MiningCart">Mining Cart</string>
+    <string name="boost_name_GemCutter">Gem Cutter</string>
+    <string name="boost_name_SharpenedAxe">Sharpened Axe</string>
+    <string name="boost_name_IronTongues">Iron Tongues</string>
+    <string name="boost_name_AnimalWhisperer">Animal Whisperer</string>
+    <string name="boost_name_Loom">Loom</string>
+    <string name="boost_name_Pickaxe">Pickaxe</string>
+    <string name="boost_name_Anvil">Anvil</string>
+
+    <!-- ===== site and product names, so a second language can carry them too ===== -->
+    <string name="site_Lumberyard">Lumberyard</string>
+    <string name="site_Farm">Farm</string>
+    <string name="site_Quarry">Quarry</string>
+    <string name="site_Blacksmith">Blacksmith</string>
+    <string name="site_Furnace">Furnace</string>
+    <string name="site_Workshop">Workshop</string>
+    <string name="site_Mine">Mine</string>
+    <string name="site_Jeweler">Jeweler</string>
+    <string name="product_Alloy">Alloy</string>
+    <string name="product_Armor">Armor</string>
+    <string name="product_Barrel">Barrel</string>
+    <string name="product_Belt">Belt</string>
+    <string name="product_Cart">Cart</string>
+    <string name="product_Cheese">Cheese</string>
+    <string name="product_Clothes">Clothes</string>
+    <string name="product_Coal">Coal</string>
+    <string name="product_Copper">Copper</string>
+    <string name="product_CopperOre">Copper Ore</string>
+    <string name="product_Crown">Crown</string>
+    <string name="product_Cut_Stone">Cut Stone</string>
+    <string name="product_DiamondRing">Diamond Ring</string>
+    <string name="product_Diamonds">Diamonds</string>
+    <string name="product_Fabric">Fabric</string>
+    <string name="product_FishingRod">Fishing Rod</string>
+    <string name="product_Food">Food</string>
+    <string name="product_Gold">Gold Bar</string>
+    <string name="product_GoldOre">Gold Ore</string>
+    <string name="product_Gown">Gown</string>
+    <string name="product_Grain">Grain</string>
+    <string name="product_Horseshoe">Horseshoe</string>
+    <string name="product_IronOre">Iron Ore</string>
+    <string name="product_Ladder">Ladder</string>
+    <string name="product_Leather">Leather Strips</string>
+    <string name="product_Logs">Logs</string>
+    <string name="product_Marble_Block">Marble Block</string>
+    <string name="product_Meat">Meat</string>
+    <string name="product_Metal">Metal</string>
+    <string name="product_MetalParts">Metal Parts</string>
+    <string name="product_Platinum_Ore">Platinum Ore</string>
+    <string name="product_Pot">Pots</string>
+    <string name="product_Quartz">Quartz</string>
+    <string name="product_RawDiamonds">Raw Diamonds</string>
+    <string name="product_Rug">Rug</string>
+    <string name="product_Salt">Salt</string>
+    <string name="product_Silver">Silver Bar</string>
+    <string name="product_SilverNecklace">Silver Necklace</string>
+    <string name="product_SilverOre">Silver Ore</string>
+    <string name="product_Steel">Steel</string>
+    <string name="product_Stew">Stew</string>
+    <string name="product_Stone">Stone</string>
+    <string name="product_Sword">Sword</string>
+    <string name="product_Tiara">Tiara</string>
+    <string name="product_Timber">Timber</string>
+    <string name="product_Tools">Tools</string>
+    <string name="product_Weapon">Weapons</string>
+    <string name="product_Wool">Wool</string>
+</resources>

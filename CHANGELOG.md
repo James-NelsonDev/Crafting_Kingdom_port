@@ -1,0 +1,152 @@
+# Crafting Kingdom Access - build notes
+
+Build with the toolchain at /tmp/sdk (JDK 17 at /tmp/sdk/jdk-17.0.21.1+2, Android SDK at
+/tmp/sdk/android-sdk, Gradle 8.7 at /tmp/sdk/gradle-8.7). If /tmp has been wiped, reinstall:
+JDK 17 (Adoptium tarball), commandline-tools 11076708, platforms;android-34, build-tools;34.0.0,
+gradle-8.7-bin.zip.
+
+    export JAVA_HOME=/tmp/sdk/jdk-17.0.21.1+2
+    export ANDROID_HOME=/tmp/sdk/android-sdk
+    export PATH=$JAVA_HOME/bin:/tmp/sdk/gradle-8.7/bin:$PATH
+    cd ~/projects/crafting-kingdom
+    gradle --no-daemon assembleDebug testDebugUnitTest
+
+Output: app/build/outputs/apk/debug/app-debug.apk
+
+## Source map
+- app/src/main/assets/gamedata.json  - the tables extracted from the original APK (32 products,
+  8 sites with 36-step price curves, 501 quests, boosts, estate levels). Regenerate from
+  /downloads/crafting-kingdom-data.json or from the teardown at /tmp/ck.
+- Data.kt   - parsing of those tables
+- Game.kt   - state, integer-only economy maths, production, automation, selling, quest chains,
+              ascension, save/load. Tuning object at the top holds every PLACEHOLDER value.
+- MainActivity.kt - Compose UI, TalkBack semantics, self-voiced mode, gestures, live region
+
+## Teardown artefacts (may be gone if /tmp was wiped)
+/tmp/ck/apk              unzipped original APK
+/tmp/ck/src              decompiled Assembly-CSharp (C# with empty method bodies)
+/tmp/ck/gamedata.json    raw extracted tables
+/tmp/ck/cpp2il_out       dummy DLLs used for the typetree reads
+Original APK: /downloads/Crafting_Kingdom_Original_Unity.apk (87,253,067 bytes, md5 1d79a02672faec8846f48168a3f42ac4)
+
+## Not yet done
+- Not run on a device or emulator.
+- Placeholders in Tuning: start gold, start storage, storage extension size and price,
+  automation minutes, units per cycle, quests offered.
+- Not built: princess, estate, boosts (5 slots, independent timers, additive), treasure chests,
+  merchant, notifications, cloud save, offline catch-up beyond the tick loop.
+- Open with James: save compatibility, free-unlock quirk, boost/reroll cost, per-minute rounding.
+
+## Settled decisions (Dec 18, 8:30 AM, from James)
+- Start fresh: no import of his existing save.
+- Free-unlock quirk: fix it. Metal Parts, Pot and Fabric must behave like their siblings.
+- Add NEW content: more products, their recipes, and a 14-deep sell quest chain for each.
+- Quest chain ladder he specified: sell 100 = +10% sale prices at that site; 1,000 = automations
+  and extra slots 15% cheaper; 5,000 = +5 min automation; 10,000 = produce two per cycle
+  permanently; rest per the original tables.
+- Boost activation and quest rerolls cost GOLD now, cheap early and scaling with progression.
+- Princess favour resets 00:00 UTC.
+- Estate can be paid in the products it wants OR a very large amount of gold.
+- Five boost slots, independent timers per slot, duplicates additive.
+- Gems, ads and in-app purchases removed entirely.
+
+## Still unanswered by him
+- Bag of Gold rounding: exact per-minute total (remainder carried) vs flat truncated ticks.
+- Whether claiming the returned rerolled quest pays its reward a second time.
+
+## Blocked on tooling
+Real starting constants (gold, storage cap, extension size and price, automation minutes,
+units per cycle, quests offered) live in scene objects. UnityPy typetree generation fails for
+Gameplay and Database because GoogleMobileAds.Editor.dll is missing from the Cpp2IL output.
+Options: build a stub assembly with the .NET SDK at /tmp/rev/dotnet and retry, or ask James for
+the six numbers.
+
+## 0.2 (Dec 18, 09:32)
+In: original audio wired (24 effects + music ogg), Options screen (music/effects volume, notifications
+toggle, export/import save), background WatchService with persistent notification, his real constants,
+uniform ladder, 16 new products + 224 quests (48 products / 725 quests), three unlock fixes, reroll
+pays once, quest categories.
+Uploaded: CraftingKingdomAccess-0.2.apk (13.6 MB); 0.1 trashed.
+Curves still mine: storage extension x1.5 per purchase from 300; reroll 50 x (sites+1) x (ascension+1);
+music default 40, effects 80.
+Not done: Indonesian text, princess, estate, boosts (5 slots), chests, merchant.
+
+## 0.3 (Dec 18, 12:12)
+In: his map order (City, Castle, Boosts, Princess, Estate, then 8 sites), random-position chests,
+Princess screen (UTC-midnight gift, favour adds to sale prices), Estate screen (goods or gold route,
++10 storage per level), Boosts screen (5 slots, all 20 boosts, gold activation, additive stacking,
+Bag of Gold remainder-carried per second), production sound loops while producing, finished chime only
+on the focused slot, focus click and bounds sounds.
+18 engine tests pass. Uploaded 0.3; 0.2 trashed.
+Curves still mine: boost cost 200 x progress, boost duration 10 min, princess gift 100 x stamp,
+estate gold route 50x goods worth, storage extension x1.5, reroll 50 x progress.
+Not done: Indonesian, merchant, notifications for chest/princess, cloud save.
+
+## 0.4 (Dec 18, 12:27)
+In: boost display names fixed (Bag of Gold was listed as PrivateInvestor), chest chimes every
+20 s while present (Tuning.CHEST_CHIME_MS), automation bought once per slot then free restarts
+(Slot.automationOwned). 20 engine tests pass. Uploaded 0.4; 0.3 trashed.
+
+## 0.5 (Dec 18, 12:32)
+In: removed every contentDescription so each control announces once (AccessibilityAuditTest guards it),
+chest chime only on the map screen, production loop tied to any producing slot at the site (not to
+focus, which never existed under TalkBack), finished chime restored for the slot he last selected.
+22 tests pass. Uploaded 0.5; 0.4 trashed.
+
+## 0.6 (Dec 18, 12:51)
+In: Sound.visible gate so nothing plays while the app is backgrounded (all sources), finished chime
+requires being on that site with that slot selected and clears on navigation, chest loops continuously
+on its own stream while on the map, quest categories gated by owned sites and unlocked recipes.
+25 tests pass. Uploaded 0.6; 0.5 trashed.
+
+## 0.7 (Dec 18, 12:52)
+In: quest progress wired for every category (chests opened, boosts used, per-site slot counts,
+products produced, ascensions, recipes, sites), progress clamped at target, claim opens exactly when
+met, plus a test that fails if the data contains a quest type with no tracking. 31 tests pass.
+Uploaded 0.7; 0.6 trashed.
+
+## 0.8 (Dec 18, 13:26)
+In: quest ladders keep completed steps with the next step beneath them (Engine.questBoard),
+all nine boost quests pay +5 min boost duration instead of a slot, accumulating quests record a
+baseline when they open so they start from zero (state, not deltas, for gold/storage/slots).
+34 tests pass. Uploaded 0.8; 0.7 trashed.
+
+## 0.9 (Dec 18, 16:22)
+In: every spoken word moved into res/values/strings.xml (196 entries) behind Texts.s/Msg, so a
+language drops in as res/values-<lang>/strings.xml with no code change. Engine returns Msg (text +
+its own sound) instead of a sentence the UI had to guess a sound from. Glued fragments restructured
+into whole sentences; the quest task phrase, quest reward phrase, quest_line, count_then_name and
+list_separator remain pieces by design. Products gained `display` (14 were speaking internal ids:
+Iron Ore, Weapons, Metal Parts, Leather Strips, Silver Bar, Copper Ore, Gold Bar, Silver Ore,
+Fishing Rod, Diamond Ring, Gold Ore, Silver Necklace, Pots, Raw Diamonds) with `name` kept as the
+save/data key. Tests read strings.xml through TestStrings; 40 tests pass, 6 new in LocalisationTest.
+Uploaded 0.9; 0.8 trashed. Indonesian not wired: values-in/strings.xml is created only when the
+words arrive, because an empty one blanks the UI.
+
+## after 0.9 (Dec 18, 16:26)
+Numbers written out in full per James: million / billion / trillion, never M, B or T. The three words
+are strings (number_million/billion/trillion) so Indonesian gets juta / miliar from the same table.
+This is in the tree, NOT in the 0.9 APK he holds; 0.9 still prints 1.2M. 40 tests pass.
+Indonesian source material handed to main: original's Indonesian for 8 sites, 20 boosts, 32 of 48
+products (16 have no original), the quest task/reward phrases, and a 63 direct / 88 related / 48
+mine-alone mapping of the 199 strings. values-in/strings.xml deliberately still absent.
+
+## 0.9.1 (Dec 18, 16:41)
+Indonesian in, from James's approved text: res/values-in/strings.xml (254 entries) against English in
+res/values/strings.xml (255). Names go through tables rather than being resource names: site_<Name>
+and product_<Name>, resolved by Data.siteName / Data.displayOf, so the data file and the save keep
+their internal names. app_name is English only. Numbers written out in both languages
+(number_million/billion/trillion = juta/miliar/triliun). 42 tests pass; two new ones guard locale
+parity (same keys, same placeholders) and format every Indonesian sentence to catch a bad slot.
+Uploaded 0.9.1; 0.9 trashed. Verified in the APK with aapt2, not just the source.
+
+## 0.9.2 (Dec 18, 17:46)
+In: language row in Options (follow the phone -> English -> Indonesian), applied through
+attachBaseContext in MainActivity and WatchService so the override covers notifications too, and
+recreate() on change. Music and effects are adjustable slider nodes (progressBarRangeInfo +
+setProgress, 10% steps) instead of up/down buttons; self-voiced mode drags the row to adjust and
+speaks the value; the effects slider plays a click at the new level. Separate mute switches for
+music and effects: mute never touches the stored level, so unmute restores it, and the Options
+header shows the effective level. Muting effects stops running loops. 14 new strings written in
+Indonesian by me (pending James's review). 47 tests pass; five new in OptionsTest.
+Uploaded 0.9.2; 0.9.1 trashed (first trash call used a mangled id and 404'd, retried with the real one).

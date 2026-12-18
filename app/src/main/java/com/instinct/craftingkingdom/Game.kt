@@ -1,0 +1,922 @@
+package com.instinct.craftingkingdom
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.random.Random
+
+/**
+ * Values James gave on Dec 18. Anything still marked PLACEHOLDER is not his and not the
+ * original's, and lives here so it changes in one place.
+ */
+object Tuning {
+    const val START_GOLD = 1_000L
+    const val START_STORAGE = 100
+    const val STORAGE_PER_EXTENSION = 100          // plus 10 per estate level
+    const val STORAGE_EXTENSION_BASE_PRICE = 300L  // then x1.5 each time (PLACEHOLDER curve)
+    const val AUTOMATION_MINUTES = 10
+    const val AUTOMATION_MINUTES_PER_QUEST = 5
+    const val UNITS_PER_CYCLE = 1
+    const val REROLL_BASE_COST = 50L               // designed curve, scales with progress
+    const val BOOST_BASE_COST = 200L               // designed curve, scales with progress
+    const val BOOST_MINUTES = 10                   // designed base duration
+    const val BOOST_SLOTS = 5
+    const val PRINCESS_GIFT_BASE = 100L            // designed
+    const val PRINCESS_FAVOUR_PER_GIFT = 10        // designed, percent
+    const val PRINCESS_FAVOUR_MAX = 50
+    const val ESTATE_GOLD_MULTIPLIER = 50L         // designed: gold route costs this many times the goods' worth
+    const val CHEST_MIN_MS = 3 * 60_000L
+    const val CHEST_MAX_MS = 8 * 60_000L
+    const val CHEST_CHIME_MS = 20_000L             // how often a waiting chest announces itself
+}
+
+data class Slot(
+    var product: Int = -1,
+    var start: Long = 0L,
+    var durSec: Int = 0,
+    var autoUntil: Long = 0L,
+    var count: Int = 0,
+    var automationOwned: Boolean = false
+) {
+    val producing: Boolean get() = product >= 0 && start > 0L
+}
+
+data class TickResult(val message: Msg, val slots: List<Pair<String, Int>>)
+
+data class BoostSlot(
+    var boostId: String = "",
+    var startedAt: Long = 0L,
+    var expiresAt: Long = 0L,
+    var remainder: Long = 0L,
+    var paid: Long = 0L
+) {
+    val active: Boolean get() = boostId.isNotEmpty() && expiresAt > 0L
+}
+
+data class LocState(
+    var owned: Boolean = false,
+    val slots: MutableList<Slot> = mutableListOf(),
+    var expansions: Int = 0
+)
+
+class GameState {
+    var gold: Long = Tuning.START_GOLD
+    var storageCap: Int = Tuning.START_STORAGE
+    var storageExtensions: Int = 0
+    var estateLevel: Int = 0
+    var ascensions: Int = 0
+    var nextStoragePrice: Long = Tuning.STORAGE_EXTENSION_BASE_PRICE
+    val storage: MutableMap<Int, Int> = mutableMapOf()
+    val sold: MutableMap<Int, Long> = mutableMapOf()
+    val produced: MutableMap<Int, Long> = mutableMapOf()
+    val recipes: MutableSet<Int> = mutableSetOf()
+    val locations: MutableMap<String, LocState> = mutableMapOf()
+    /** quest ids whose reward has been granted. A quest pays once, ever. */
+    val claims: MutableSet<String> = mutableSetOf()
+    /** quest id -> the counter value when that step became available, so it starts from zero */
+    val questBaseline: MutableMap<String, Long> = mutableMapOf()
+
+    /** quest id -> the product it was rerolled into, so the original stays visible */
+    val rerolled: MutableMap<String, String> = mutableMapOf()
+
+    // princess
+    var princessStamp: Int = 0
+    var princessLastGiftDay: Long = 0L
+    var princessFavour: Int = 0
+
+    // estate
+    var estateLevelsBuilt: Int = 0
+
+    // boosts: five slots, each with its own timer and its own Bag of Gold remainder
+    val boostSlots: MutableList<BoostSlot> = MutableList(Tuning.BOOST_SLOTS) { BoostSlot() }
+
+    // treasure chest
+    var chestAt: Long = 0L
+    var chestGold: Long = 0L
+    var chestIndex: Int = -1
+    var chestsOpened: Int = 0
+    var boostsUsed: Int = 0
+
+    fun storageUsed(): Int = storage.values.sum()
+
+    fun loc(name: String): LocState = locations.getOrPut(name) { LocState() }
+
+    // ---- scoped modifiers, integer percentages only ---------------------------------------
+
+    private fun claimsOf(type: String): List<QuestDef> =
+        claims.mapNotNull { Data.quest(it) }.filter { it.rewardType == type }
+
+    private fun sumFor(type: String, location: String? = null, product: String? = null): Long {
+        val fromQuests = claimsOf(type).filter { q ->
+            (location == null || q.affectedLocation == location) &&
+                (product == null || q.affectedProduct == product)
+        }.sumOf { it.rewardValue.toLong() }
+        // active boosts add on top, per slot, so five of the same boost is five times the effect
+        val now = System.currentTimeMillis()
+        val fromBoosts = boostSlots.filter { it.active && it.expiresAt > now }
+            .mapNotNull { Data.boost(it.boostId) }
+            .filter { it.rewardType == type }
+            .filter { b ->
+                when {
+                    b.affectedProduct != "None" -> product == b.affectedProduct
+                    b.affectedLocation != "None" -> location == b.affectedLocation
+                    else -> true
+                }
+            }
+            .sumOf { it.value.toLong() }
+        return fromQuests + fromBoosts
+    }
+
+    private fun applyPct(base: Long, percent: Long): Long = max(1L, base * (100L + percent) / 100L)
+
+    fun salesPct(location: String): Long = sumFor("SalesPrice", location = location).coerceIn(-90L, 900L)
+    fun speedPct(location: String): Long = sumFor("ProductionSpeed", location = location).coerceIn(-90L, 900L)
+    fun slotCostPct(location: String): Long =
+        (sumFor("BuildingCosts", location = location) + sumFor("ExpansionAndAutomationCosts", location = location))
+            .coerceIn(-90L, 900L)
+    fun automationCostPct(location: String): Long =
+        (sumFor("AutomationCosts", location = location) + sumFor("ExpansionAndAutomationCosts", location = location))
+            .coerceIn(-90L, 900L)
+    fun recipeCostPct(product: String): Long = sumFor("RecipeCost", product = product).coerceIn(-90L, 900L)
+    fun storageCostPct(): Long = sumFor("StoragePrices").coerceIn(-90L, 900L)
+    fun outputBonus(product: String): Int = sumFor("ProductionOutput", product = product).toInt()
+    fun automationBonusMinutes(): Int =
+        claimsOf("AutomationDuration").sumOf { it.rewardValue.toInt() }
+
+    fun salePrice(p: Prod): Long =
+        applyPct(p.sale, salesPct(p.location) + princessFavour.toLong())
+
+    fun productionTimeSec(p: Prod): Int =
+        max(1L, p.timeSec.toLong() * (100L + speedPct(p.location)) / 100L).toInt()
+
+    fun unitsPerCycle(p: Prod): Int = Tuning.UNITS_PER_CYCLE + outputBonus(p.name)
+
+    fun automationMinutes(): Int = Tuning.AUTOMATION_MINUTES + automationBonusMinutes()
+
+    fun boostDurationBonus(): Int = claimsOf("QuickBoostDuration").sumOf { it.rewardValue.toInt() }
+
+    fun chestBonusPct(): Long = sumFor("TreasureChestValue").coerceIn(0L, 900L)
+
+    fun applyPctPublic(base: Long, percent: Long): Long = applyPct(base, percent)
+
+    // ---- prices ---------------------------------------------------------------------------
+
+    fun slotPrice(locName: String, slotIndex: Int): Long {
+        val table = Data.priceTables[locName] ?: return 1L
+        val base = table.buildingPrices.getOrNull(slotIndex) ?: table.buildingPrices.lastOrNull() ?: 1L
+        return applyPct(base, slotCostPct(locName))
+    }
+
+    fun automationPrice(locName: String, slotIndex: Int): Long {
+        val table = Data.priceTables[locName] ?: return 1L
+        val base = table.automationPrices.getOrNull(slotIndex) ?: table.automationPrices.lastOrNull() ?: 1L
+        return applyPct(base, automationCostPct(locName))
+    }
+
+    fun recipePrice(p: Prod): Long = max(0L, p.recipePrice * (100L - recipeCostPct(p.name)) / 100L)
+
+    /** one extension adds 100 plus 10 per estate level, and costs more each time */
+    fun storageExtensionSize(): Int = Tuning.STORAGE_PER_EXTENSION + 10 * estateLevel
+
+    fun storageExtensionPrice(): Long = applyPct(nextStoragePrice, storageCostPct())
+
+    fun rerollCost(): Long {
+        val progress = 1 + locations.values.count { it.owned } + (recipes.size / 8)
+        return Tuning.REROLL_BASE_COST * progress * (1 + ascensions)
+    }
+
+    // ---- persistence ----------------------------------------------------------------------
+
+    fun toJson(): JSONObject {
+        val o = JSONObject()
+        o.put("gold", gold)
+        o.put("storageCap", storageCap)
+        o.put("storageExtensions", storageExtensions)
+        o.put("estateLevel", estateLevel)
+        o.put("ascensions", ascensions)
+        o.put("nextStoragePrice", nextStoragePrice)
+        o.put("storage", JSONObject().also { s -> storage.forEach { (k, v) -> s.put(k.toString(), v) } })
+        o.put("sold", JSONObject().also { s -> sold.forEach { (k, v) -> s.put(k.toString(), v) } })
+        o.put("produced", JSONObject().also { s -> produced.forEach { (k, v) -> s.put(k.toString(), v) } })
+        o.put("recipes", JSONArray(recipes.toList()))
+        o.put("locations", JSONObject().also { s ->
+            locations.forEach { (name, ls) ->
+                s.put(name, JSONObject().apply {
+                    put("owned", ls.owned)
+                    put("expansions", ls.expansions)
+                    put("slots", JSONArray().also { arr ->
+                        ls.slots.forEach { sl ->
+                            arr.put(JSONObject().apply {
+                                put("product", sl.product)
+                                put("start", sl.start)
+                                put("durSec", sl.durSec)
+                                put("autoUntil", sl.autoUntil)
+                                put("count", sl.count)
+                                put("automationOwned", sl.automationOwned)
+                            })
+                        }
+                    })
+                })
+            }
+        })
+        o.put("claims", JSONArray(claims.toList()))
+        o.put("questBaseline", JSONObject().also { b -> questBaseline.forEach { (k, v) -> b.put(k, v) } })
+        o.put("rerolled", JSONObject().also { r -> rerolled.forEach { (k, v) -> r.put(k, v) } })
+        o.put("princessStamp", princessStamp)
+        o.put("princessLastGiftDay", princessLastGiftDay)
+        o.put("princessFavour", princessFavour)
+        o.put("estateLevelsBuilt", estateLevelsBuilt)
+        o.put("chestAt", chestAt)
+        o.put("chestGold", chestGold)
+        o.put("chestIndex", chestIndex)
+        o.put("chestsOpened", chestsOpened)
+        o.put("boostsUsed", boostsUsed)
+        o.put("boostSlots", JSONArray().also { arr ->
+            boostSlots.forEach { b ->
+                arr.put(JSONObject().apply {
+                    put("id", b.boostId); put("startedAt", b.startedAt)
+                    put("expiresAt", b.expiresAt); put("paid", b.paid)
+                })
+            }
+        })
+        return o
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject): GameState {
+            val s = GameState()
+            s.gold = o.optLong("gold", Tuning.START_GOLD)
+            s.storageCap = o.optInt("storageCap", Tuning.START_STORAGE)
+            s.storageExtensions = o.optInt("storageExtensions", 0)
+            s.estateLevel = o.optInt("estateLevel", 0)
+            s.ascensions = o.optInt("ascensions", 0)
+            s.nextStoragePrice = o.optLong("nextStoragePrice", Tuning.STORAGE_EXTENSION_BASE_PRICE)
+            o.optJSONObject("storage")?.let { st -> st.keys().forEach { k -> s.storage[k.toInt()] = st.getInt(k) } }
+            o.optJSONObject("sold")?.let { st -> st.keys().forEach { k -> s.sold[k.toInt()] = st.getLong(k) } }
+            o.optJSONObject("produced")?.let { st -> st.keys().forEach { k -> s.produced[k.toInt()] = st.getLong(k) } }
+            o.optJSONArray("recipes")?.let { arr -> for (i in 0 until arr.length()) s.recipes.add(arr.getInt(i)) }
+            o.optJSONObject("locations")?.let { ls ->
+                ls.keys().forEach { name ->
+                    val l = ls.getJSONObject(name)
+                    val state = LocState()
+                    state.owned = l.optBoolean("owned", false)
+                    state.expansions = l.optInt("expansions", 0)
+                    l.optJSONArray("slots")?.let { arr ->
+                        for (i in 0 until arr.length()) {
+                            val so = arr.getJSONObject(i)
+                            state.slots.add(
+                                Slot(
+                                    so.optInt("product", -1),
+                                    so.optLong("start", 0L),
+                                    so.optInt("durSec", 0),
+                                    so.optLong("autoUntil", 0L),
+                                    so.optInt("count", 0),
+                                    so.optBoolean("automationOwned", false)
+                                )
+                            )
+                        }
+                    }
+                    s.locations[name] = state
+                }
+            }
+            o.optJSONArray("claims")?.let { for (i in 0 until it.length()) s.claims.add(it.getString(i)) }
+            o.optJSONObject("questBaseline")?.let { b -> b.keys().forEach { k -> s.questBaseline[k] = b.getLong(k) } }
+            o.optJSONObject("rerolled")?.let { r -> r.keys().forEach { k -> s.rerolled[k] = r.getString(k) } }
+            s.princessStamp = o.optInt("princessStamp", 0)
+            s.princessLastGiftDay = o.optLong("princessLastGiftDay", 0L)
+            s.princessFavour = o.optInt("princessFavour", 0)
+            s.estateLevelsBuilt = o.optInt("estateLevelsBuilt", 0)
+            s.estateLevel = s.estateLevelsBuilt
+            s.chestAt = o.optLong("chestAt", 0L)
+            s.chestGold = o.optLong("chestGold", 0L)
+            s.chestIndex = o.optInt("chestIndex", -1)
+            s.chestsOpened = o.optInt("chestsOpened", 0)
+            s.boostsUsed = o.optInt("boostsUsed", 0)
+            o.optJSONArray("boostSlots")?.let { arr ->
+                for (i in 0 until min(arr.length(), s.boostSlots.size)) {
+                    val b = arr.getJSONObject(i)
+                    s.boostSlots[i].boostId = b.optString("id", "")
+                    s.boostSlots[i].startedAt = b.optLong("startedAt", 0L)
+                    s.boostSlots[i].expiresAt = b.optLong("expiresAt", 0L)
+                    s.boostSlots[i].paid = b.optLong("paid", 0L)
+                }
+            }
+            return s
+        }
+    }
+}
+
+/** All game actions. Each returns a sentence to speak. */
+object Engine {
+
+    private fun saveFile(ctx: Context) = File(ctx.filesDir, "game.json")
+
+    fun load(ctx: Context): GameState {
+        val f = saveFile(ctx)
+        if (!f.exists()) return GameState()
+        return runCatching { GameState.fromJson(JSONObject(f.readText())) }.getOrElse { GameState() }
+    }
+
+    fun save(ctx: Context, s: GameState) {
+        runCatching { saveFile(ctx).writeText(s.toJson().toString()) }
+    }
+
+    // ---- locations ------------------------------------------------------------------------
+
+    fun openLocation(s: GameState, name: String): Msg {
+        val loc = Data.location(name) ?: return Msg(R.string.unknown_place, sound = "error")
+        val st = s.loc(name)
+        if (!st.owned) {
+            if (s.gold < loc.unlock) return Msg(R.string.location_costs, listOf(Data.siteName(name), fmt(loc.unlock), fmt(s.gold)), "error")
+            s.gold -= loc.unlock
+            st.owned = true
+            repeat(max(1, loc.defaultBuildings)) {
+                st.slots.add(Slot())
+                st.expansions++
+            }
+            return Msg(R.string.location_bought, listOf(Data.siteName(name), fmt(loc.unlock), st.slots.size), "new_building")
+        }
+        return Msg(R.string.location_here, listOf(Data.siteName(name), st.slots.size))
+    }
+
+    fun buySlot(s: GameState, name: String): Msg {
+        val st = s.loc(name)
+        if (!st.owned) return Msg(R.string.location_not_owned, listOf(Data.siteName(name)), "error")
+        val price = s.slotPrice(name, st.slots.size)
+        if (s.gold < price) return Msg(R.string.slot_costs, listOf(fmt(price), fmt(s.gold)), "error")
+        s.gold -= price
+        st.slots.add(Slot())
+        st.expansions++
+        return Msg(R.string.slot_bought, listOf(st.slots.size, fmt(price)), "new_building")
+    }
+
+    // ---- products -------------------------------------------------------------------------
+
+    fun selectProduct(s: GameState, name: String, slotIndex: Int, productId: Int): Msg {
+        val st = s.loc(name)
+        val slot = st.slots.getOrNull(slotIndex) ?: return Msg(R.string.no_such_slot, sound = "error")
+        val p = Data.product(productId) ?: return Msg(R.string.unknown_product, sound = "error")
+        if (p.needsRecipe && !s.recipes.contains(p.id)) return Msg(R.string.product_locked, listOf(p.display), "error")
+        if (slot.producing) return Msg(R.string.slot_busy, sound = "error")
+        slot.product = p.id
+        slot.count = 0
+        return Msg(R.string.slot_will_make, listOf(slotIndex + 1, p.display))
+    }
+
+    fun unlockRecipe(s: GameState, name: String, productId: Int): Msg {
+        val p = Data.product(productId) ?: return Msg(R.string.unknown_product, sound = "error")
+        if (s.recipes.contains(p.id)) return Msg(R.string.product_already_unlocked, listOf(p.display), "error")
+        val price = s.recipePrice(p)
+        if (s.gold < price) return Msg(R.string.unlock_costs, listOf(p.display, fmt(price), fmt(s.gold)), "error")
+        s.gold -= price
+        s.recipes.add(p.id)
+        return Msg(R.string.unlocked, listOf(p.display, fmt(price)), "new_building")
+    }
+
+    // ---- production -----------------------------------------------------------------------
+
+    private fun hasIngredients(s: GameState, p: Prod): Boolean =
+        p.ingredients.all { (ingName, need) ->
+            val ing = Data.productNamed(ingName)
+            ing != null && (s.storage[ing.id] ?: 0) >= need
+        }
+
+    private fun takeIngredients(s: GameState, p: Prod) {
+        for ((ingName, need) in p.ingredients) {
+            val ing = Data.productNamed(ingName) ?: continue
+            s.storage[ing.id] = (s.storage[ing.id] ?: 0) - need
+        }
+    }
+
+    fun startProduction(s: GameState, name: String, slotIndex: Int, now: Long): Msg {
+        val st = s.loc(name)
+        val slot = st.slots.getOrNull(slotIndex) ?: return Msg(R.string.no_such_slot, sound = "error")
+        if (slot.product < 0) return Msg(R.string.choose_product_first, sound = "error")
+        val p = Data.product(slot.product) ?: return Msg(R.string.unknown_product, sound = "error")
+        if (slot.producing) return Msg(R.string.already_producing, listOf(p.display), "error")
+        if (s.storageUsed() >= s.storageCap) return Msg(R.string.storage_full, sound = "error")
+        if (!hasIngredients(s, p)) return Msg(R.string.not_enough_ingredients, listOf(p.display), "error")
+        takeIngredients(s, p)
+        slot.start = now
+        slot.durSec = s.productionTimeSec(p)
+        slot.count = s.unitsPerCycle(p)
+        return Msg(R.string.production_started, listOf(p.display, slotIndex + 1, slot.durSec), "production")
+    }
+
+    fun tick(s: GameState, now: Long): TickResult? {
+        var finished = 0
+        val names = mutableListOf<String>()
+        val done = mutableListOf<Pair<String, Int>>()
+        for ((locName, st) in s.locations) {
+            if (!st.owned) continue
+            for ((slotIndex, slot) in st.slots.withIndex()) {
+                if (!slot.producing) continue
+                val p = Data.product(slot.product) ?: continue
+                var guard = 0
+                while (slot.producing && guard < 500) {
+                    guard++
+                    val doneAt = slot.start + slot.durSec * 1000L
+                    if (now < doneAt) break
+                    if (s.storageUsed() + slot.count > s.storageCap) {
+                        slot.start = 0L
+                        break
+                    }
+                    s.storage[p.id] = (s.storage[p.id] ?: 0) + slot.count
+                    s.produced[p.id] = (s.produced[p.id] ?: 0L) + slot.count
+                    finished++
+                    names.add(p.display)
+                    done.add(locName to slotIndex)
+                    if (slot.autoUntil > now && hasIngredients(s, p)) {
+                        takeIngredients(s, p)
+                        slot.start = doneAt
+                    } else {
+                        slot.start = 0L
+                        break
+                    }
+                }
+                if (slot.producing && slot.autoUntil in 1..now) {
+                    slot.start = 0L
+                    slot.autoUntil = 0L
+                }
+            }
+        }
+        if (finished == 0) return null
+        val summary = names.groupingBy { it }.eachCount().entries.joinToString(", ") { "${it.value} ${it.key}" }
+        return TickResult(Msg(R.string.production_finished, listOf(summary)), done)
+    }
+
+    fun automate(s: GameState, name: String, slotIndex: Int, now: Long): Msg {
+        val st = s.loc(name)
+        val slot = st.slots.getOrNull(slotIndex) ?: return Msg(R.string.no_such_slot, sound = "error")
+        if (slot.product < 0) return Msg(R.string.choose_product_first, sound = "error")
+        val minutes = s.automationMinutes()
+        if (!slot.automationOwned) {
+            val price = s.automationPrice(name, slotIndex)
+            if (s.gold < price) return Msg(R.string.automation_costs, listOf(fmt(price), fmt(s.gold)), "error")
+            s.gold -= price
+            slot.automationOwned = true
+            slot.autoUntil = now + minutes * 60_000L
+            if (!slot.producing) {
+                val p = Data.product(slot.product)!!
+                slot.start = now
+                slot.durSec = s.productionTimeSec(p)
+                slot.count = s.unitsPerCycle(p)
+            }
+            return Msg(R.string.automation_bought, listOf(slotIndex + 1, fmt(price), minutes), "automate_building")
+        }
+        slot.autoUntil = now + minutes * 60_000L
+        if (!slot.producing) {
+            val p = Data.product(slot.product)!!
+            slot.start = now
+            slot.durSec = s.productionTimeSec(p)
+            slot.count = s.unitsPerCycle(p)
+        }
+        return Msg(R.string.automation_restarted, listOf(slotIndex + 1, minutes), "automate_building")
+    }
+
+    // ---- selling and storage ---------------------------------------------------------------
+
+    fun sell(s: GameState, productId: Int, amount: Int): Msg {
+        val p = Data.product(productId) ?: return Msg(R.string.unknown_product, sound = "error")
+        val have = s.storage[productId] ?: 0
+        val n = min(have, amount)
+        if (n <= 0) return Msg(R.string.nothing_to_sell, listOf(p.display), "error")
+        val unit = s.salePrice(p)
+        s.storage[productId] = have - n
+        s.gold += unit * n
+        s.sold[productId] = (s.sold[productId] ?: 0L) + n
+        return Msg(R.string.sold, listOf(n, p.display, fmt(unit * n)), "selling_goods")
+    }
+
+    fun sellAll(s: GameState): Msg {
+        var total = 0L
+        val lines = mutableListOf<String>()
+        for ((id, have) in s.storage.toMap()) {
+            if (have <= 0) continue
+            val p = Data.product(id) ?: continue
+            val unit = s.salePrice(p)
+            s.storage[id] = 0
+            s.gold += unit * have
+            s.sold[id] = (s.sold[id] ?: 0L) + have
+            total += unit * have
+            lines.add(Texts.s(R.string.count_then_name, have, p.display))
+        }
+        if (lines.isEmpty()) return Msg(R.string.storage_empty, sound = "error")
+        return Msg(R.string.sold_all, listOf(lines.joinToString(Texts.s(R.string.list_separator)), fmt(total)), "selling_goods")
+    }
+
+    fun extendStorage(s: GameState): Msg {
+        val price = s.storageExtensionPrice()
+        if (s.gold < price) return Msg(R.string.storage_extension_costs, listOf(fmt(price), fmt(s.gold)), "error")
+        s.gold -= price
+        s.storageExtensions++
+        s.storageCap += s.storageExtensionSize()
+        s.nextStoragePrice = max(s.nextStoragePrice + 1, s.nextStoragePrice * 3 / 2)
+        return Msg(R.string.storage_now, listOf(fmt(s.storageCap.toLong()), s.storageExtensionSize()), "storage_up")
+    }
+
+    // ---- quests ---------------------------------------------------------------------------
+
+    private fun accumulating(type: String): Boolean = type in setOf(
+        "MinSold", "MinProduced", "MinQuickBoostsUsed", "MinTreasureChestsFound",
+        "MinResetCount", "MinAutomationCount"
+    )
+
+    /** called whenever the board changes: a step that has just opened starts counting from zero */
+    fun ensureBaselines(s: GameState) {
+        for (q in Data.quests) {
+            if (s.claims.contains(q.id)) continue
+            if (!accumulating(q.taskType)) continue
+            if (s.questBaseline.containsKey(q.id)) continue
+            if (!chainUnlocked(s, q)) continue
+            s.questBaseline[q.id] = rawProgress(s, q)
+        }
+    }
+
+    fun rawProgress(s: GameState, q: QuestDef): Long = when (q.taskType) {
+        "MinSold" -> {
+            val p = Data.productNamed(q.taskProduct)
+            if (p == null) 0L else (s.sold[p.id] ?: 0L)
+        }
+        "MinProduced" -> {
+            val p = Data.productNamed(q.taskProduct)
+            if (p == null) 0L else (s.produced[p.id] ?: 0L)
+        }
+        "MinMoneyInBank" -> s.gold
+        "MinStorage" -> s.storageCap.toLong()
+        "MinStationCount" -> {
+            val site = q.affectedLocation
+            if (site == "None") s.locations.values.sumOf { if (it.owned) it.slots.size else 0 }.toLong()
+            else (s.locations[site]?.takeIf { it.owned }?.slots?.size ?: 0).toLong()
+        }
+        "MinAutomationCount" -> s.locations.values.sumOf { st -> st.slots.count { it.autoUntil > 0 } }.toLong()
+        "MinQuickBoostsUsed" -> s.boostsUsed.toLong()
+        "MinTreasureChestsFound" -> s.chestsOpened.toLong()
+        "MinResetCount" -> s.ascensions.toLong()
+        "QuestCompleted" -> s.claims.size.toLong()
+        "HaveRecipe" -> {
+            val p = Data.productNamed(q.taskProduct)
+            if (p != null && s.recipes.contains(p.id)) 1L else 0L
+        }
+        "HaveDepartment" -> {
+            val site = q.affectedLocation
+            if (site != "None" && s.locations[site]?.owned == true) 1L else 0L
+        }
+        else -> 0L
+    }
+
+    fun questProgress(s: GameState, q: QuestDef): Long {
+        var raw = rawProgress(s, q)
+        if (accumulating(q.taskType)) {
+            val base = s.questBaseline[q.id]
+            if (base != null) raw = (raw - base).coerceAtLeast(0L)
+        }
+        // never overrun the target, so the number he hears matches the quest
+        return if (q.taskValue > 0) raw.coerceAtMost(q.taskValue) else raw
+    }
+
+    fun chainUnlocked(s: GameState, q: QuestDef): Boolean {
+        if (q.index <= 0) return true
+        return Data.quests
+            .filter { it.group == q.group && it.index < q.index }
+            .all { s.claims.contains(it.id) }
+    }
+
+    /** Every quest that is currently the next one in its chain and has not been claimed. */
+    /** the full ladder per chain: claimed steps plus the one in progress, in order */
+    fun questBoard(s: GameState, category: String): List<Pair<QuestDef, Boolean>> {
+        val pool = categoryPool(category)
+        val byGroup = pool.groupBy { it.group }
+        val out = mutableListOf<Pair<QuestDef, Boolean>>()
+        for ((_, steps) in byGroup) {
+            val ordered = steps.sortedBy { it.index }
+            val current = ordered.firstOrNull { !s.claims.contains(it.id) && chainUnlocked(s, it) }
+            for (q in ordered) {
+                val claimed = s.claims.contains(q.id)
+                if (claimed) out.add(q to true)
+                else if (current != null && q.id == current.id) {
+                    if (actionable(s, q)) out.add(q to false)
+                }
+            }
+        }
+        return out
+    }
+
+    private fun actionable(s: GameState, q: QuestDef): Boolean = when (q.taskType) {
+        "MinSold" -> {
+            val p = Data.productNamed(q.taskProduct)
+            p != null && s.locations[p.location]?.owned == true &&
+                (!p.needsRecipe || s.recipes.contains(p.id))
+        }
+        "MinStationCount" -> {
+            val site = q.affectedLocation
+            site == "None" || s.locations[site]?.owned == true
+        }
+        else -> true
+    }
+
+    private fun categoryPool(category: String): List<QuestDef> = when (category) {
+        "All" -> Data.quests
+        "Selling" -> Data.quests.filter { it.taskType == "MinSold" }
+        "Boosts" -> Data.quests.filter { it.taskType == "MinQuickBoostsUsed" }
+        "Gold" -> Data.quests.filter { it.taskType == "MinMoneyInBank" }
+        "Chests" -> Data.quests.filter { it.taskType == "MinTreasureChestsFound" }
+        "Storage" -> Data.quests.filter { it.taskType == "MinStorage" }
+        "Automations" -> Data.quests.filter { it.taskType == "MinAutomationCount" }
+        "Slots" -> Data.quests.filter { it.taskType == "MinStationCount" }
+        else -> Data.quests
+    }
+
+    fun availableQuests(s: GameState, category: String): List<QuestDef> {
+        val pool = when (category) {
+            "All" -> Data.quests
+            "Selling" -> Data.quests.filter { it.taskType == "MinSold" }
+            "Boosts" -> Data.quests.filter { it.taskType == "MinQuickBoostsUsed" }
+            "Gold" -> Data.quests.filter { it.taskType == "MinMoneyInBank" }
+            "Chests" -> Data.quests.filter { it.taskType == "MinTreasureChestsFound" }
+            "Storage" -> Data.quests.filter { it.taskType == "MinStorage" }
+            "Automations" -> Data.quests.filter { it.taskType == "MinAutomationCount" }
+            "Slots" -> Data.quests.filter { it.taskType == "MinStationCount" }
+            else -> Data.quests
+        }
+        return pool.filter { q ->
+            if (s.claims.contains(q.id) || !chainUnlocked(s, q)) return@filter false
+            // only what he can actually act on: owned sites, unlocked products
+            when (q.taskType) {
+                "MinSold" -> {
+                    val p = Data.productNamed(q.taskProduct)
+                    p != null && s.locations[p.location]?.owned == true &&
+                        (!p.needsRecipe || s.recipes.contains(p.id))
+                }
+                "MinStationCount" -> {
+                    val site = q.affectedLocation
+                    site == "None" || s.locations[site]?.owned == true
+                }
+                else -> true
+            }
+        }
+    }
+
+    fun claim(s: GameState, questId: String): Msg {
+        val q = Data.quest(questId) ?: return Msg(R.string.unknown_quest, sound = "error")
+        if (!isComplete(s, q)) return Msg(R.string.quest_not_finished, sound = "error")
+        if (s.claims.contains(questId)) return Msg(R.string.quest_already_claimed, sound = "error")
+        s.claims.add(questId)
+        ensureBaselines(s)
+        var extra = ""
+        if (q.rewardType == "InstantMoney") {
+            s.gold += q.rewardValue
+            extra = fmt(q.rewardValue.toLong())
+        }
+        return if (extra.isEmpty()) Msg(R.string.quest_claimed, listOf(describeQuest(q)), "boost_activated")
+        else Msg(R.string.quest_claimed_gold, listOf(describeQuest(q), extra), "boost_activated")
+    }
+
+    fun isComplete(s: GameState, q: QuestDef): Boolean = questProgress(s, q) >= q.taskValue
+
+    /**
+     * Reroll: the quest keeps its reward and stays listed, and you get a different quest of the
+     * same step for another product. No second payout, ever.
+     */
+    fun reroll(s: GameState, questId: String): Msg {
+        val q = Data.quest(questId) ?: return Msg(R.string.unknown_quest, sound = "error")
+        val cost = s.rerollCost()
+        if (s.gold < cost) return Msg(R.string.reroll_costs, listOf(fmt(cost), fmt(s.gold)), "error")
+        val pool = Data.quests.filter {
+            it.group != q.group && it.index == q.index && it.taskType == q.taskType &&
+                !s.claims.contains(it.id) && chainUnlocked(s, it)
+        }
+        if (pool.isEmpty()) return Msg(R.string.reroll_none, sound = "error")
+        s.gold -= cost
+        val next = pool[Random.nextInt(pool.size)]
+        s.rerolled[questId] = next.taskProduct
+        return Msg(R.string.rerolled, listOf(describeQuest(next), fmt(cost)))
+    }
+
+    fun describeQuest(q: QuestDef): String {
+        val task = when (q.taskType) {
+            "MinSold" -> Texts.s(R.string.quest_task_sell, fmt(q.taskValue), Data.displayOf(q.taskProduct))
+            "MinMoneyInBank" -> Texts.s(R.string.quest_task_gold, fmt(q.taskValue))
+            "MinStorage" -> Texts.s(R.string.quest_task_storage, fmt(q.taskValue))
+            "MinStationCount" -> Texts.s(R.string.quest_task_slots, fmt(q.taskValue))
+            "MinAutomationCount" -> Texts.s(R.string.quest_task_automations, fmt(q.taskValue))
+            "MinQuickBoostsUsed" -> Texts.s(R.string.quest_task_boosts, fmt(q.taskValue))
+            "MinTreasureChestsFound" -> Texts.s(R.string.quest_task_chests, fmt(q.taskValue))
+            else -> q.taskType
+        }
+        val reward = when (q.rewardType) {
+            "SalesPrice" -> Texts.s(R.string.quest_reward_sales, q.rewardValue, Data.siteName(q.affectedLocation))
+            "ProductionOutput" -> Texts.s(R.string.quest_reward_output, Data.displayOf(q.affectedProduct))
+            "ProductionSpeed" -> Texts.s(R.string.quest_reward_speed, -q.rewardValue, Data.siteName(q.affectedLocation))
+            "AutomationDuration" -> Texts.s(R.string.quest_reward_automation_duration, q.rewardValue)
+            "AutomationCosts" -> Texts.s(R.string.quest_reward_automation_cost, -q.rewardValue, Data.siteName(q.affectedLocation))
+            "BuildingCosts" -> Texts.s(R.string.quest_reward_slot_cost, -q.rewardValue, Data.siteName(q.affectedLocation))
+            "ExpansionAndAutomationCosts" -> Texts.s(R.string.quest_reward_slot_and_automation_cost, -q.rewardValue, Data.siteName(q.affectedLocation))
+            "RecipeCost" -> Texts.s(R.string.quest_reward_recipe_cost, q.rewardValue, Data.displayOf(q.affectedProduct))
+            "StoragePrices" -> Texts.s(R.string.quest_reward_storage_cost, -q.rewardValue)
+            "InstantMoney" -> Texts.s(R.string.quest_reward_gold, q.rewardValue)
+            "QuickBoostSlots" -> Texts.s(R.string.quest_reward_boost_slot)
+            "QuickBoostDuration" -> Texts.s(R.string.quest_reward_boost_duration, q.rewardValue)
+            "TreasureChestValue" -> Texts.s(R.string.quest_reward_chest, q.rewardValue)
+            "RefreshAll" -> Texts.s(R.string.quest_reward_refresh, Data.siteName(q.affectedLocation))
+            else -> q.rewardType
+        }
+        return Texts.s(R.string.quest_line, task, reward)
+    }
+
+    // ---- princess -------------------------------------------------------------------------
+
+    private fun utcDay(now: Long): Long = now / 86_400_000L
+
+    fun princessGift(s: GameState): Long = Tuning.PRINCESS_GIFT_BASE * (s.princessStamp + 1)
+
+    fun princessCanClaim(s: GameState, now: Long): Boolean = utcDay(now) > s.princessLastGiftDay
+
+    fun princessVisit(s: GameState, now: Long): Msg {
+        val today = utcDay(now)
+        if (today <= s.princessLastGiftDay) return Msg(R.string.princess_already, sound = "error")
+        val missed = s.princessLastGiftDay != 0L && today - s.princessLastGiftDay > 1
+        if (missed) s.princessFavour = 0
+        s.princessStamp++
+        s.princessFavour = min(Tuning.PRINCESS_FAVOUR_MAX, s.princessFavour + Tuning.PRINCESS_FAVOUR_PER_GIFT)
+        s.princessLastGiftDay = today
+        val gift = princessGift(s)
+        s.gold += gift
+        return Msg(R.string.princess_gift, listOf(fmt(gift), s.princessFavour), "gem")
+    }
+
+    // ---- estate ---------------------------------------------------------------------------
+
+    fun estateLevel(s: GameState): Int = s.estateLevelsBuilt + 1
+
+    fun estateRequirements(s: GameState): Pair<List<Pair<String, Int>>, Long>? {
+        val level = Data.homesteadLevels.firstOrNull { it.level == estateLevel(s) } ?: return null
+        val needs = level.requiredProducts.zip(level.requiredCounts)
+            .filter { it.first != "None" && it.second > 0 }
+        var worth = 0L
+        for ((name, count) in needs) {
+            val p = Data.productNamed(name) ?: continue
+            worth += p.sale * count
+        }
+        return needs to worth * Tuning.ESTATE_GOLD_MULTIPLIER
+    }
+
+    fun buildEstateWithProducts(s: GameState): Msg {
+        val req = estateRequirements(s) ?: return Msg(R.string.estate_done, sound = "error")
+        val needs = req.first
+        for ((name, count) in needs) {
+            val p = Data.productNamed(name) ?: continue
+            if ((s.storage[p.id] ?: 0) < count) {
+                return Msg(R.string.estate_need, listOf(count, p.display, s.storage[p.id] ?: 0), "error")
+            }
+        }
+        for ((name, count) in needs) {
+            val p = Data.productNamed(name) ?: continue
+            s.storage[p.id] = (s.storage[p.id] ?: 0) - count
+        }
+        s.estateLevelsBuilt++
+        s.estateLevel = s.estateLevelsBuilt
+        return Msg(R.string.estate_built, listOf(s.estateLevelsBuilt, s.storageExtensionSize()), "new_building")
+    }
+
+    fun buildEstateWithGold(s: GameState): Msg {
+        val req = estateRequirements(s) ?: return Msg(R.string.estate_done, sound = "error")
+        val cost = req.second
+        if (s.gold < cost) return Msg(R.string.estate_gold_costs, listOf(fmt(cost), fmt(s.gold)), "error")
+        s.gold -= cost
+        s.estateLevelsBuilt++
+        s.estateLevel = s.estateLevelsBuilt
+        return Msg(R.string.estate_gold_paid, listOf(fmt(cost), s.estateLevelsBuilt), "new_building")
+    }
+
+    // ---- boosts ---------------------------------------------------------------------------
+
+    fun boostCost(s: GameState): Long {
+        val progress = 1 + s.locations.values.count { it.owned } + (s.recipes.size / 8)
+        return Tuning.BOOST_BASE_COST * progress * (1 + s.ascensions)
+    }
+
+    fun boostDurationMinutes(s: GameState): Int = Tuning.BOOST_MINUTES + s.boostDurationBonus()
+
+    fun boostUnlocked(s: GameState, b: BoostDef): Boolean {
+        if (!b.lockedAtStart) return true
+        return when (b.requirement) {
+            "HaveDepartment" -> s.locations[b.requiredLocation]?.owned == true
+            "MinProduced", "MinSold" -> {
+                val p = Data.productNamed(b.requiredProduct)
+                p != null && (s.sold[p.id] ?: 0L) >= 12
+            }
+            "HaveRecipe" -> Data.productNamed(b.requiredProduct)?.let { s.recipes.contains(it.id) } == true
+            else -> true
+        }
+    }
+
+    fun activateBoost(s: GameState, slotIndex: Int, boostId: String, now: Long): Msg {
+        val slot = s.boostSlots.getOrNull(slotIndex) ?: return Msg(R.string.boost_slot_unknown, sound = "error")
+        if (slot.active) return Msg(R.string.boost_slot_busy, sound = "error")
+        val b = Data.boost(boostId) ?: return Msg(R.string.unknown_boost, sound = "error")
+        if (!boostUnlocked(s, b)) return Msg(R.string.boost_locked, listOf(boostName(b.id)), "error")
+        val cost = boostCost(s)
+        if (s.gold < cost) return Msg(R.string.boost_costs, listOf(fmt(cost), fmt(s.gold)), "error")
+        s.gold -= cost
+        slot.boostId = boostId
+        slot.startedAt = now
+        slot.expiresAt = now + boostDurationMinutes(s) * 60_000L
+        slot.remainder = 0L
+        slot.paid = 0L
+        s.boostsUsed++
+        return Msg(R.string.boost_active, listOf(boostName(b.id), slotIndex + 1, boostDurationMinutes(s)), "boost_activated")
+    }
+
+    /** per-second gold from Bag of Gold boosts, remainder carried so a minute pays exactly its rate */
+    fun tickBoosts(s: GameState, now: Long): Long {
+        var gained = 0L
+        for (slot in s.boostSlots) {
+            if (!slot.active) continue
+            val b = Data.boost(slot.boostId) ?: continue
+            if (b.rewardType != "InstantMoney") continue
+            val elapsedMs = min(now, slot.expiresAt) - slot.startedAt
+            if (elapsedMs <= 0) continue
+            val seconds = (elapsedMs / 1000L)
+            // per-minute rate spread over seconds, remainder carried so a minute pays its rate exactly
+            val owed = (b.value.toLong() * seconds) / 60L - slot.paid
+            if (owed > 0) {
+                slot.paid += owed
+                slot.remainder += owed
+                gained += owed
+            }
+            if (now >= slot.expiresAt) {
+                slot.boostId = ""
+                slot.startedAt = 0L
+                slot.expiresAt = 0L
+                slot.paid = 0L
+                slot.remainder = 0L
+            }
+        }
+        if (gained > 0) s.gold += gained
+        return gained
+    }
+
+    // ---- treasure chests ------------------------------------------------------------------
+
+    private fun scheduleChest(s: GameState, now: Long) {
+        val span = Tuning.CHEST_MAX_MS - Tuning.CHEST_MIN_MS
+        s.chestAt = now + Tuning.CHEST_MIN_MS + if (span > 0) Random.nextLong(span) else 0L
+        s.chestGold = (200L + Random.nextLong(800L)) * (1 + s.ascensions)
+        s.chestIndex = Random.nextInt(0, 11)
+    }
+
+    fun tickChest(s: GameState, now: Long) {
+        if (s.chestAt == 0L) scheduleChest(s, now)
+    }
+
+    fun chestAvailable(s: GameState, now: Long): Boolean = s.chestAt in 1..now
+
+    fun openChest(s: GameState, now: Long): Msg {
+        if (!chestAvailable(s, now)) return Msg(R.string.no_chest, sound = "error")
+        val bonusPct = s.chestBonusPct()
+        val gold = s.applyPctPublic(s.chestGold, bonusPct)
+        s.gold += gold
+        s.chestsOpened++
+        scheduleChest(s, now)
+        return Msg(R.string.chest_found, listOf(fmt(gold)), "open_chest")
+    }
+
+    // ---- ascension ------------------------------------------------------------------------
+
+    fun ascend(s: GameState): Msg {
+        val kept = s.claims.toSet()
+        s.gold = Tuning.START_GOLD
+        s.storageCap = Tuning.START_STORAGE
+        s.storageExtensions = 0
+        s.nextStoragePrice = Tuning.STORAGE_EXTENSION_BASE_PRICE
+        s.ascensions += 1
+        s.storage.clear()
+        s.sold.clear()
+        s.produced.clear()
+        s.recipes.clear()
+        s.locations.clear()
+        s.rerolled.clear()
+        s.claims.clear()
+        s.claims.addAll(kept)
+        s.questBaseline.clear()
+        return Msg(R.string.ascended, listOf(s.ascensions + 1, kept.size))
+    }
+
+    /** numbers are written out in full: million, billion, trillion, never M, B or T */
+    fun fmt(v: Long): String {
+        if (v >= 1_000_000_000_000L) {
+            return Texts.s(R.string.number_trillion, String.format("%.2f", v / 1_000_000_000_000.0))
+        }
+        if (v >= 1_000_000_000L) {
+            return Texts.s(R.string.number_billion, String.format("%.2f", v / 1_000_000_000.0))
+        }
+        if (v >= 1_000_000L) {
+            return Texts.s(R.string.number_million, String.format("%.1f", v / 1_000_000.0))
+        }
+        return v.toString()
+    }
+}
