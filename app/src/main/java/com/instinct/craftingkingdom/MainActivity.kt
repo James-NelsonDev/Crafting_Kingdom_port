@@ -198,6 +198,8 @@ fun App(speech: Speech, sound: Sound) {
     var questCategory by remember { mutableStateOf("Selling") }
     val ascendGuard = remember { AscendGuard() }
     var ascendRevision by remember { mutableIntStateOf(0) }
+    val importGuard = remember { AscendGuard() }
+    var importRevision by remember { mutableIntStateOf(0) }
     var focusedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var selectedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val selfVoiced = remember { !talkBackRunning(ctx) }
@@ -270,7 +272,7 @@ fun App(speech: Speech, sound: Sound) {
 
     val screen = stack.last()
 
-    val items: List<Item> = remember(revision, screen, questCategory, ascendRevision) {
+    val items: List<Item> = remember(revision, screen, questCategory, ascendRevision, importRevision) {
         buildItems(
             state, screen, questCategory, ctx, ::act,
             ascendArmed = ascendGuard.armed,
@@ -281,6 +283,15 @@ fun App(speech: Speech, sound: Sound) {
             ascendCancel = {
                 ascendGuard.cancel()
                 ascendRevision++
+            },
+            importArmed = importGuard.armed,
+            importTap = {
+                if (importGuard.tap()) act(importSave())
+                importRevision++
+            },
+            importCancel = {
+                importGuard.cancel()
+                importRevision++
             },
             selectCategory = { c -> questCategory = c; revision++ },
             exportSave = ::exportSave,
@@ -296,8 +307,10 @@ fun App(speech: Speech, sound: Sound) {
     LaunchedEffect(screen) {
         focusIndex = 0
         if (screen !is Screen.Location) selectedSlot = null
-        // walking away from the castle cancels a half pressed ascend
+        // walking away from the castle cancels a half pressed ascend, and from options a half
+        // pressed load
         ascendGuard.cancel()
+        importGuard.cancel()
         ascendRevision++
     }
 
@@ -617,6 +630,9 @@ fun buildItems(
     ascendArmed: Boolean,
     ascendTap: () -> Unit,
     ascendCancel: () -> Unit,
+    importArmed: Boolean,
+    importTap: () -> Unit,
+    importCancel: () -> Unit,
     selectCategory: (String) -> Unit,
     exportSave: () -> Msg,
     importSave: () -> Msg,
@@ -927,7 +943,13 @@ fun buildItems(
                 }
             )
             items.add(Item(Texts.s(R.string.export_save)) { act(exportSave()) })
-            items.add(Item(Texts.s(R.string.import_save)) { act(importSave()) })
+            // loading a save replaces the whole round, so it takes two taps like ascending does
+            if (importArmed) {
+                items.add(Item(Texts.s(R.string.import_save_ask)) { importTap() })
+                items.add(Item(Texts.s(R.string.import_save_cancel)) { importCancel() })
+            } else {
+                items.add(Item(Texts.s(R.string.import_save)) { importTap() })
+            }
             items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
         }
     }

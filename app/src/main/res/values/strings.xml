@@ -206,7 +206,9 @@
     <string name="notifications_now_on">Notifications on.</string>
     <string name="notifications_now_off">Notifications off.</string>
     <string name="export_save">Export save to a file and the clipboard</string>
-    <string name="import_save">Load save from the clipboard</string>
+    <string name="import_save">Load a save from the clipboard. This replaces everything you have</string>
+    <string name="import_save_ask">Load the save on the clipboard now and replace everything you have? Tap again to confirm</string>
+    <string name="import_save_cancel">Keep what I have and cancel the load</string>
     <string name="save_written">Save written to %1$s and copied to the clipboard.</string>
     <string name="save_write_failed">Could not write the save: %1$s</string>
     <string name="clipboard_empty">The clipboard is empty.</string>
