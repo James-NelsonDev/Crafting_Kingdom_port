@@ -2,8 +2,8 @@ name: Tests
 
 on:
   pull_request:
+  # every branch, so a change is tested on its own branch before it lands on main
   push:
-    branches: [ main ]
 
 permissions:
   contents: read
