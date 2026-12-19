@@ -57,6 +57,10 @@ object ProductDescriptions {
         "Sword" -> R.string.product_desc_Sword
         "Tiara" -> R.string.product_desc_Tiara
         "Crown" -> R.string.product_desc_Crown
+        "Regalia" -> R.string.product_desc_Regalia
+        "Sceptre" -> R.string.product_desc_Sceptre
+        "Throne" -> R.string.product_desc_Throne
+        "Reliquary" -> R.string.product_desc_Reliquary
         "Rug" -> R.string.product_desc_Rug
         "Gown" -> R.string.product_desc_Gown
         else -> null

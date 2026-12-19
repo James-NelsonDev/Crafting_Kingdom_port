@@ -20,8 +20,8 @@ class EngineTest {
     @Test
     fun tablesLoad() {
         assertEquals(8, Data.locations.size)
-        assertEquals(48, Data.products.size)
-        assertEquals(725, Data.quests.size)
+        assertEquals(52, Data.products.size)
+        assertEquals(733, Data.quests.size)
         assertEquals(8, Data.priceTables.size)
     }
 

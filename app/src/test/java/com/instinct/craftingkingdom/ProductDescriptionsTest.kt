@@ -95,6 +95,6 @@ class ProductDescriptionsTest {
 
     @Test
     fun theCountIsTheWholeTable() {
-        assertEquals("a product was added without a line", 48, Data.products.size)
+        assertEquals("a product was added without a line", 52, Data.products.size)
     }
 }

@@ -62,8 +62,8 @@ class SixtyFourBitTest {
     fun theTopBagOfGoldRungIsExact() {
         val s = GameState()
         s.claims.addAll(Data.quests.filter { it.taskType == "MinMoneyInBank" && it.rewardType == "InstantMoney" }.map { it.id })
-        assertEquals("the rung count changed", 12, Engine.bagOfGoldRungs(s))
-        assertEquals("the top rate is wrong", 819_200L, Engine.bagOfGoldRate(s))
+        assertEquals("the rung count changed", 20, Engine.bagOfGoldRungs(s))
+        assertEquals("the top rate is wrong", 209_715_200L, Engine.bagOfGoldRate(s))
     }
 
     @Test
@@ -75,7 +75,7 @@ class SixtyFourBitTest {
         s.gold = 0
         // tick every second for a minute, the way the app does
         for (t in 1..60) Engine.tickBoosts(s, now + t * 1_000L)
-        assertEquals("a minute at 819,200 paid something else", 819_200L, s.gold)
+        assertEquals("a minute at the top rate paid something else", 209_715_200L, s.gold)
     }
 
     @Test

@@ -704,7 +704,7 @@ object Engine {
 
     fun chainUnlocked(s: GameState, q: QuestDef): Boolean {
         if (q.index <= 0) return true
-        // only the steps below it in its own chain matter, and there are a dozen of those, not 725
+        // only the steps below it in its own chain matter, and there are a dozen of those, not all of them
         val chain = Data.questsByGroup[q.group] ?: return true
         return chain.all { it.index >= q.index || s.claims.contains(it.id) }
     }

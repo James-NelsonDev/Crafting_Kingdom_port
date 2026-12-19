@@ -107,9 +107,9 @@ class BagOfGoldTest {
     @Test
     fun theRungsComeFromTheData() {
         // no hardcoded ladder: the count is whatever the data holds
-        assertEquals(12, rungs().size)
+        assertEquals(20, rungs().size)
         val s = rich()
         for (q in rungs()) Engine.claim(s, q.id)
-        assertEquals(200L * (1L shl 12), Engine.bagOfGoldRate(s))
+        assertEquals(200L * (1L shl 20), Engine.bagOfGoldRate(s))
     }
 }

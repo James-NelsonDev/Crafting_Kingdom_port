@@ -255,6 +255,10 @@
     <string name="product_Sword">Pedang</string>
     <string name="product_Tiara">Tiara</string>
     <string name="product_Crown">Mahkota</string>
+    <string name="product_Regalia">Perlengkapan Kerajaan</string>
+    <string name="product_Sceptre">Tongkat Kerajaan</string>
+    <string name="product_Throne">Singgasana</string>
+    <string name="product_Reliquary">Peti Relikui</string>
     <string name="product_Rug">Permadani</string>
     <string name="product_Gown">Gaun</string>
     <string name="boost_name_PrivateInvestor">Tas isi Emas</string>
@@ -352,6 +356,10 @@
     <string name="product_desc_Sword">Pedang baja panjang dengan pegangan kulit</string>
     <string name="product_desc_Tiara">Tiara perak bertatah berlian</string>
     <string name="product_desc_Crown">Mahkota dari emas, perak, dan berlian</string>
+    <string name="product_desc_Regalia">Pakaian dan perhiasan yang dipakai penguasa supaya langsung dikenali.</string>
+    <string name="product_desc_Sceptre">Tongkat emas dan permata yang dipegang penguasa sebagai tanda kekuasaan.</string>
+    <string name="product_desc_Throne">Kursi tempat penguasa dimahkotai, dibuat supaya terlihat dari ujung ruangan.</string>
+    <string name="product_desc_Reliquary">Kotak berpermata untuk menyimpan sesuatu yang dianggap suci.</string>
     <string name="product_desc_Rug">Permadani tenun untuk lantai</string>
     <string name="product_desc_Gown">Gaun panjang dari kain dan perak</string>
 </resources>

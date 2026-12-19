@@ -1046,6 +1046,102 @@
    ],
    "iconName": "gown",
    "display": "Gown"
+  },
+  {
+   "id": 49,
+   "name": "Regalia",
+   "location": "Jeweler",
+   "salePrice": 5000,
+   "brokerPrice": 1000,
+   "needsRecipe": true,
+   "recipePrice": 240000000,
+   "productionTimeSec": 320,
+   "ingredients": [
+    {
+     "product": "Crown",
+     "count": 1
+    },
+    {
+     "product": "Gold",
+     "count": 2
+    }
+   ],
+   "iconName": "regalia",
+   "display": "Regalia"
+  },
+  {
+   "id": 50,
+   "name": "Sceptre",
+   "location": "Jeweler",
+   "salePrice": 10000,
+   "brokerPrice": 1000,
+   "needsRecipe": true,
+   "recipePrice": 480000000,
+   "productionTimeSec": 340,
+   "ingredients": [
+    {
+     "product": "Regalia",
+     "count": 1
+    },
+    {
+     "product": "Diamonds",
+     "count": 2
+    }
+   ],
+   "iconName": "sceptre",
+   "display": "Sceptre"
+  },
+  {
+   "id": 51,
+   "name": "Throne",
+   "location": "Jeweler",
+   "salePrice": 20000,
+   "brokerPrice": 1000,
+   "needsRecipe": true,
+   "recipePrice": 960000000,
+   "productionTimeSec": 360,
+   "ingredients": [
+    {
+     "product": "Sceptre",
+     "count": 1
+    },
+    {
+     "product": "Gold",
+     "count": 3
+    },
+    {
+     "product": "Fabric",
+     "count": 2
+    }
+   ],
+   "iconName": "throne",
+   "display": "Throne"
+  },
+  {
+   "id": 52,
+   "name": "Reliquary",
+   "location": "Jeweler",
+   "salePrice": 40000,
+   "brokerPrice": 1000,
+   "needsRecipe": true,
+   "recipePrice": 1920000000,
+   "productionTimeSec": 380,
+   "ingredients": [
+    {
+     "product": "Throne",
+     "count": 1
+    },
+    {
+     "product": "Diamonds",
+     "count": 2
+    },
+    {
+     "product": "Gold",
+     "count": 2
+    }
+   ],
+   "iconName": "reliquary",
+   "display": "Reliquary"
   }
  ],
  "priceTables": [
@@ -10886,6 +10982,102 @@
    "rewardValue": 1,
    "affectedProduct": "Gown",
    "affectedLocation": "Workshop"
+  },
+  {
+   "id": "Bank13",
+   "group": "Bank",
+   "indexInGroup": 13,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 1500000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Bank14",
+   "group": "Bank",
+   "indexInGroup": 14,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 3000000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Bank15",
+   "group": "Bank",
+   "indexInGroup": 15,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 6000000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Bank16",
+   "group": "Bank",
+   "indexInGroup": 16,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 12000000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Bank17",
+   "group": "Bank",
+   "indexInGroup": 17,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 24000000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Bank18",
+   "group": "Bank",
+   "indexInGroup": 18,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 48000000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Bank19",
+   "group": "Bank",
+   "indexInGroup": 19,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 96000000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Bank20",
+   "group": "Bank",
+   "indexInGroup": 20,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 192000000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
   }
  ]
 }

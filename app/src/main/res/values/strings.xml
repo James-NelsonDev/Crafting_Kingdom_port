@@ -291,6 +291,10 @@
     <string name="product_Copper">Copper</string>
     <string name="product_CopperOre">Copper Ore</string>
     <string name="product_Crown">Crown</string>
+    <string name="product_Regalia">Regalia</string>
+    <string name="product_Sceptre">Sceptre</string>
+    <string name="product_Throne">Throne</string>
+    <string name="product_Reliquary">Reliquary</string>
     <string name="product_Cut_Stone">Cut Stone</string>
     <string name="product_DiamondRing">Diamond Ring</string>
     <string name="product_Diamonds">Diamonds</string>
@@ -389,6 +393,10 @@
     <string name="product_desc_Sword">A long steel blade with a leather grip</string>
     <string name="product_desc_Tiara">A silver tiara set with diamonds</string>
     <string name="product_desc_Crown">The crown, of gold, silver and diamonds</string>
+    <string name="product_desc_Regalia">The robes and ornaments a ruler wears so they are known at a glance.</string>
+    <string name="product_desc_Sceptre">A rod of gold and gems a ruler holds as a sign of authority.</string>
+    <string name="product_desc_Throne">The seat a ruler is crowned on, built to be seen from the back of a hall.</string>
+    <string name="product_desc_Reliquary">A jewelled box that keeps something held to be holy.</string>
     <string name="product_desc_Rug">A woven rug for the floor</string>
     <string name="product_desc_Gown">A long gown of cloth and silver</string>
 </resources>

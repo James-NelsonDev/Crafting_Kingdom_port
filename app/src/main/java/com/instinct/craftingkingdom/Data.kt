@@ -76,7 +76,7 @@ object Data {
     var priceTables: Map<String, PriceTable> = emptyMap()
     var quests: List<QuestDef> = emptyList()
 
-    /** the quests of each chain, so asking whether a step is open does not walk all 725 of them */
+    /** the quests of each chain, so asking whether a step is open does not walk every quest */
     var questsByGroup: Map<String, List<QuestDef>> = emptyMap()
     var boosts: List<BoostDef> = emptyList()
     var homesteadLevels: List<EstateLevel> = emptyList()
@@ -201,6 +201,10 @@ object Data {
         "Copper" to R.string.product_Copper,
         "CopperOre" to R.string.product_CopperOre,
         "Crown" to R.string.product_Crown,
+        "Regalia" to R.string.product_Regalia,
+        "Sceptre" to R.string.product_Sceptre,
+        "Throne" to R.string.product_Throne,
+        "Reliquary" to R.string.product_Reliquary,
         "Cut Stone" to R.string.product_Cut_Stone,
         "DiamondRing" to R.string.product_DiamondRing,
         "Diamonds" to R.string.product_Diamonds,
