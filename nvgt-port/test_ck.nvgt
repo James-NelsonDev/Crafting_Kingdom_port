@@ -5,6 +5,7 @@
 #include "ck_engine2.nvgt"
 #include "ck_save.nvgt"
 #include "ck_buffer.nvgt"
+#include "ck_leaderboard.nvgt"
 
 bool failed = false;
 int checks_run = 0;
@@ -353,6 +354,33 @@ void test_buffers() {
 	check_text(ck_buffer_age(now, now + 7200000), "2 hours ago", "two hours reads as such");
 }
 
+// The leaderboard client's own rules, before anything goes near a server.
+void test_leaderboard_rules() {
+	// a name is 1 to 24 characters, starts with a letter or number, and has no control characters
+	check(ck_lb_name_ok("Sam"), "a plain name is allowed");
+	check(ck_lb_name_ok("A"), "one character is allowed");
+	check(ck_lb_name_ok("Crafting Fan 42"), "spaces and numbers are allowed");
+	check(!ck_lb_name_ok(""), "an empty name is refused");
+	check(!ck_lb_name_ok("-Sam"), "a name starting with punctuation is refused");
+	check(!ck_lb_name_ok(" Sam"), "a name starting with a space is refused");
+	string long_name = "";
+	for (int i = 0; i < 25; i++) long_name += "a";
+	check(!ck_lb_name_ok(long_name), "twenty five characters is refused");
+	string ok_name = "";
+	for (int i = 0; i < 24; i++) ok_name += "a";
+	check(ck_lb_name_ok(ok_name), "twenty four characters is allowed");
+	check(!ck_lb_name_ok("Sam\tSmith"), "a tab is refused");
+	// the device id is a lowercase UUID version 4 and nothing else
+	string id = ck_uuid4();
+	check(ck_lb_uuid_ok(id), "a generated device id is valid: " + id);
+	check_eq(id.length(), 36, "and thirty six characters long");
+	check(!ck_lb_uuid_ok(""), "an empty device id is refused");
+	check(!ck_lb_uuid_ok("864ADD E6-951D-4E82-8187-0C63CB35487D"), "an uppercase one is refused");
+	check(!ck_lb_uuid_ok("864adde6-951d-3e82-8187-0c63cb35487d"), "a version 3 one is refused");
+	// the score is spoken with its unit
+	check(ck_lb_value_text(1234).find("gold held at once") >= 0, "the score says what it counts");
+}
+
 void main() {
 	ck_data_init();
 	println("tables loaded: " + ck_products.length() + " products, " + ck_quests.length() + " quests");
@@ -368,6 +396,7 @@ void main() {
 	test_ascend_keeps_what_the_source_keeps();
 	test_new_spoken_state();
 	test_buffers();
+	test_leaderboard_rules();
 	if (failed) {
 		println("CRAFTING KINGDOM FAILED after " + checks_run + " checks");
 	} else {

@@ -41,6 +41,7 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
 | P | Start every slot that is ready, on the map for every workshop or on a workshop for its own |
 | E | On the map: sell everything in the store |
 | B | Open the message buffers, or close them again |
+| L | Open the leaderboard: your best, the board, and the row that sends your score |
 | M, Home, End | In the buffers: mute or unmute the buffer, jump to the oldest or newest entry |
 | 1 to 8 | In the castle: pick a quest category (All, Selling, Boosts, Gold, Chests, Storage, Automations, Slots) |
 | H | Read the keys again |
@@ -102,6 +103,27 @@ What this port does not have, compared with the Android one: the game speaks and
 only (the Android port also translates its product, site and boost names into Indonesian); it has
 no background service, so finished production is announced while the game is running rather than
 by a notification when it is closed; and the save is a plain text file rather than JSON.
+
+## Leaderboard
+
+The port can send your best score to a leaderboard server, in the same shape the mini games
+launcher uses: `GET <origin>/scores?game=crafting-kingdom` for the board and
+`POST <origin>/scores` with exactly `game`, `name`, `value` and `device_id`.
+
+- The score is **gold held at once**: the highest gold you have ever had. The game slug is
+  `crafting-kingdom`, the order is high, and the maximum is one trillion gold.
+- Nothing is ever sent without you confirming it: the send row asks first, and only offers when
+  your best beats what you have already sent.
+- Your name and the server go in `crafting_kingdom_settings.txt` beside the executable:
+  `leaderboard https://example.com` and `name Your Name`. They can also be given at startup with
+  `--leaderboard <origin>` and `--name <your name>`.
+- A device id is generated once, kept in the same file, and sent as a lowercase UUID v4; the
+  server hashes it and never stores it as sent.
+- If the server is busy the game says so and when to try again; if it refuses, the game says the
+  code it gave.
+
+`tests/leaderboard_stub.py` is a local stub of that contract, used to test the client without a
+real server. It is not deployed anywhere.
 
 ## Sound
 

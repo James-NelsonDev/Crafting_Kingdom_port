@@ -144,6 +144,8 @@ bool ck_load_text(CkState@ s, const string &in text) {
 				s.boost_slots[p].expires_at = ck_parse_int(f[4]);
 				s.boost_slots[p].paid = ck_parse_int(f[5]);
 			}
+		} else if (tag == "best" and f.length() > 1) {
+			s.best_gold = ck_parse_int(f[1]);
 		} else if (tag == "ch" and f.length() > 5) {
 			s.chest_at = ck_parse_int(f[1]);
 			s.chest_gold = ck_parse_int(f[2]);

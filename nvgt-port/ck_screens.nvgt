@@ -208,6 +208,38 @@ string ck_buffer_header() {
 	return text;
 }
 
+// ---- the leaderboard ---------------------------------------------------------------------
+
+bool ck_lb_armed = false;      // the send row has been confirmed once
+string ck_lb_board = "";       // the last board heard, kept so the screen can show it
+int64 ck_lb_rank = -1;
+int64 ck_lb_best = -1;
+
+void ck_build_leaderboard() {
+	ck_rows_clear();
+	ck_add_row("Your best: " + ck_lb_value_text(game.best_gold), RK_NONE);
+	if (settings.lb_name == "") ck_add_row("No name is set. Put a name in the settings file, or start the game with --name and your name.", RK_NONE);
+	else ck_add_row("Your name: " + settings.lb_name, RK_NONE);
+	if (settings.lb_url == "") ck_add_row("No leaderboard server is set, so nothing can be sent or fetched.", RK_NONE);
+	else {
+		ck_add_row("Server: " + settings.lb_url, RK_NONE);
+		if (game.best_gold > settings.lb_sent) {
+			if (ck_lb_armed) ck_add_row("Press enter again to send your best of " + ck_lb_value_text(game.best_gold) + " as " + settings.lb_name + ". Escape or moving away cancels.", RK_LB_SEND);
+			else ck_add_row("Send your best score, " + ck_lb_value_text(game.best_gold) + ". You will be asked to confirm.", RK_LB_SEND);
+		} else {
+			ck_add_row("Your best of " + ck_lb_value_text(settings.lb_sent < 0 ? 0 : settings.lb_sent) + " has already been sent.", RK_NONE);
+		}
+		ck_add_row("Fetch the board", RK_LB_FETCH);
+	}
+	if (ck_lb_board != "") ck_add_row(ck_lb_board, RK_NONE);
+	ck_add_row("Back to the map", RK_BACK);
+}
+
+string ck_leaderboard_header() {
+	return "Leaderboard. Your best is " + ck_lb_value_text(game.best_gold) + "."
+		+ (ck_lb_rank > 0 ? " Your rank is " + ck_lb_rank + "." : "");
+}
+
 // ---------------------------------------------------------------------------------------------
 // Screens the main file does not know about.
 // ---------------------------------------------------------------------------------------------
@@ -238,6 +270,9 @@ void ck_refresh_other(bool speak) {
 	} else if (ck_screen == SC_BUFFER) {
 		ck_build_buffer();
 		header = ck_buffer_header();
+	} else if (ck_screen == SC_LEADERBOARD) {
+		ck_build_leaderboard();
+		header = ck_leaderboard_header();
 	}
 	if (ck_cursor >= int(ck_rows.length())) ck_cursor = int(ck_rows.length()) - 1;
 	if (ck_cursor < 0) ck_cursor = 0;
@@ -309,6 +344,40 @@ void ck_activate_other(int kind, int a, int b) {
 	}
 	if (kind == RK_BUILD_GOLD) {
 		ck_say_message(ck_build_estate_gold(game));
+		return;
+	}
+	if (kind == RK_LB_FETCH) {
+		CkBoard@ board = CkBoard();
+		CkMsg@ m = ck_lb_fetch(settings.lb_url, board);
+		ck_lb_rank = board.rank;
+		ck_lb_best = board.best;
+		if (m.cue != "error") {
+			ck_lb_board = m.text;
+			ck_say(m.text);
+		} else {
+			ck_lb_board = "";
+			ck_say(m.text);
+		}
+		ck_play(m.cue);
+		ck_need_redraw = true;
+		return;
+	}
+	if (kind == RK_LB_SEND) {
+		if (!ck_lb_armed) {
+			ck_lb_armed = true;
+			ck_say("Press enter again to send " + ck_lb_value_text(game.best_gold) + " as " + settings.lb_name + ".");
+			ck_need_redraw = true;
+			return;
+		}
+		ck_lb_armed = false;
+		CkMsg@ m = ck_lb_submit(settings.lb_url, settings.lb_name, game.best_gold, settings.lb_device);
+		ck_say(m.text);
+		ck_play(m.cue);
+		if (m.cue != "error") {
+			settings.lb_sent = game.best_gold;
+			ck_settings_save();
+		}
+		ck_need_redraw = true;
 		return;
 	}
 	if (kind == RK_BUFFER_LINE) {

@@ -110,6 +110,7 @@ class CkState {
 	int princess_favour = 0;
 	int estate_levels_built = 0;
 	CkBoostSlot[] boost_slots;
+	int64 best_gold = 0;      // the highest gold ever held: this is the leaderboard score
 	int64 chest_at = 0;
 	int64 chest_gold = 0;
 	int chest_index = -1;

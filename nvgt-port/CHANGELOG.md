@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.5, December 2026
+
+A leaderboard client, matching the mini games launcher's contract.
+
+- **L opens the leaderboard**: your best, the server in use, a row that fetches the board, and a
+  row that sends your best after asking first. The board comes back as rank, name and value.
+- The score is gold held at once, the highest you have ever had. Slug `crafting-kingdom`, order
+  high, maximum one trillion gold.
+- A name and a server live in `crafting_kingdom_settings.txt` (`name`, `leaderboard`), or can be
+  passed at startup with `--name` and `--leaderboard`. The device id is a lowercase UUID v4 made
+  once and kept.
+- Nothing is sent unless the player confirms, and only when his best beats what he has already
+  sent. Busy and refused answers are spoken in plain words, including the server's code.
+- `tests/leaderboard_stub.py` implements the contract locally so the client can be tested without
+  a server; nothing is deployed.
+
 ## 1.4, December 2026
 
 Message buffers, the way Ultra World and Ultimate Life keep them.
