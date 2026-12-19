@@ -44,6 +44,13 @@ class MenuOrderTest {
     }
 
     @Test
+    fun theSubScreensPutTheirBackFirstToo() {
+        val items = mutableListOf(item("Choose a product for slot 2", heading = true), item("Cake"), item(Texts.s(R.string.back)))
+        MenuOrder.backFirst(items)
+        assertEquals(listOf("Choose a product for slot 2", Texts.s(R.string.back), "Cake"), items.map { it.text })
+    }
+
+    @Test
     fun aBackRowAlreadyFirstStaysPut() {
         val items = mutableListOf(item("A site", heading = true), item(back), item("one"))
         MenuOrder.backFirst(items)
