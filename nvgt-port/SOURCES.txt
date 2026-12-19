@@ -1,0 +1,43 @@
+Crafting Kingdom Access for Windows
+===================================
+
+What this is
+------------
+Our own implementation of Crafting Kingdom, written from scratch in NVGT for Windows, played
+entirely by ear with a screen reader or the built-in voice.
+
+Where the game comes from
+-------------------------
+Crafting Kingdom, the idle crafting game, is by MetalPop (com.MetalPop.CraftingKingdom, on Google
+Play). Its design, its products, its sites, its quests and its balance are theirs.
+
+The rules and the data tables this port reproduces come from the open Android port:
+
+    Crafting Kingdom Access 0.9.2
+    https://github.com/James-NelsonDev/Crafting_Kingdom_port
+    by James Nelson
+
+That port is an independent Kotlin rebuild made at the request of a blind player. It has no licence
+file, so nothing of its code is used here. What we did use is what it publishes openly: the game
+data it read out of the original APK (gamedata.json in this folder) and the rules in its Game.kt,
+which this port re-implements in NVGT so the balance matches what players of that port already know.
+
+No code from MetalPop's game, from Unity, or from the Android port is included or linked. No sound
+from either game is used.
+
+Sound
+-----
+The sound effects and the background music in sounds/ are the original game's own audio: they are
+the files Crafting Kingdom Access carries in app/src/main/res/raw, taken from that folder of this
+repository unchanged. Crafting Kingdom and its audio are MetalPop's, and the Android port says so
+in its README; this port keeps the same credit and adds none of its own audio. Nothing in sounds/
+was generated for this port.
+
+The mapping from the port's events to those files is in the CkCues class in
+crafting_kingdom.nvgt, and README.md lists it event by event.
+
+Text and voice
+--------------
+All spoken text in the game was written for this port. It is not taken from the Android port's
+string resources, though it says the same things in the same order, so a player moving between the
+two hears familiar sentences.

@@ -1,0 +1,179 @@
+// ck_options.nvgt - the settings the Options screen changes, the music, and the save export and
+// import. Settings live in their own file beside the executable, so loading a save or ascending
+// never changes them.
+
+class CkSettings {
+	int music = 60;        // percent
+	int sfx = 80;          // percent
+	bool music_muted = false;
+	bool sfx_muted = false;
+	bool notifications = true;
+	// leaderboard
+	string lb_url = "";      // the origin, such as https://example.com; empty means no board
+	string lb_name = "";     // the name he plays under
+	string lb_device = "";   // a lowercase UUID v4, made once and kept
+	int64 lb_sent = -1;      // the best already sent, so nothing is sent twice
+}
+
+CkSettings@ settings = null;
+
+string ck_settings_path() {
+	return SCRIPT_MAIN_PATH + "crafting_kingdom_settings.txt";
+}
+
+void ck_settings_load() {
+	if (settings is null) @settings = CkSettings();
+	// the device id is made once, even when there is no settings file yet
+	if (!ck_lb_uuid_ok(settings.lb_device)) settings.lb_device = ck_uuid4();
+	file f;
+	if (!f.open(ck_settings_path(), "r")) return;
+	string text = f.read();
+	f.close();
+	array<string>@ lines = text.replace("\r", "").split("\n");
+	for (uint i = 0; i < lines.length(); i++) {
+		string line = lines[i].trim_whitespace();
+		if (line == "") continue;
+		array<string>@ p = line.split(" ");
+		if (p.length() < 2) continue;
+		if (p[0] == "music") settings.music = int(ck_parse_int(p[1]));
+		else if (p[0] == "sfx") settings.sfx = int(ck_parse_int(p[1]));
+		else if (p[0] == "musicmuted") settings.music_muted = ck_parse_int(p[1]) != 0;
+		else if (p[0] == "sfxmuted") settings.sfx_muted = ck_parse_int(p[1]) != 0;
+		else if (p[0] == "notifications") settings.notifications = ck_parse_int(p[1]) != 0;
+		else if (p[0] == "leaderboard") settings.lb_url = p[1];
+		else if (p[0] == "name") {
+			string joined = "";
+			for (uint k = 1; k < p.length(); k++) {
+				if (k > 1) joined += " ";
+				joined += p[k];
+			}
+			settings.lb_name = joined;
+		}
+		else if (p[0] == "device") settings.lb_device = p[1];
+		else if (p[0] == "sent") settings.lb_sent = ck_parse_int(p[1]);
+	}
+	if (settings.music < 0) settings.music = 0;
+	if (settings.music > 100) settings.music = 100;
+	if (settings.sfx < 0) settings.sfx = 0;
+	if (settings.sfx > 100) settings.sfx = 100;
+	// a device id is made once and then kept: the server hashes it, and a new one would look like
+	// a new device to the rate limiter every time
+	if (!ck_lb_uuid_ok(settings.lb_device)) settings.lb_device = ck_uuid4();
+}
+
+void ck_settings_save() {
+	if (settings is null) return;
+	file f;
+	if (!f.open(ck_settings_path(), "w")) return;
+	f.write("crafting-kingdom-settings 1\n");
+	f.write("music " + settings.music + "\n");
+	f.write("sfx " + settings.sfx + "\n");
+	f.write("musicmuted " + (settings.music_muted ? 1 : 0) + "\n");
+	f.write("sfxmuted " + (settings.sfx_muted ? 1 : 0) + "\n");
+	f.write("notifications " + (settings.notifications ? 1 : 0) + "\n");
+	if (settings.lb_url != "") f.write("leaderboard " + settings.lb_url + "\n");
+	if (settings.lb_name != "") f.write("name " + settings.lb_name + "\n");
+	f.write("device " + settings.lb_device + "\n");
+	f.write("sent " + settings.lb_sent + "\n");
+	f.close();
+}
+
+// A percentage as decibels, because that is what a sound's volume takes.
+float ck_percent_to_db(int level) {
+	if (level <= 0) return -100.0;
+	return float(20.0 * (log(float(level) / 100.0) / log(10.0)));
+}
+
+float ck_sfx_db() {
+	if (settings is null or settings.sfx_muted) return -100.0;
+	return ck_percent_to_db(settings.sfx);
+}
+
+float ck_music_db() {
+	if (settings is null or settings.music_muted) return -100.0;
+	return ck_percent_to_db(settings.music);
+}
+
+// ---- music ------------------------------------------------------------------------------------
+
+sound@ ck_music = null;
+bool ck_music_playing = false;
+
+bool ck_music_load() {
+	try {
+		@ck_music = sound();
+		if (!ck_music.load("sounds/music.wav")) {
+			@ck_music = null;
+			return false;
+		}
+	} catch {
+		@ck_music = null;
+		return false;
+	}
+	return true;
+}
+
+void ck_music_apply() {
+	if (ck_music is null) return;
+	try {
+		ck_music.volume = ck_music_db();
+		if (settings.music_muted or settings.music <= 0) {
+			if (ck_music_playing) {
+				ck_music.stop();
+				ck_music_playing = false;
+			}
+			return;
+		}
+		if (!ck_music_playing) {
+			ck_music.play_looped();
+			ck_music_playing = true;
+		}
+	} catch {
+	}
+}
+
+// ---- exporting and importing the save ---------------------------------------------------------
+
+string ck_export_path() {
+	return SCRIPT_MAIN_PATH + "crafting_kingdom_export.txt";
+}
+
+CkMsg@ ck_export_save(CkState@ s) {
+	string text = ck_save_text(s);
+	bool wrote = false;
+	file f;
+	if (f.open(ck_export_path(), "w")) {
+		f.write(text);
+		f.close();
+		wrote = true;
+	}
+	bool copied = false;
+	try { copied = clipboard_set_text(text); } catch { copied = false; }
+	string said = "";
+	if (wrote) said = "Save written to " + ck_export_path();
+	if (copied) said += (said == "" ? "Save copied to the clipboard." : " and copied to the clipboard.");
+	if (said == "") return ck_msg("Could not write the save.", "error");
+	return ck_msg(said, "select");
+}
+
+CkMsg@ ck_import_save(CkState@ s) {
+	string text = "";
+	bool from_clipboard = false;
+	try {
+		text = clipboard_get_text();
+		from_clipboard = text.length() > 0;
+	} catch {
+		from_clipboard = false;
+	}
+	if (!from_clipboard or text.substr(0, 21) != "crafting-kingdom-save") {
+		file f;
+		if (f.open(ck_export_path(), "r")) {
+			text = f.read();
+			f.close();
+			from_clipboard = false;
+		}
+	}
+	if (text.length() == 0) return ck_msg("The clipboard is empty and there is no exported save file.", "error");
+	if (!ck_load_text(s, text)) return ck_msg("That text is not a save file.", "error");
+	return ck_msg(from_clipboard ? "Save loaded from the clipboard." : "Save loaded from " + ck_export_path(), "select");
+}

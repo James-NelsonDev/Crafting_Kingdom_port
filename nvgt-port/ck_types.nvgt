@@ -1,0 +1,126 @@
+// ck_types.nvgt - the shapes the game tables and a saved game are made of.
+//
+// These mirror the data classes in the Android port's Data.kt and Game.kt, so that the tables and
+// the rules can be checked against the original line by line.
+
+class CkProduct {
+	int id;
+	string name;      // the name the data files and the save use, never spoken
+	string display;   // what the player hears
+	string location;
+	int64 sale;
+	int64 recipe_price;
+	bool needs_recipe;
+	int time_sec;
+	string[] ing_name;
+	int[] ing_count;
+}
+
+class CkSite {
+	int id;
+	string name;
+	int64 unlock;
+	int64 building_price;
+	int64 automation_price;
+	int default_buildings;
+	bool requires_recipes;
+}
+
+class CkPriceTable {
+	string location;
+	int64[] building;
+	int64[] automation;
+}
+
+class CkBoost {
+	string id;
+	string reward_type;
+	int value;
+	string affected_product;
+	string affected_location;
+	string requirement;
+	string required_location;
+	string required_product;
+	int required_value;
+	bool locked_at_start;
+}
+
+class CkQuest {
+	string id;
+	string group;
+	int index;
+	string task_type;
+	string task_product;
+	int64 task_value;
+	string reward_type;
+	int reward_value;
+	string affected_product;
+	string affected_location;
+}
+
+class CkEstate {
+	int level;
+	string[] req_names;
+	int[] req_counts;
+}
+
+// One production slot on one site.
+class CkSlot {
+	int product = -1;
+	int64 start = 0;
+	int dur_sec = 0;
+	int64 auto_until = 0;
+	int count = 0;
+	bool automation_owned = false;
+}
+
+class CkLocState {
+	bool owned = false;
+	CkSlot[] slots;
+	int expansions = 0;
+}
+
+class CkBoostSlot {
+	string id;
+	int64 started_at = 0;
+	int64 expires_at = 0;
+	int64 remainder = 0;
+	int64 paid = 0;
+}
+
+// Everything that is saved.
+class CkState {
+	int64 gold = 1000;
+	int storage_cap = 100;
+	int storage_extensions = 0;
+	int estate_level = 0;
+	int ascensions = 0;
+	int64 next_storage_price = 300;
+	int[] storage;        // per product, how many are in the store
+	int64[] sold;         // per product, lifetime
+	int64[] produced;     // per product, lifetime
+	bool[] recipes;       // per product, unlocked
+	CkLocState[] locs;    // per site
+	bool[] claims;        // per quest, reward already taken
+	bool[] has_baseline;
+	int64[] baseline;     // per quest, the counter value when the step opened
+	int[] rerolled;       // per quest, the product it was rerolled into, or -1
+	int princess_stamp = 0;
+	int64 princess_last_gift_day = 0;
+	int princess_favour = 0;
+	int estate_levels_built = 0;
+	CkBoostSlot[] boost_slots;
+	int64 best_gold = 0;      // the highest gold ever held: this is the leaderboard score
+	int64 chest_at = 0;
+	int64 chest_gold = 0;
+	int chest_index = -1;
+	int chests_opened = 0;
+	int boosts_used = 0;
+	int64 play_ms = 0;        // how long this save has been played, across rounds
+}
+
+// What an action gives back: the sentence to speak and the sound to play with it.
+class CkMsg {
+	string text;
+	string cue;
+}

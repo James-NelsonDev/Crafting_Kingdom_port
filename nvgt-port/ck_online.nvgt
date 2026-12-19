@@ -1,0 +1,355 @@
+// ck_online.nvgt - the parts of the online layer that do not need a live server to be built.
+//
+// Chat goes out as a slash command, lands in a Chat buffer beside the others, and the F1 to F4 keys
+// show who is online, the server's ping, its uptime and the message of the day. The message of the
+// day can only be set by a manager, a developer or an admin, and the server checks that as well as
+// the client. Everything here is off unless a server is set in the settings, so a player with no
+// server never sees any of it.
+
+enum CkRank { RANK_PLAYER, RANK_MANAGER, RANK_DEVELOPER, RANK_ADMIN }
+
+string ck_rank_name(int rank) {
+	if (rank == RANK_ADMIN) return "admin";
+	if (rank == RANK_DEVELOPER) return "developer";
+	if (rank == RANK_MANAGER) return "manager";
+	return "player";
+}
+
+int ck_rank_from_name(const string &in name) {
+	if (name == "admin") return RANK_ADMIN;
+	if (name == "developer") return RANK_DEVELOPER;
+	if (name == "manager") return RANK_MANAGER;
+	return RANK_PLAYER;
+}
+
+// The message of the day is theirs to set, and nobody else's.
+bool ck_rank_can_set_motd(int rank) {
+	return rank == RANK_ADMIN or rank == RANK_DEVELOPER or rank == RANK_MANAGER;
+}
+
+// ---- the chat history -----------------------------------------------------------------------
+
+string[] ck_chat_name;
+string[] ck_chat_rank;
+string[] ck_chat_text;
+int64[] ck_chat_time;
+int64 ck_chat_last_id = 0;
+int ck_my_rank = RANK_PLAYER;
+
+void ck_chat_clear() {
+	ck_chat_name.resize(0);
+	ck_chat_rank.resize(0);
+	ck_chat_text.resize(0);
+	ck_chat_time.resize(0);
+}
+
+void ck_chat_remember(const string &in name, const string &in rank, const string &in text, int64 when) {
+	ck_chat_name.insert_last(name);
+	ck_chat_rank.insert_last(rank);
+	ck_chat_text.insert_last(text);
+	ck_chat_time.insert_last(when);
+}
+
+string ck_chat_line_text(int i) {
+	if (i < 0 or i >= int(ck_chat_text.length())) return "";
+	string who = ck_chat_name[i];
+	if (ck_chat_rank[i] != "" and ck_chat_rank[i] != "player") who += ", " + ck_chat_rank[i];
+	return who + ": " + ck_chat_text[i];
+}
+
+// ---- talking to the server -------------------------------------------------------------------
+
+string ck_online_origin() {
+	if (settings is null) return "";
+	return settings.lb_url;
+}
+
+bool ck_online_available() {
+	return ck_online_origin() != "" and settings.lb_name != "";
+}
+
+// Send one chat line. The server answers with its id, so the next poll knows what is new.
+CkMsg@ ck_chat_send(const string &in text) {
+	string origin = ck_online_origin();
+	if (origin == "") return ck_msg("No server is set, so nothing was sent.", "error");
+	if (text.length() == 0) return ck_msg("There is nothing to send.", "error");
+	if (text.length() > 200) return ck_msg("A chat line can be at most 200 characters.", "error");
+	json_object body;
+	body.set("game", CK_LB_SLUG);
+	body.set("name", settings.lb_name);
+	body.set("device_id", settings.lb_device);
+	body.set("text", text);
+	http h;
+	name_value_collection headers = {{"Content-Type", "application/json"}};
+	try { h.post(origin + "/chat", body.stringify(), headers); } catch { return ck_msg("Could not reach the server.", "error"); }
+	h.wait();
+	if (h.status_code == 0) return ck_msg("Could not reach the server.", "error");
+	if (h.status_code == 429) return ck_msg("You are sending too fast. Wait a moment.", "error");
+	if (h.status_code != 200 and h.status_code != 201) return ck_msg("The server answered with status " + h.status_code + ".", "error");
+	string reply = h.response_body;
+	json_object@ j = null;
+	try { @j = parse_json(reply); } catch { @j = null; }
+	if (j is null) return ck_msg("The server answered something that is not readable.", "error");
+	bool ok = false;
+	try { ok = bool(j["ok"]); } catch { ok = false; }
+	if (!ok) {
+		string code = "UNKNOWN";
+		try { code = string(j["code"]); } catch { code = "UNKNOWN"; }
+		return ck_msg("The server refused the message: " + code + ".", "error");
+	}
+	try { ck_chat_last_id = int64(j["id"]); } catch { }
+	return ck_msg("", "select");
+}
+
+// Ask for anything newer than the last line already seen.
+CkMsg@ ck_chat_poll() {
+	string origin = ck_online_origin();
+	if (origin == "") return ck_msg("", "error");
+	http h;
+	string url = origin + "/chat?game=" + CK_LB_SLUG + "&since=" + ck_chat_last_id;
+	try { h.get(url); } catch { return ck_msg("Could not reach the server.", "error"); }
+	h.wait();
+	if (h.status_code != 200) return ck_msg("", "error");
+	string reply = h.response_body;
+	json_object@ j = null;
+	try { @j = parse_json(reply); } catch { @j = null; }
+	if (j is null) return ck_msg("", "error");
+	json_array msgs;
+	try { msgs = json_array(j["messages"]); } catch { return ck_msg("", "error"); }
+	int new_lines = 0;
+	string said = "";
+	for (uint i = 0; i < msgs.size(); i++) {
+		const json_object@ m = cast<const json_object>(msgs[i]);
+		if (m is null) continue;
+		string name = "";
+		string rank = "player";
+		string text = "";
+		int64 id = 0;
+		try { name = string(m["name"]); } catch { }
+		try { rank = string(m["rank"]); } catch { }
+		try { text = string(m["text"]); } catch { }
+		try { id = int64(m["id"]); } catch { }
+		if (id <= ck_chat_last_id) continue;
+		ck_chat_last_id = id;
+		ck_chat_remember(name, rank, text, ck_now_ms());
+		if (said != "") said += ". ";
+		said += name + ": " + text;
+		new_lines++;
+	}
+	if (new_lines == 0) return ck_msg("", "select");
+	return ck_msg(said, "chat");
+}
+
+// Who is online, how the server is doing, and the message of the day.
+class CkServerInfo {
+	bool ok = false;
+	string text;
+	string motd = "";
+	int64 ping_ms = -1;
+	int64 uptime_s = -1;
+	string[] player_name;
+	string[] player_rank;
+	string[] features;      // what the server says can be taken away from a player
+}
+
+CkServerInfo@ ck_server_status() {
+	CkServerInfo info;
+	string origin = ck_online_origin();
+	if (origin == "") {
+		info.text = "No server is set.";
+		return info;
+	}
+	http h;
+	try { h.get(origin + "/server?game=" + CK_LB_SLUG); } catch { info.text = "Could not reach the server."; return info; }
+	h.wait();
+	if (h.status_code != 200) {
+		info.text = "The server answered with status " + h.status_code + ".";
+		return info;
+	}
+	json_object@ j = null;
+	try { @j = parse_json(h.response_body); } catch { @j = null; }
+	if (j is null) {
+		info.text = "The server answered something that is not readable.";
+		return info;
+	}
+	try { info.ok = bool(j["ok"]); } catch { info.ok = false; }
+	if (!info.ok) {
+		string code = "UNKNOWN";
+		try { code = string(j["code"]); } catch { }
+		info.text = "The server refused: " + code + ".";
+		return info;
+	}
+	try { info.motd = string(j["motd"]); } catch { info.motd = ""; }
+	try { info.ping_ms = int64(j["ping_ms"]); } catch { info.ping_ms = -1; }
+	try { info.uptime_s = int64(j["uptime_s"]); } catch { info.uptime_s = -1; }
+	try {
+		json_array players = json_array(j["players"]);
+		for (uint i = 0; i < players.size(); i++) {
+			const json_object@ p = cast<const json_object>(players[i]);
+			if (p is null) continue;
+			string name = "";
+			string rank = "player";
+			try { name = string(p["name"]); } catch { }
+			try { rank = string(p["rank"]); } catch { }
+			info.player_name.insert_last(name);
+			info.player_rank.insert_last(rank);
+		}
+	} catch { }
+	try {
+		json_array feats = json_array(j["features"]);
+		for (uint i = 0; i < feats.size(); i++) info.features.insert_last(string(feats[i]));
+	} catch { }
+	// my own rank comes from the server, never from the client
+	for (uint i = 0; i < info.player_name.length(); i++) {
+		if (info.player_name[i] == settings.lb_name) ck_my_rank = ck_rank_from_name(info.player_rank[i]);
+	}
+	info.text = "Server reachable.";
+	return info;
+}
+
+string ck_uptime_text(int64 seconds) {
+	if (seconds < 0) return "unknown";
+	if (seconds < 60) return "" + seconds + " seconds";
+	int64 minutes = seconds / 60;
+	if (minutes < 60) return minutes == 1 ? "a minute" : "" + minutes + " minutes";
+	int64 hours = minutes / 60;
+	int64 rest = minutes % 60;
+	string text = hours == 1 ? "an hour" : "" + hours + " hours";
+	if (rest > 0) text += " and " + rest + " minutes";
+	return text;
+}
+
+// Setting the message of the day: managers, developers and admins only.
+CkMsg@ ck_motd_set(const string &in text) {
+	string origin = ck_online_origin();
+	if (origin == "") return ck_msg("No server is set, so nothing was sent.", "error");
+	if (!ck_rank_can_set_motd(ck_my_rank)) return ck_msg("Only a manager, a developer or an admin can set the message of the day.", "error");
+	if (text.length() == 0) return ck_msg("There is nothing to set.", "error");
+	json_object body;
+	body.set("game", CK_LB_SLUG);
+	body.set("name", settings.lb_name);
+	body.set("device_id", settings.lb_device);
+	body.set("text", text);
+	http h;
+	name_value_collection headers = {{"Content-Type", "application/json"}};
+	try { h.post(origin + "/motd", body.stringify(), headers); } catch { return ck_msg("Could not reach the server.", "error"); }
+	h.wait();
+	if (h.status_code == 0) return ck_msg("Could not reach the server.", "error");
+	string reply = h.response_body;
+	json_object@ j = null;
+	try { @j = parse_json(reply); } catch { @j = null; }
+	if (j is null) return ck_msg("The server answered something that is not readable.", "error");
+	bool ok = false;
+	try { ok = bool(j["ok"]); } catch { ok = false; }
+	if (!ok) {
+		string code = "UNKNOWN";
+		try { code = string(j["code"]); } catch { }
+		if (code == "FORBIDDEN") return ck_msg("The server refused: only a manager, a developer or an admin can set the message of the day.", "error");
+		return ck_msg("The server refused: " + code + ".", "error");
+	}
+	return ck_msg("Message of the day set: " + text, "select");
+}
+
+// ---- staff actions --------------------------------------------------------------------------
+//
+// The client never decides who may do what. It sends the action, and shows what the server answers,
+// including a refusal. Every action that could be destructive is confirmed by the caller first.
+
+string[] ck_staff_actions = {"promote", "demote", "kick", "ban", "tempban", "unban",
+	"disable_feature", "enable_feature", "warn", "clear_warnings"};
+
+string ck_staff_action_name(const string &in action) {
+	if (action == "promote") return "Promote";
+	if (action == "demote") return "Demote";
+	if (action == "kick") return "Kick";
+	if (action == "ban") return "Ban";
+	if (action == "tempban") return "Temporary ban";
+	if (action == "unban") return "Lift the ban";
+	if (action == "disable_feature") return "Disable a feature";
+	if (action == "enable_feature") return "Enable a feature";
+	if (action == "warn") return "Give a warning";
+	if (action == "clear_warnings") return "Clear the warnings";
+	return action;
+}
+
+// What the action will do, in words, before anything is sent.
+string ck_staff_confirmation(const string &in action, const string &in target, const string &in value) {
+	if (action == "promote") return "Make " + target + " a " + value + " on the server.";
+	if (action == "demote") return "Take " + target + "'s staff rank away, making them an ordinary player.";
+	if (action == "kick") return "Kick " + target + " off the server now. They can come back.";
+	if (action == "ban") return "Ban " + target + " from the server. They cannot come back until the ban is lifted.";
+	if (action == "tempban") return "Ban " + target + " for " + value + " minutes, and then let them back in.";
+	if (action == "unban") return "Lift " + target + "'s ban, so they can come back.";
+	if (action == "disable_feature") return "Take " + value + " away from " + target + ".";
+	if (action == "enable_feature") return "Give " + value + " back to " + target + ".";
+	if (action == "warn") return "Give " + target + " a warning. Staff can see it.";
+	if (action == "clear_warnings") return "Clear all of " + target + "'s warnings.";
+	return ck_staff_action_name(action) + " " + target + ".";
+}
+
+// What to say once the server has accepted the action, in the past tense, so it reads as a result.
+string ck_staff_done(const string &in action, const string &in target, const string &in value) {
+	if (action == "promote") return target + " is now a " + value + " on the server.";
+	if (action == "demote") return target + " is an ordinary player again.";
+	if (action == "kick") return target + " was kicked off the server.";
+	if (action == "ban") return target + " is banned from the server.";
+	if (action == "tempban") return target + " is banned for " + value + " minutes.";
+	if (action == "unban") return target + "'s ban is lifted.";
+	if (action == "disable_feature") return value + " is now off for " + target + ".";
+	if (action == "enable_feature") return value + " is back for " + target + ".";
+	if (action == "warn") return target + " was given a warning.";
+	if (action == "clear_warnings") return target + "'s warnings are cleared.";
+	return ck_staff_action_name(action) + " done for " + target + ".";
+}
+
+class CkStaffAnswer {
+	bool ok = false;
+	string text;
+	string code = "";
+}
+
+CkStaffAnswer@ ck_staff_send(const string &in action, const string &in target, const string &in value) {
+	CkStaffAnswer answer;
+	string origin = ck_online_origin();
+	if (origin == "") {
+		answer.text = "No server is set, so nothing was sent.";
+		return answer;
+	}
+	if (target == "") {
+		answer.text = "No player is chosen, so nothing was sent.";
+		return answer;
+	}
+	json_object body;
+	body.set("game", CK_LB_SLUG);
+	body.set("name", settings.lb_name);
+	body.set("device_id", settings.lb_device);
+	body.set("action", action);
+	body.set("target", target);
+	if (value != "") body.set("value", value);
+	http h;
+	name_value_collection headers = {{"Content-Type", "application/json"}};
+	try { h.post(origin + "/staff", body.stringify(), headers); } catch { answer.text = "Could not reach the server."; return answer; }
+	h.wait();
+	if (h.status_code == 0) {
+		answer.text = "Could not reach the server.";
+		return answer;
+	}
+	string reply = h.response_body;
+	json_object@ j = null;
+	try { @j = parse_json(reply); } catch { @j = null; }
+	if (j is null) {
+		answer.text = "The server answered something that is not readable.";
+		return answer;
+	}
+	try { answer.ok = bool(j["ok"]); } catch { answer.ok = false; }
+	if (!answer.ok) {
+		try { answer.code = string(j["code"]); } catch { answer.code = "UNKNOWN"; }
+		if (answer.code == "FORBIDDEN") answer.text = "The server refused: your rank is not allowed to do that to " + target + ".";
+		else if (answer.code == "UNKNOWN_TARGET") answer.text = "The server refused: there is no player called " + target + ".";
+		else if (answer.code == "BAD_ACTION") answer.text = "The server refused: it does not know that action.";
+		else answer.text = "The server refused: " + answer.code + ".";
+		return answer;
+	}
+	answer.text = ck_staff_done(action, target, value);
+	return answer;
+}

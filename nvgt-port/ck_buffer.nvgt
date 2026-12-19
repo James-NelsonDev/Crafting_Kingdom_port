@@ -1,0 +1,84 @@
+// ck_buffer.nvgt - the message buffers.
+//
+// A buffer is a history of what the game has said, kept per kind of news, so a player can go back
+// and hear again what happened while he was doing something else. This is the way Ultra World and
+// Ultimate Life do it: named buffers you can open and step through, mute one you do not want to
+// hear live, and copy an entry from. Ours is written from scratch for this game; the behaviour it
+// copies is theirs.
+
+const int CK_BUFFER_MAX = 200;   // entries kept per buffer, oldest dropped first
+
+class CkBuffer {
+	string id;
+	string name;
+	string[] lines;
+	int64[] times;
+	bool muted = false;
+}
+
+CkBuffer@[] ck_buffers;
+int ck_buffer_shown = 0;      // which buffer the screen is showing
+int ck_buffer_cursor = 0;     // which entry the cursor is on, newest last
+int ck_buffer_return = 0;     // the screen B was pressed on
+
+void ck_buffers_init() {
+	ck_buffers.resize(0);
+	string[] ids = {"all", "production", "money", "quests", "system", "chat"};
+	string[] names = {"All messages", "Production", "Money", "Quests", "System", "Chat"};
+	for (uint i = 0; i < ids.length(); i++) {
+		CkBuffer b;
+		b.id = ids[i];
+		b.name = names[i];
+		ck_buffers.insert_last(b);
+	}
+}
+
+CkBuffer@ ck_buffer_for(const string &in id) {
+	for (uint i = 0; i < ck_buffers.length(); i++) if (ck_buffers[i].id == id) return ck_buffers[i];
+	return null;
+}
+
+CkBuffer@ ck_buffer_named(const string &in name) {
+	for (uint i = 0; i < ck_buffers.length(); i++) if (ck_buffers[i].name == name) return ck_buffers[i];
+	return null;
+}
+
+void ck_buffer_push(CkBuffer@ b, const string &in text, int64 now) {
+	if (b is null) return;
+	b.lines.insert_last(text);
+	b.times.insert_last(now);
+	// the oldest entry goes when the buffer is full; arrays here only grow and shrink at the end
+	while (b.lines.length() > uint(CK_BUFFER_MAX)) {
+		for (uint i = 1; i < b.lines.length(); i++) {
+			b.lines[i - 1] = b.lines[i];
+			b.times[i - 1] = b.times[i];
+		}
+		b.lines.remove_last();
+		b.times.remove_last();
+	}
+}
+
+// Every spoken line goes into its own buffer and into All. A muted buffer keeps the line but does
+// not speak it as it arrives.
+void ck_buffer_add(const string &in category, const string &in text, int64 now) {
+	if (ck_buffers.length() == 0) return;
+	CkBuffer@ own = ck_buffer_for(category);
+	ck_buffer_push(ck_buffer_for("all"), text, now);
+	if (own !is null and own.id != "all") ck_buffer_push(own, text, now);
+}
+
+bool ck_buffer_muted(const string &in category) {
+	CkBuffer@ own = ck_buffer_for(category);
+	return own !is null and own.muted;
+}
+
+// "just now", "20 seconds ago", "5 minutes ago": what a player needs to place a line in time.
+string ck_buffer_age(int64 when, int64 now) {
+	int64 seconds = (now - when) / 1000;
+	if (seconds < 3) return "just now";
+	if (seconds < 60) return "" + seconds + " seconds ago";
+	int64 minutes = seconds / 60;
+	if (minutes < 60) return minutes == 1 ? "a minute ago" : "" + minutes + " minutes ago";
+	int64 hours = minutes / 60;
+	return hours == 1 ? "an hour ago" : "" + hours + " hours ago";
+}

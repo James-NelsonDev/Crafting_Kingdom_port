@@ -1,0 +1,194 @@
+// ck_codex.nvgt - the codex and the statistics.
+//
+// The codex is everything in the game written out: every product and what it is made of and what it
+// sells for, every site and what it makes, every boost and what it does, every estate level and what
+// it wants. The statistics are the numbers a player has run up. Neither one changes a thing about
+// the game: they are for reading, not for playing.
+
+int ck_codex_section = 0;
+string[] ck_codex_sections = {"Products", "Sites", "Boosts", "Estate"};
+
+// A length of time in seconds, spoken.
+string ck_secs_text(int seconds) {
+	if (seconds < 60) return "" + seconds + (seconds == 1 ? " second" : " seconds");
+	int minutes = seconds / 60;
+	int rest = seconds % 60;
+	string text = "" + minutes + (minutes == 1 ? " minute" : " minutes");
+	if (rest > 0) text += " and " + rest + " seconds";
+	return text;
+}
+
+// A length of play, to the minute, from milliseconds.
+string ck_played_text(int64 ms) {
+	int64 minutes = ms / 60000;
+	if (minutes < 1) return "less than a minute";
+	int64 hours = minutes / 60;
+	int64 rest = minutes % 60;
+	if (hours < 1) return "" + minutes + (minutes == 1 ? " minute" : " minutes");
+	if (rest == 0) return "" + hours + (hours == 1 ? " hour" : " hours");
+	return "" + hours + " hours and " + rest + " minutes";
+}
+
+string ck_boost_requirement_text(int bpos) {
+	string req = ck_boosts[bpos].requirement;
+	if (req == "HaveDepartment") return "you open the " + ck_boosts[bpos].required_location;
+	if (req == "MinProduced" or req == "MinSold") {
+		int p = ck_product_pos(ck_boosts[bpos].required_product);
+		return "you have sold 12 " + (p >= 0 ? ck_products[p].display : ck_boosts[bpos].required_product);
+	}
+	if (req == "HaveRecipe") {
+		int p = ck_product_pos(ck_boosts[bpos].required_product);
+		return "you unlock the " + (p >= 0 ? ck_products[p].display : ck_boosts[bpos].required_product) + " recipe";
+	}
+	return "";
+}
+
+// One line of scene setting per site, in this port's own words.
+string ck_site_flavour(int i) {
+	string name = ck_sites[i].name;
+	if (name == "Lumberyard") return "The forest, where logs are cut and turned into timber and carts.";
+	if (name == "Quarry") return "The hillside, where stone and ore are broken out of the rock.";
+	if (name == "Farm") return "The fields, where grain, wool and meat come from.";
+	if (name == "Furnace") return "The furnace, where ore is smelted into metal and bars.";
+	if (name == "Blacksmith") return "The forge, where metal becomes tools, weapons and armour.";
+	if (name == "Workshop") return "The workshop, where cloth becomes clothes, belts and rugs.";
+	if (name == "Mine") return "The deep mine, where the rare ores and the diamonds are.";
+	if (name == "Jeweler") return "The jeweller, where stones become rings, crowns and tiaras.";
+	return "";
+}
+
+// One product: where it is made, how long it takes, what it sells for, what it is made of, and what
+// it is worth to the rest of the game.
+string ck_codex_product_line(int i) {
+	CkProduct@ p = ck_products[i];
+	string line = p.display + ", at the " + p.location + ". " + ck_units_per_cycle(game, i) + " per cycle, "
+		+ ck_secs_text(ck_production_time(game, i)) + ". Sells for " + ck_fmt(ck_sale_price(game, i)) + " gold each.";
+	if (p.ing_name.length() > 0) {
+		string made = "";
+		for (uint k = 0; k < p.ing_name.length(); k++) {
+			int ip = ck_product_pos(p.ing_name[k]);
+			if (made != "") made += " and ";
+			made += "" + p.ing_count[k] + " " + (ip >= 0 ? ck_products[ip].display : p.ing_name[k]);
+		}
+		line += " Made from " + made + ".";
+	}
+	if (p.needs_recipe) {
+		line += " Needs a recipe, " + ck_fmt(ck_recipe_price(game, i)) + " gold, ";
+		line += game.recipes[i] ? "already unlocked." : "not unlocked yet.";
+	}
+	string used = "";
+	for (uint k = 0; k < ck_products.length(); k++) {
+		if (int(k) == i) continue;
+		for (uint m = 0; m < ck_products[k].ing_name.length(); m++) {
+			if (ck_products[k].ing_name[m] != p.name) continue;
+			if (used != "") used += ", ";
+			used += ck_products[k].display;
+			break;
+		}
+	}
+	if (used != "") line += " Used in " + used + ".";
+	return line;
+}
+
+// One site: what it makes, whether it is open, and what the next slot and automation cost.
+string ck_codex_site_line(int i) {
+	CkSite@ s = ck_sites[i];
+	string products = "";
+	for (uint k = 0; k < ck_products.length(); k++) {
+		if (ck_products[k].location != s.name) continue;
+		if (products != "") products += ", ";
+		products += ck_products[k].display;
+	}
+	string line = s.name + ". " + ck_site_flavour(i) + " " + (products == "" ? "Nothing is made here" : "Makes " + products);
+	CkLocState@ st = game.locs[i];
+	if (!st.owned) return line + ". It opens for " + ck_fmt(s.unlock) + " gold.";
+	line += ". Yours, " + st.slots.length() + " slots. The next slot costs "
+		+ ck_fmt(ck_slot_price(game, i, int(st.slots.length()))) + " gold, and automation "
+		+ ck_fmt(ck_automation_price(game, i, 0)) + " gold for " + ck_automation_minutes(game) + " minutes.";
+	return line;
+}
+
+// One boost: what it does, what it costs, and what unlocks it when it is still locked.
+string ck_codex_boost_line(int i) {
+	string line = ck_boost_name(i) + ". " + ck_boost_effect(i) + ". " + ck_fmt(ck_boost_cost(game))
+		+ " gold for " + ck_boost_duration_minutes(game) + " minutes.";
+	if (!ck_boost_unlocked(game, i)) {
+		string need = ck_boost_requirement_text(i);
+		line += " Locked until " + (need == "" ? "later in the game" : need) + ".";
+	}
+	return line;
+}
+
+// One estate level: what it wants and what it can be built with instead.
+string ck_codex_estate_line(int i) {
+	CkEstate@ e = ck_estates[i];
+	string needs = "";
+	int64 worth = 0;
+	for (uint k = 0; k < e.req_names.length(); k++) {
+		if (e.req_names[k] == "None" or e.req_counts[k] <= 0) continue;
+		int p = ck_product_pos(e.req_names[k]);
+		if (needs != "") needs += ", ";
+		needs += "" + e.req_counts[k] + " " + (p >= 0 ? ck_products[p].display : e.req_names[k]);
+		if (p >= 0) worth += ck_products[p].sale * e.req_counts[k];
+	}
+	string line = "Level " + e.level + (e.level <= ck_estate_level(game) ? ", built." : ".");
+	if (needs == "") return line + " It asks for nothing, and it gives 10 more storage per extension.";
+	return line + " Needs " + needs + ", or " + ck_fmt(worth * CK_ESTATE_GOLD_MULTIPLIER)
+		+ " gold. Each level gives 10 more storage per extension.";
+}
+
+void ck_build_codex() {
+	ck_rows_clear();
+	if (ck_codex_section == 0) {
+		for (uint i = 0; i < ck_products.length(); i++) ck_add_row(ck_codex_product_line(int(i)), RK_NONE, int(i));
+	} else if (ck_codex_section == 1) {
+		for (uint i = 0; i < ck_sites.length(); i++) ck_add_row(ck_codex_site_line(int(i)), RK_NONE, int(i));
+	} else if (ck_codex_section == 2) {
+		for (uint i = 0; i < ck_boosts.length(); i++) ck_add_row(ck_codex_boost_line(int(i)), RK_NONE, int(i));
+	} else {
+		for (uint i = 0; i < ck_estates.length(); i++) ck_add_row(ck_codex_estate_line(int(i)), RK_NONE, int(i));
+	}
+	ck_add_row("Back to the map", RK_BACK);
+}
+
+string ck_codex_header() {
+	return "Codex, showing " + ck_codex_sections[ck_codex_section] + ", " + (ck_rows.length() - 1)
+		+ " entries. The number keys one to four change the section: products, sites, boosts, estate.";
+}
+
+// ---------------------------------------------------------------------------------------------
+// The statistics: what the player has run up, nothing that can be spent or changed.
+// ---------------------------------------------------------------------------------------------
+
+void ck_build_stats() {
+	ck_rows_clear();
+	ck_add_row("Gold now " + ck_fmt(game.gold) + ". The most you have ever held " + ck_fmt(game.best_gold)
+		+ ", and that best is what the leaderboard sends.", RK_NONE);
+	ck_add_row("Round " + (game.ascensions + 1) + ", after " + game.ascensions + " ascensions.", RK_NONE);
+	int claimed = 0;
+	for (uint i = 0; i < game.claims.length(); i++) if (game.claims[i]) claimed++;
+	ck_add_row("Quests completed, " + claimed + " of " + ck_quests.length() + ".", RK_NONE);
+	int open = 0;
+	for (uint i = 0; i < ck_products.length(); i++) if (!ck_products[i].needs_recipe or game.recipes[i]) open++;
+	ck_add_row("Products you can make, " + open + " of " + ck_products.length() + ", with "
+		+ ck_recipe_count(game) + " recipes unlocked.", RK_NONE);
+	ck_add_row("Sites open, " + ck_owned_sites(game) + " of " + ck_sites.length() + ". Estate level "
+		+ ck_estate_level(game) + ", " + game.estate_levels_built + " levels built.", RK_NONE);
+	ck_add_row("Storage, " + ck_storage_used(game) + " of " + ck_fmt(game.storage_cap) + ", with "
+		+ game.storage_extensions + " extensions bought.", RK_NONE);
+	int64 made = 0;
+	int64 sold = 0;
+	for (uint i = 0; i < game.produced.length(); i++) {
+		made += game.produced[i];
+		sold += game.sold[i];
+	}
+	ck_add_row("Goods made, " + ck_fmt(made) + ". Goods sold, " + ck_fmt(sold) + ".", RK_NONE);
+	ck_add_row("Chests opened, " + game.chests_opened + ". Boosts used, " + game.boosts_used
+		+ ". Princess favour, " + game.princess_favour + " percent.", RK_NONE);
+	ck_add_row("Time played, " + ck_played_text(game.play_ms) + ".", RK_NONE);
+	ck_add_row("Back to the map", RK_BACK);
+}
+
+string ck_stats_header() {
+	return "Statistics, for this game across every round.";
+}

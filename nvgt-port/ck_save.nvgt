@@ -1,0 +1,161 @@
+// ck_save.nvgt - a saved game as plain text, one record per line.
+//
+// Plain text on purpose: a save can be read, diffed and repaired by hand, and a broken line can
+// never take the game down (it is skipped).
+
+int64 ck_parse_int(const string &in text) {
+	string t = text.trim_whitespace();
+	bool negative = false;
+	if (t.starts_with("-")) {
+		negative = true;
+		t = t.substr(1);
+	}
+	int64 v = 0;
+	for (uint i = 0; i < t.length(); i++) {
+		string ch = t.substr(i, 1);
+		int d = -1;
+		for (int k = 0; k <= 9; k++) {
+			if (ch == "" + k) {
+				d = k;
+				break;
+			}
+		}
+		if (d < 0) break;
+		v = v * 10 + d;
+	}
+	return negative ? -v : v;
+}
+
+string ck_save_text(CkState@ s) {
+	string buf = "crafting-kingdom-save 1\n";
+	buf += "gold " + s.gold + "\n";
+	buf += "cap " + s.storage_cap + "\n";
+	buf += "sx " + s.storage_extensions + "\n";
+	buf += "est " + s.estate_level + "\n";
+	buf += "asc " + s.ascensions + "\n";
+	buf += "nsp " + s.next_storage_price + "\n";
+	for (uint i = 0; i < s.storage.length(); i++) {
+		if (s.storage[i] != 0) buf += "st " + i + " " + s.storage[i] + "\n";
+		if (s.sold[i] != 0) buf += "sd " + i + " " + s.sold[i] + "\n";
+		if (s.produced[i] != 0) buf += "pd " + i + " " + s.produced[i] + "\n";
+		if (s.recipes[i]) buf += "rc " + i + "\n";
+	}
+	for (uint i = 0; i < s.locs.length(); i++) {
+		if (!s.locs[i].owned) continue;
+		buf += "loc " + i + " " + s.locs[i].expansions + "\n";
+		for (uint j = 0; j < s.locs[i].slots.length(); j++) {
+			CkSlot@ slot = s.locs[i].slots[j];
+			buf += "slot " + i + " " + j + " " + slot.product + " " + slot.start + " " + slot.dur_sec + " "
+				+ slot.auto_until + " " + slot.count + " " + (slot.automation_owned ? 1 : 0) + "\n";
+		}
+	}
+	for (uint i = 0; i < s.claims.length(); i++) {
+		if (s.claims[i]) buf += "cl " + i + "\n";
+		if (s.has_baseline[i]) buf += "bl " + i + " " + s.baseline[i] + "\n";
+		if (s.rerolled[i] >= 0) buf += "rr " + i + " " + s.rerolled[i] + "\n";
+	}
+	buf += "pr " + s.princess_stamp + " " + s.princess_last_gift_day + " " + s.princess_favour + "\n";
+	buf += "es " + s.estate_levels_built + "\n";
+	for (uint i = 0; i < s.boost_slots.length(); i++) {
+		if (s.boost_slots[i].id == "") continue;
+		buf += "bs " + i + " " + s.boost_slots[i].id + " " + s.boost_slots[i].started_at + " "
+			+ s.boost_slots[i].expires_at + " " + s.boost_slots[i].paid + "\n";
+	}
+	buf += "ch " + s.chest_at + " " + s.chest_gold + " " + s.chest_index + " " + s.chests_opened + " " + s.boosts_used + "\n";
+	buf += "pt " + s.play_ms + "\n";
+	return buf;
+}
+
+bool ck_load_text(CkState@ s, const string &in text) {
+	array<string>@ lines = text.replace("\r", "").split("\n");
+	if (lines.length() == 0) return false;
+	if (lines[0].substr(0, 21) != "crafting-kingdom-save") return false;
+	ck_state_init(s);
+	for (uint li = 1; li < lines.length(); li++) {
+		string line = lines[li].trim_whitespace();
+		if (line == "") continue;
+		array<string>@ f = line.split(" ");
+		if (f.length() == 0) continue;
+		string tag = f[0];
+		if (tag == "gold" and f.length() > 1) s.gold = ck_parse_int(f[1]);
+		else if (tag == "cap" and f.length() > 1) s.storage_cap = int(ck_parse_int(f[1]));
+		else if (tag == "sx" and f.length() > 1) s.storage_extensions = int(ck_parse_int(f[1]));
+		else if (tag == "est" and f.length() > 1) s.estate_level = int(ck_parse_int(f[1]));
+		else if (tag == "asc" and f.length() > 1) s.ascensions = int(ck_parse_int(f[1]));
+		else if (tag == "nsp" and f.length() > 1) s.next_storage_price = ck_parse_int(f[1]);
+		else if (tag == "st" and f.length() > 2) {
+			int p = int(ck_parse_int(f[1]));
+			if (p >= 0 and p < int(s.storage.length())) s.storage[p] = int(ck_parse_int(f[2]));
+		} else if (tag == "sd" and f.length() > 2) {
+			int p = int(ck_parse_int(f[1]));
+			if (p >= 0 and p < int(s.sold.length())) s.sold[p] = ck_parse_int(f[2]);
+		} else if (tag == "pd" and f.length() > 2) {
+			int p = int(ck_parse_int(f[1]));
+			if (p >= 0 and p < int(s.produced.length())) s.produced[p] = ck_parse_int(f[2]);
+		} else if (tag == "rc" and f.length() > 1) {
+			int p = int(ck_parse_int(f[1]));
+			if (p >= 0 and p < int(s.recipes.length())) s.recipes[p] = true;
+		} else if (tag == "loc" and f.length() > 2) {
+			int p = int(ck_parse_int(f[1]));
+			if (p >= 0 and p < int(s.locs.length())) {
+				s.locs[p].owned = true;
+				s.locs[p].expansions = int(ck_parse_int(f[2]));
+			}
+		} else if (tag == "slot" and f.length() > 8) {
+			int p = int(ck_parse_int(f[1]));
+			int index = int(ck_parse_int(f[2]));
+			if (p >= 0 and p < int(s.locs.length()) and index >= 0) {
+				while (int(s.locs[p].slots.length()) <= index) {
+					CkSlot fresh;
+					s.locs[p].slots.insert_last(fresh);
+				}
+				int product = int(ck_parse_int(f[3]));
+				// A product that is not in the tables would be a crash later, so it is dropped here.
+				if (product < -1 or product >= int(ck_products.length())) product = -1;
+				s.locs[p].slots[index].product = product;
+				s.locs[p].slots[index].start = ck_parse_int(f[4]);
+				s.locs[p].slots[index].dur_sec = int(ck_parse_int(f[5]));
+				s.locs[p].slots[index].auto_until = ck_parse_int(f[6]);
+				s.locs[p].slots[index].count = int(ck_parse_int(f[7]));
+				s.locs[p].slots[index].automation_owned = ck_parse_int(f[8]) != 0;
+			}
+		} else if (tag == "cl" and f.length() > 1) {
+			int p = int(ck_parse_int(f[1]));
+			if (p >= 0 and p < int(s.claims.length())) s.claims[p] = true;
+		} else if (tag == "bl" and f.length() > 2) {
+			int p = int(ck_parse_int(f[1]));
+			if (p >= 0 and p < int(s.baseline.length())) {
+				s.has_baseline[p] = true;
+				s.baseline[p] = ck_parse_int(f[2]);
+			}
+		} else if (tag == "rr" and f.length() > 2) {
+			int p = int(ck_parse_int(f[1]));
+			if (p >= 0 and p < int(s.rerolled.length())) s.rerolled[p] = int(ck_parse_int(f[2]));
+		} else if (tag == "pr" and f.length() > 3) {
+			s.princess_stamp = int(ck_parse_int(f[1]));
+			s.princess_last_gift_day = ck_parse_int(f[2]);
+			s.princess_favour = int(ck_parse_int(f[3]));
+		} else if (tag == "es" and f.length() > 1) {
+			s.estate_levels_built = int(ck_parse_int(f[1]));
+		} else if (tag == "bs" and f.length() > 5) {
+			int p = int(ck_parse_int(f[1]));
+			if (p >= 0 and p < int(s.boost_slots.length())) {
+				s.boost_slots[p].id = f[2];
+				s.boost_slots[p].started_at = ck_parse_int(f[3]);
+				s.boost_slots[p].expires_at = ck_parse_int(f[4]);
+				s.boost_slots[p].paid = ck_parse_int(f[5]);
+			}
+		} else if (tag == "pt" and f.length() > 1) {
+			s.play_ms = ck_parse_int(f[1]);
+		} else if (tag == "best" and f.length() > 1) {
+			s.best_gold = ck_parse_int(f[1]);
+		} else if (tag == "ch" and f.length() > 5) {
+			s.chest_at = ck_parse_int(f[1]);
+			s.chest_gold = ck_parse_int(f[2]);
+			s.chest_index = int(ck_parse_int(f[3]));
+			s.chests_opened = int(ck_parse_int(f[4]));
+			s.boosts_used = int(ck_parse_int(f[5]));
+		}
+	}
+	return true;
+}

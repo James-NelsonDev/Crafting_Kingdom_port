@@ -1,0 +1,460 @@
+// ck_engine2.nvgt - quests, the princess, the estate, boosts, chests, ascension and the save.
+// Included by crafting_kingdom.nvgt after ck_engine.nvgt.
+
+// ---- quests -----------------------------------------------------------------------------------
+
+int ck_quest_product(CkState@ s, int qpos) {
+	if (qpos < 0) return -1;
+	if (s.rerolled[qpos] >= 0) return s.rerolled[qpos];
+	return ck_product_pos(ck_quests[qpos].task_product);
+}
+
+int64 ck_raw_progress(CkState@ s, int qpos) {
+	if (qpos < 0) return 0;
+	string type = ck_quests[qpos].task_type;
+	if (type == "MinSold") {
+		int p = ck_quest_product(s, qpos);
+		return p < 0 ? 0 : s.sold[p];
+	}
+	if (type == "MinProduced") {
+		int p = ck_quest_product(s, qpos);
+		return p < 0 ? 0 : s.produced[p];
+	}
+	if (type == "MinMoneyInBank") return s.gold;
+	if (type == "MinStorage") return s.storage_cap;
+	if (type == "MinStationCount") {
+		string site = ck_quests[qpos].affected_location;
+		if (site == "None") {
+			int64 total = 0;
+			for (uint i = 0; i < s.locs.length(); i++) if (s.locs[i].owned) total += s.locs[i].slots.length();
+			return total;
+		}
+		int pos = ck_site_pos(site);
+		if (pos < 0 or !s.locs[pos].owned) return 0;
+		return s.locs[pos].slots.length();
+	}
+	if (type == "MinAutomationCount") {
+		int64 total = 0;
+		for (uint i = 0; i < s.locs.length(); i++)
+			for (uint j = 0; j < s.locs[i].slots.length(); j++)
+				if (s.locs[i].slots[j].auto_until > 0) total++;
+		return total;
+	}
+	if (type == "MinQuickBoostsUsed") return s.boosts_used;
+	if (type == "MinTreasureChestsFound") return s.chests_opened;
+	if (type == "MinResetCount") return s.ascensions;
+	if (type == "QuestCompleted") {
+		int n = 0;
+		for (uint i = 0; i < s.claims.length(); i++) if (s.claims[i]) n++;
+		return n;
+	}
+	if (type == "HaveRecipe") {
+		int p = ck_product_pos(ck_quests[qpos].task_product);
+		return (p >= 0 and s.recipes[p]) ? 1 : 0;
+	}
+	if (type == "HaveDepartment") {
+		string site = ck_quests[qpos].affected_location;
+		if (site == "None") return 0;
+		int pos = ck_site_pos(site);
+		return (pos >= 0 and s.locs[pos].owned) ? 1 : 0;
+	}
+	return 0;
+}
+
+int64 ck_quest_progress(CkState@ s, int qpos) {
+	int64 raw = ck_raw_progress(s, qpos);
+	if (ck_accumulating(ck_quests[qpos].task_type) and s.has_baseline[qpos]) {
+		raw -= s.baseline[qpos];
+		if (raw < 0) raw = 0;
+	}
+	if (ck_quests[qpos].task_value > 0 and raw > ck_quests[qpos].task_value) raw = ck_quests[qpos].task_value;
+	return raw;
+}
+
+bool ck_chain_unlocked(CkState@ s, int qpos) {
+	if (ck_quests[qpos].index <= 0) return true;
+	for (uint i = 0; i < ck_quests.length(); i++) {
+		if (ck_quests[i].group != ck_quests[qpos].group) continue;
+		if (ck_quests[i].index >= ck_quests[qpos].index) continue;
+		if (!s.claims[i]) return false;
+	}
+	return true;
+}
+
+bool ck_is_complete(CkState@ s, int qpos) {
+	return ck_quest_progress(s, qpos) >= ck_quests[qpos].task_value;
+}
+
+// A step starts counting from the moment it opens, so it never arrives half finished.
+void ck_ensure_baselines(CkState@ s) {
+	for (uint i = 0; i < ck_quests.length(); i++) {
+		if (s.claims[i]) continue;
+		if (!ck_accumulating(ck_quests[i].task_type)) continue;
+		if (s.has_baseline[i]) continue;
+		if (!ck_chain_unlocked(s, int(i))) continue;
+		s.has_baseline[i] = true;
+		s.baseline[i] = ck_raw_progress(s, int(i));
+	}
+}
+
+bool ck_quest_actionable(CkState@ s, int qpos) {
+	string type = ck_quests[qpos].task_type;
+	if (type == "MinSold" or type == "MinProduced") {
+		int p = ck_quest_product(s, qpos);
+		if (p < 0) return false;
+		int site = ck_site_pos(ck_products[p].location);
+		if (site < 0 or !s.locs[site].owned) return false;
+		if (ck_products[p].needs_recipe and !s.recipes[p]) return false;
+		return true;
+	}
+	if (type == "MinStationCount") {
+		string site = ck_quests[qpos].affected_location;
+		if (site == "None") return true;
+		int pos = ck_site_pos(site);
+		return pos >= 0 and s.locs[pos].owned;
+	}
+	return true;
+}
+
+bool ck_in_category(int qpos, const string &in category) {
+	string type = ck_quests[qpos].task_type;
+	if (category == "" or category == "All") return true;
+	if (category == "Selling") return type == "MinSold";
+	if (category == "Boosts") return type == "MinQuickBoostsUsed";
+	if (category == "Gold") return type == "MinMoneyInBank";
+	if (category == "Chests") return type == "MinTreasureChestsFound";
+	if (category == "Storage") return type == "MinStorage";
+	if (category == "Automations") return type == "MinAutomationCount";
+	if (category == "Slots") return type == "MinStationCount";
+	return true;
+}
+
+string ck_quest_task_text(CkState@ s, int qpos) {
+	string type = ck_quests[qpos].task_type;
+	int64 v = ck_quests[qpos].task_value;
+	if (type == "MinSold") return "sell " + ck_fmt(v) + " " + ck_display(ck_quest_product(s, qpos));
+	if (type == "MinProduced") return "make " + ck_fmt(v) + " " + ck_display(ck_quest_product(s, qpos));
+	if (type == "MinMoneyInBank") return "have " + ck_fmt(v) + " gold in the bank";
+	if (type == "MinStorage") return "have " + ck_fmt(v) + " storage";
+	if (type == "MinStationCount") return "have " + ck_fmt(v) + " production slots";
+	if (type == "MinAutomationCount") return "buy " + ck_fmt(v) + " automations";
+	if (type == "MinQuickBoostsUsed") return "use " + ck_fmt(v) + " boosts";
+	if (type == "MinTreasureChestsFound") return "open " + ck_fmt(v) + " treasure chests";
+	if (type == "MinResetCount") return "ascend " + ck_fmt(v) + " times";
+	if (type == "QuestCompleted") return "complete " + ck_fmt(v) + " quests";
+	if (type == "HaveRecipe") return "unlock " + ck_display(ck_product_pos(ck_quests[qpos].task_product));
+	if (type == "HaveDepartment") return "own the " + ck_quests[qpos].affected_location;
+	return type;
+}
+
+string ck_quest_reward_text(int qpos) {
+	string type = ck_quests[qpos].reward_type;
+	int v = ck_quests[qpos].reward_value;
+	if (type == "SalesPrice") return "" + v + " percent higher sale prices at " + ck_quests[qpos].affected_location;
+	if (type == "ProductionOutput") return "one more " + ck_display(ck_product_pos(ck_quests[qpos].affected_product)) + " per cycle";
+	if (type == "ProductionSpeed") return "" + (-v) + " percent faster production at " + ck_quests[qpos].affected_location;
+	if (type == "AutomationDuration") return "" + v + " minutes longer automation";
+	if (type == "AutomationCosts") return "" + (-v) + " percent cheaper automation at " + ck_quests[qpos].affected_location;
+	if (type == "BuildingCosts") return "" + (-v) + " percent cheaper extra slots at " + ck_quests[qpos].affected_location;
+	if (type == "ExpansionAndAutomationCosts") return "" + (-v) + " percent cheaper slots and automation at " + ck_quests[qpos].affected_location;
+	if (type == "RecipeCost") return "" + (-v) + " percent cheaper unlocking " + ck_display(ck_product_pos(ck_quests[qpos].affected_product));
+	if (type == "StoragePrices") return "" + (-v) + " percent cheaper storage";
+	if (type == "InstantMoney") return "" + v + " gold";
+	if (type == "QuickBoostSlots") return "one more boost slot";
+	if (type == "QuickBoostDuration") return "" + v + " minutes longer boosts";
+	if (type == "TreasureChestValue") return "" + v + " percent more gold in chests";
+	if (type == "RefreshAll") return "restart all automations at " + ck_quests[qpos].affected_location;
+	return type;
+}
+
+string ck_describe_quest(CkState@ s, int qpos) {
+	return ck_quest_task_text(s, qpos) + ", for " + ck_quest_reward_text(qpos);
+}
+
+CkMsg@ ck_claim(CkState@ s, int qpos) {
+	if (qpos < 0) return ck_msg("Unknown quest.", "error");
+	if (!ck_is_complete(s, qpos)) return ck_msg("That quest is not finished yet.", "error");
+	if (s.claims[qpos]) return ck_msg("That reward is already yours. Reroll it for a new quest.", "error");
+	s.claims[qpos] = true;
+	ck_ensure_baselines(s);
+	if (ck_quests[qpos].reward_type == "InstantMoney") {
+		s.gold += ck_quests[qpos].reward_value;
+		return ck_msg("Claimed " + ck_describe_quest(s, qpos) + ". You also get " + ck_fmt(ck_quests[qpos].reward_value) + " gold.", "claim");
+	}
+	return ck_msg("Claimed " + ck_describe_quest(s, qpos) + ".", "claim");
+}
+
+// The quest keeps its reward and its step, and gets a different product to work on. It starts
+// counting from zero, so the new product has to be sold from here on.
+CkMsg@ ck_reroll(CkState@ s, int qpos) {
+	if (qpos < 0) return ck_msg("Unknown quest.", "error");
+	int64 cost = ck_reroll_cost(s);
+	if (s.gold < cost) return ck_msg("A reroll costs " + ck_fmt(cost) + " gold. You have " + ck_fmt(s.gold) + ".", "error");
+	int[] pool;
+	pool.resize(0);
+	for (uint i = 0; i < ck_quests.length(); i++) {
+		if (ck_quests[i].group == ck_quests[qpos].group) continue;
+		if (ck_quests[i].index != ck_quests[qpos].index) continue;
+		if (ck_quests[i].task_type != ck_quests[qpos].task_type) continue;
+		if (s.claims[i]) continue;
+		if (!ck_chain_unlocked(s, int(i))) continue;
+		pool.insert_last(int(i));
+	}
+	if (pool.length() == 0) return ck_msg("There is no other quest of that step to reroll into.", "error");
+	s.gold -= cost;
+	int pick = pool[random(0, int(pool.length()) - 1)];
+	s.rerolled[qpos] = ck_quest_product(s, pick);
+	if (ck_accumulating(ck_quests[qpos].task_type)) {
+		s.has_baseline[qpos] = true;
+		s.baseline[qpos] = ck_raw_progress(s, qpos);
+	}
+	return ck_msg("Rerolled into " + ck_describe_quest(s, qpos) + " for " + ck_fmt(cost) + " gold.");
+}
+
+// ---- the princess -----------------------------------------------------------------------------
+
+int64 ck_utc_day(int64 now) { return now / 86400000; }
+
+int64 ck_princess_gift(CkState@ s) { return CK_PRINCESS_GIFT_BASE * (s.princess_stamp + 1); }
+
+bool ck_princess_can_claim(CkState@ s, int64 now) { return ck_utc_day(now) > s.princess_last_gift_day; }
+
+CkMsg@ ck_princess_visit(CkState@ s, int64 now) {
+	int64 today = ck_utc_day(now);
+	if (today <= s.princess_last_gift_day)
+		return ck_msg("The princess has already given you today's gift. Come back after midnight UTC.", "error");
+	if (s.princess_last_gift_day != 0 and today - s.princess_last_gift_day > 1) s.princess_favour = 0;
+	s.princess_stamp++;
+	s.princess_favour += CK_PRINCESS_FAVOUR_PER_GIFT;
+	if (s.princess_favour > CK_PRINCESS_FAVOUR_MAX) s.princess_favour = CK_PRINCESS_FAVOUR_MAX;
+	s.princess_last_gift_day = today;
+	int64 gift = ck_princess_gift(s);
+	s.gold += gift;
+	return ck_msg("The princess gave you " + ck_fmt(gift) + " gold. Her favour is now " + s.princess_favour + " percent on all sale prices.", "gem");
+}
+
+// ---- the estate -------------------------------------------------------------------------------
+
+int ck_estate_level(CkState@ s) { return s.estate_levels_built + 1; }
+
+// Fills needs_pos with product positions and needs_count with counts, and returns the gold cost,
+// or -1 when the estate is finished.
+int64 ck_estate_requirements(CkState@ s, int[]@ needs_pos, int[]@ needs_count) {
+	needs_pos.resize(0);
+	needs_count.resize(0);
+	int level = ck_estate_level(s);
+	int found = -1;
+	for (uint i = 0; i < ck_estates.length(); i++) if (ck_estates[i].level == level) { found = int(i); break; }
+	if (found < 0) return -1;
+	int64 worth = 0;
+	for (uint i = 0; i < ck_estates[found].req_names.length(); i++) {
+		if (ck_estates[found].req_names[i] == "None") continue;
+		if (ck_estates[found].req_counts[i] <= 0) continue;
+		int p = ck_product_pos(ck_estates[found].req_names[i]);
+		if (p < 0) continue;
+		needs_pos.insert_last(p);
+		needs_count.insert_last(ck_estates[found].req_counts[i]);
+		worth += ck_products[p].sale * ck_estates[found].req_counts[i];
+	}
+	return worth * CK_ESTATE_GOLD_MULTIPLIER;
+}
+
+string ck_estate_needs_text(CkState@ s) {
+	int[] pos;
+	int[] count;
+	int64 gold = ck_estate_requirements(s, pos, count);
+	if (gold < 0) return "Your estate is fully built.";
+	string text = "";
+	for (uint i = 0; i < pos.length(); i++) {
+		if (text != "") text += ", ";
+		text += "" + count[i] + " " + ck_products[pos[i]].display;
+	}
+	return "Level " + ck_estate_level(s) + " needs " + text + ", or " + ck_fmt(gold) + " gold.";
+}
+
+// How much of each good the next level wants, and how much is already in the store.
+string ck_estate_held_text(CkState@ s) {
+	int[] pos;
+	int[] count;
+	int64 gold = ck_estate_requirements(s, pos, count);
+	if (gold < 0) return "Every level of the estate is built.";
+	string text = "";
+	for (uint i = 0; i < pos.length(); i++) {
+		if (text != "") text += ", ";
+		text += ck_products[pos[i]].display + " " + s.storage[pos[i]] + " of " + count[i];
+	}
+	return "You already have " + text + ".";
+}
+
+// How long until the princess's next gift, to the hour.
+string ck_princess_countdown_text(CkState@ s, int64 now) {
+	if (ck_princess_can_claim(s, now)) return "Her gift is ready to take.";
+	int64 day = ck_utc_day(now);
+	int64 next_day_start = (day + 1) * 86400000;
+	int64 minutes = (next_day_start - now) / 60000;
+	if (minutes < 1) return "Her next gift is a moment away.";
+	int64 hours = minutes / 60;
+	int64 rest = minutes % 60;
+	if (hours <= 0) return "Her next gift is in " + minutes + " minutes.";
+	if (rest == 0) return "Her next gift is in " + hours + " hours.";
+	return "Her next gift is in " + hours + " hours and " + rest + " minutes.";
+}
+
+CkMsg@ ck_build_estate_products(CkState@ s) {
+	int[] pos;
+	int[] count;
+	int64 gold = ck_estate_requirements(s, pos, count);
+	if (gold < 0) return ck_msg("Your estate is fully built.", "error");
+	for (uint i = 0; i < pos.length(); i++) {
+		if (s.storage[pos[i]] < count[i])
+			return ck_msg("You need " + count[i] + " " + ck_products[pos[i]].display + " in storage and you have " + s.storage[pos[i]] + ".", "error");
+	}
+	for (uint i = 0; i < pos.length(); i++) s.storage[pos[i]] -= count[i];
+	s.estate_levels_built++;
+	s.estate_level = s.estate_levels_built;
+	return ck_msg("Your estate is now level " + s.estate_levels_built + ". Storage extensions now add " + ck_storage_extension_size(s) + ".", "new_building");
+}
+
+CkMsg@ ck_build_estate_gold(CkState@ s) {
+	int[] pos;
+	int[] count;
+	int64 cost = ck_estate_requirements(s, pos, count);
+	if (cost < 0) return ck_msg("Your estate is fully built.", "error");
+	if (s.gold < cost) return ck_msg("Building this level with gold costs " + ck_fmt(cost) + ". You have " + ck_fmt(s.gold) + ".", "error");
+	s.gold -= cost;
+	s.estate_levels_built++;
+	s.estate_level = s.estate_levels_built;
+	return ck_msg("You paid " + ck_fmt(cost) + " gold. Your estate is now level " + s.estate_levels_built + ".", "new_building");
+}
+
+// ---- boosts -----------------------------------------------------------------------------------
+
+bool ck_boost_unlocked(CkState@ s, int bpos) {
+	if (!ck_boosts[bpos].locked_at_start) return true;
+	string req = ck_boosts[bpos].requirement;
+	if (req == "HaveDepartment") {
+		int pos = ck_site_pos(ck_boosts[bpos].required_location);
+		return pos >= 0 and s.locs[pos].owned;
+	}
+	if (req == "MinProduced" or req == "MinSold") {
+		int p = ck_product_pos(ck_boosts[bpos].required_product);
+		return p >= 0 and s.sold[p] >= 12;
+	}
+	if (req == "HaveRecipe") {
+		int p = ck_product_pos(ck_boosts[bpos].required_product);
+		return p >= 0 and s.recipes[p];
+	}
+	return true;
+}
+
+CkMsg@ ck_activate_boost(CkState@ s, int slot_index, int bpos, int64 now) {
+	if (slot_index < 0 or slot_index >= int(s.boost_slots.length())) return ck_msg("No such boost slot.", "error");
+	if (s.boost_slots[slot_index].id != "") return ck_msg("That boost slot is busy.", "error");
+	if (bpos < 0 or bpos >= int(ck_boosts.length())) return ck_msg("Unknown boost.", "error");
+	if (!ck_boost_unlocked(s, bpos)) return ck_msg(ck_boosts[bpos].id + " is still locked.", "error");
+	int64 cost = ck_boost_cost(s);
+	if (s.gold < cost) return ck_msg("Activating a boost costs " + ck_fmt(cost) + " gold. You have " + ck_fmt(s.gold) + ".", "error");
+	s.gold -= cost;
+	s.boost_slots[slot_index].id = ck_boosts[bpos].id;
+	s.boost_slots[slot_index].started_at = now;
+	s.boost_slots[slot_index].expires_at = now + int64(ck_boost_duration_minutes(s)) * 60000;
+	s.boost_slots[slot_index].remainder = 0;
+	s.boost_slots[slot_index].paid = 0;
+	s.boosts_used++;
+	return ck_msg("Boost " + ck_boosts[bpos].id + " active in slot " + (slot_index + 1) + " for " + ck_boost_duration_minutes(s) + " minutes.", "boost_activated");
+}
+
+// Gold from the Bag of Gold boost, paid per second of the boost's own clock.
+int64 ck_tick_boosts(CkState@ s, int64 now) {
+	int64 gained = 0;
+	for (uint i = 0; i < s.boost_slots.length(); i++) {
+		if (s.boost_slots[i].id == "") continue;
+		int bpos = ck_boost_pos(s.boost_slots[i].id);
+		if (bpos < 0) continue;
+		if (ck_boosts[bpos].reward_type != "InstantMoney") continue;
+		int64 end = now < s.boost_slots[i].expires_at ? now : s.boost_slots[i].expires_at;
+		int64 elapsed = end - s.boost_slots[i].started_at;
+		if (elapsed > 0) {
+			int64 seconds = elapsed / 1000;
+			int64 owed = (int64(ck_boosts[bpos].value) * seconds) / 60 - s.boost_slots[i].paid;
+			if (owed > 0) {
+				s.boost_slots[i].paid += owed;
+				s.boost_slots[i].remainder += owed;
+				gained += owed;
+			}
+		}
+		if (now >= s.boost_slots[i].expires_at) {
+			s.boost_slots[i].id = "";
+			s.boost_slots[i].started_at = 0;
+			s.boost_slots[i].expires_at = 0;
+			s.boost_slots[i].paid = 0;
+			s.boost_slots[i].remainder = 0;
+		}
+	}
+	if (gained > 0) s.gold += gained;
+	return gained;
+}
+
+int ck_boosts_active(CkState@ s) {
+	int n = 0;
+	int64 now = ck_now_ms();
+	for (uint i = 0; i < s.boost_slots.length(); i++) if (s.boost_slots[i].id != "" and s.boost_slots[i].expires_at > now) n++;
+	return n;
+}
+
+// ---- treasure chests --------------------------------------------------------------------------
+
+void ck_schedule_chest(CkState@ s, int64 now) {
+	int64 span = CK_CHEST_MAX_MS - CK_CHEST_MIN_MS;
+	int64 wait = CK_CHEST_MIN_MS + (span > 0 ? int64(random(0, int(span))) : 0);
+	s.chest_at = now + wait;
+	s.chest_gold = int64(200 + random(0, 799)) * (1 + s.ascensions);
+	s.chest_index = random(0, 10);
+}
+
+void ck_tick_chest(CkState@ s, int64 now) {
+	if (s.chest_at == 0) ck_schedule_chest(s, now);
+}
+
+bool ck_chest_available(CkState@ s, int64 now) { return s.chest_at > 0 and s.chest_at <= now; }
+
+CkMsg@ ck_open_chest(CkState@ s, int64 now) {
+	if (!ck_chest_available(s, now)) return ck_msg("There is no chest on the map yet.", "error");
+	int64 gold = ck_apply_pct(s.chest_gold, ck_chest_bonus_pct(s));
+	s.gold += gold;
+	s.chests_opened++;
+	ck_schedule_chest(s, now);
+	return ck_msg("You found " + ck_fmt(gold) + " gold in the chest.", "open_chest");
+}
+
+// ---- ascension --------------------------------------------------------------------------------
+
+CkMsg@ ck_ascend(CkState@ s) {
+	// Exactly what the source's ascend does: gold, storage and everything earned this round go,
+	// the quest rewards stay, and one is added to the round count. The estate, the princess, any
+	// boost still running, the chest and the lifetime counters are deliberately left alone.
+	int kept_count = 0;
+	for (uint i = 0; i < s.claims.length(); i++) if (s.claims[i]) kept_count++;
+	s.gold = CK_START_GOLD;
+	s.storage_cap = CK_START_STORAGE;
+	s.storage_extensions = 0;
+	s.next_storage_price = CK_STORAGE_EXTENSION_BASE_PRICE;
+	s.ascensions += 1;
+	for (uint i = 0; i < s.storage.length(); i++) {
+		s.storage[i] = 0;
+		s.sold[i] = 0;
+		s.produced[i] = 0;
+		s.recipes[i] = false;
+	}
+	for (uint i = 0; i < s.locs.length(); i++) {
+		s.locs[i].owned = false;
+		s.locs[i].expansions = 0;
+		s.locs[i].slots.resize(0);
+	}
+	for (uint i = 0; i < s.rerolled.length(); i++) s.rerolled[i] = -1;
+	for (uint i = 0; i < s.baseline.length(); i++) {
+		s.has_baseline[i] = false;
+		s.baseline[i] = 0;
+	}
+	return ck_msg("Ascended. Round " + (s.ascensions + 1) + ". You kept " + kept_count + " quest rewards.");
+}
