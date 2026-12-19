@@ -156,6 +156,28 @@ string ck_estate_header() {
 	return "Estate, level " + ck_estate_level(game) + ". Storage extensions add " + ck_storage_extension_size(game) + " each.";
 }
 
+void ck_build_options() {
+	if (settings is null) @settings = CkSettings();
+	ck_rows_clear();
+	ck_add_row("Music volume, " + settings.music + " percent. Left and right arrows change it.", RK_MUSIC_VOL);
+	ck_add_row("Effects volume, " + settings.sfx + " percent. Left and right arrows change it.", RK_SFX_VOL);
+	if (settings.music_muted) ck_add_row("Music is muted. Enter to unmute it.", RK_MUSIC_MUTE);
+	else ck_add_row("Music is on. Enter to mute it.", RK_MUSIC_MUTE);
+	if (settings.sfx_muted) ck_add_row("Effects are muted. Enter to unmute them.", RK_SFX_MUTE);
+	else ck_add_row("Effects are on. Enter to mute them.", RK_SFX_MUTE);
+	if (settings.notifications) ck_add_row("Production announcements are on. Enter to turn them off.", RK_NOTIF);
+	else ck_add_row("Production announcements are off. Enter to turn them on.", RK_NOTIF);
+	ck_add_row("Export the save to a file and the clipboard", RK_EXPORT);
+	ck_add_row("Import the save from the clipboard or the exported file", RK_IMPORT);
+	ck_add_row("Back to the map", RK_BACK);
+}
+
+string ck_options_header() {
+	return "Options. Music " + (settings.music_muted ? "muted" : "" + settings.music + " percent")
+		+ ", effects " + (settings.sfx_muted ? "muted" : "" + settings.sfx + " percent")
+		+ ", production announcements " + (settings.notifications ? "on" : "off") + ".";
+}
+
 // ---------------------------------------------------------------------------------------------
 // Screens the main file does not know about.
 // ---------------------------------------------------------------------------------------------
@@ -180,6 +202,9 @@ void ck_refresh_other(bool speak) {
 	} else if (ck_screen == SC_ESTATE) {
 		ck_build_estate();
 		header = ck_estate_header();
+	} else if (ck_screen == SC_OPTIONS) {
+		ck_build_options();
+		header = ck_options_header();
 	}
 	if (ck_cursor >= int(ck_rows.length())) ck_cursor = int(ck_rows.length()) - 1;
 	if (ck_cursor < 0) ck_cursor = 0;
@@ -244,12 +269,76 @@ void ck_activate_other(int kind, int a, int b) {
 		ck_say_message(ck_build_estate_gold(game));
 		return;
 	}
+	if (kind == RK_MUSIC_MUTE) {
+		settings.music_muted = !settings.music_muted;
+		ck_settings_save();
+		ck_music_apply();
+		ck_say(settings.music_muted ? "Music muted." : "Music on at " + settings.music + " percent.");
+		ck_need_redraw = true;
+		return;
+	}
+	if (kind == RK_SFX_MUTE) {
+		settings.sfx_muted = !settings.sfx_muted;
+		ck_settings_save();
+		ck_say(settings.sfx_muted ? "Effects muted." : "Effects on at " + settings.sfx + " percent.");
+		if (!settings.sfx_muted and cues !is null) cues.cue(cues.select);
+		ck_need_redraw = true;
+		return;
+	}
+	if (kind == RK_NOTIF) {
+		settings.notifications = !settings.notifications;
+		ck_settings_save();
+		ck_say(settings.notifications ? "Production announcements on." : "Production announcements off.");
+		ck_need_redraw = true;
+		return;
+	}
+	if (kind == RK_EXPORT) {
+		ck_say_message(ck_export_save(game));
+		return;
+	}
+	if (kind == RK_IMPORT) {
+		ck_say_message(ck_import_save(game));
+		ck_ensure_baselines(game);
+		ck_save_now();
+		ck_need_redraw = true;
+		return;
+	}
 }
 
 bool ck_ascend_armed = false;
 
 // Keys that only make sense on one screen. Returns true when it used the key.
+void ck_change_volume(bool music, int delta) {
+	if (music) {
+		settings.music += delta;
+		if (settings.music < 0) settings.music = 0;
+		if (settings.music > 100) settings.music = 100;
+		ck_settings_save();
+		ck_music_apply();
+		ck_say("Music " + settings.music + " percent.");
+	} else {
+		settings.sfx += delta;
+		if (settings.sfx < 0) settings.sfx = 0;
+		if (settings.sfx > 100) settings.sfx = 100;
+		ck_settings_save();
+		if (cues !is null) cues.cue(cues.select);
+		ck_say("Effects " + settings.sfx + " percent.");
+	}
+	ck_need_redraw = true;
+}
+
 bool ck_key_other(int key) {
+	if (ck_screen == SC_OPTIONS) {
+		if (key == KEY_LEFT or key == KEY_RIGHT) {
+			if (ck_cursor < 0 or ck_cursor >= int(ck_kind.length())) return true;
+			int delta = key == KEY_RIGHT ? 5 : -5;
+			if (ck_kind[ck_cursor] == RK_MUSIC_VOL) ck_change_volume(true, delta);
+			else if (ck_kind[ck_cursor] == RK_SFX_VOL) ck_change_volume(false, delta);
+			else ck_say("Move to a volume row to change it with the left and right arrows.");
+			return true;
+		}
+		return false;
+	}
 	if (ck_screen == SC_SITE) {
 		if (key == KEY_C) {
 			CkSlot@ slot = game.locs[ck_site].slots[ck_slot];

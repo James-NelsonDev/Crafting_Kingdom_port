@@ -402,16 +402,31 @@ CkMsg@ ck_open_chest(CkState@ s, int64 now) {
 // ---- ascension --------------------------------------------------------------------------------
 
 CkMsg@ ck_ascend(CkState@ s) {
-	bool[] kept;
-	kept.resize(ck_quests.length());
+	// Exactly what the source's ascend does: gold, storage and everything earned this round go,
+	// the quest rewards stay, and one is added to the round count. The estate, the princess, any
+	// boost still running, the chest and the lifetime counters are deliberately left alone.
 	int kept_count = 0;
-	for (uint i = 0; i < s.claims.length(); i++) {
-		kept[i] = s.claims[i];
-		if (kept[i]) kept_count++;
+	for (uint i = 0; i < s.claims.length(); i++) if (s.claims[i]) kept_count++;
+	s.gold = CK_START_GOLD;
+	s.storage_cap = CK_START_STORAGE;
+	s.storage_extensions = 0;
+	s.next_storage_price = CK_STORAGE_EXTENSION_BASE_PRICE;
+	s.ascensions += 1;
+	for (uint i = 0; i < s.storage.length(); i++) {
+		s.storage[i] = 0;
+		s.sold[i] = 0;
+		s.produced[i] = 0;
+		s.recipes[i] = false;
 	}
-	int ascensions = s.ascensions + 1;
-	ck_state_init(s);
-	s.ascensions = ascensions;
-	for (uint i = 0; i < kept.length(); i++) s.claims[i] = kept[i];
-	return ck_msg("Ascended. Round " + (ascensions + 1) + ". You kept " + kept_count + " quest rewards.");
+	for (uint i = 0; i < s.locs.length(); i++) {
+		s.locs[i].owned = false;
+		s.locs[i].expansions = 0;
+		s.locs[i].slots.resize(0);
+	}
+	for (uint i = 0; i < s.rerolled.length(); i++) s.rerolled[i] = -1;
+	for (uint i = 0; i < s.baseline.length(); i++) {
+		s.has_baseline[i] = false;
+		s.baseline[i] = 0;
+	}
+	return ck_msg("Ascended. Round " + (s.ascensions + 1) + ". You kept " + kept_count + " quest rewards.");
 }

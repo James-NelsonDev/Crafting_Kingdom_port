@@ -229,6 +229,73 @@ void test_ascend() {
 	check(m.text.find("Ascended") >= 0, "and says so");
 }
 
+// Ascending must reset exactly what the source resets, and keep exactly what it keeps.
+void test_ascend_keeps_what_the_source_keeps() {
+	CkState s;
+	ck_state_init(s);
+	s.gold = 50000;
+	ck_open_location(s, "Lumberyard");
+	int logs = ck_product_pos("Logs");
+	ck_select_product(s, "Lumberyard", 0, logs);
+	s.storage[logs] = 40;
+	s.sold[logs] = 1234;
+	s.produced[logs] = 1200;
+	s.recipes[ck_product_pos("Ladder")] = true;
+	s.claims[ck_quest_pos("Sell_Logs_01")] = true;
+	s.claims[ck_quest_pos("Sell_Logs_00")] = true;
+	s.has_baseline[ck_quest_pos("Sell_Logs_02")] = true;
+	s.baseline[ck_quest_pos("Sell_Logs_02")] = 700;
+	s.rerolled[ck_quest_pos("Sell_Logs_03")] = logs;
+	s.storage_extensions = 2;
+	s.next_storage_price = 675;
+	// the things an ascension must leave alone
+	s.estate_levels_built = 3;
+	s.estate_level = 3;
+	s.princess_stamp = 4;
+	s.princess_favour = 40;
+	s.princess_last_gift_day = 20000;
+	s.boost_slots[1].id = "Salesman";
+	s.boost_slots[1].started_at = 111;
+	s.boost_slots[1].expires_at = 999999999999;
+	s.chest_at = 12345678;
+	s.chest_gold = 777;
+	s.chest_index = 5;
+	s.chests_opened = 7;
+	s.boosts_used = 9;
+	CkMsg@ m = ck_ascend(s);
+	// reset, exactly as the source resets it
+	check_eq(s.gold, 1000, "ascend puts the gold back to the start");
+	check_eq(s.storage_cap, 100, "and storage back to 100");
+	check_eq(s.storage_extensions, 0, "and the extension count to zero");
+	check_eq(s.next_storage_price, 300, "and the next extension price to 300");
+	check_eq(s.ascensions, 1, "and adds one to the round count");
+	check_eq(ck_storage_used(s), 0, "and empties the store");
+	check_eq(s.sold[logs], 0, "and clears lifetime sales");
+	check_eq(s.produced[logs], 0, "and lifetime production");
+	check(!s.recipes[ck_product_pos("Ladder")], "and locks every recipe again");
+	check_eq(ck_owned_sites(s), 0, "and gives up the sites");
+	check_eq(s.locs[ck_site_pos("Lumberyard")].slots.length(), 0, "and their slots");
+	check_eq(s.rerolled[ck_quest_pos("Sell_Logs_03")], -1, "and forgets the rerolls");
+	check(!s.has_baseline[ck_quest_pos("Sell_Logs_02")], "and drops the quest baselines");
+	// kept, exactly as the source keeps it
+	check(s.claims[ck_quest_pos("Sell_Logs_01")], "ascend keeps the claimed quests");
+	check(s.claims[ck_quest_pos("Sell_Logs_00")], "every one of them");
+	check_eq(s.estate_levels_built, 3, "ascend keeps the estate levels built");
+	check_eq(s.estate_level, 3, "and the estate level");
+	check_eq(ck_storage_extension_size(s), 130, "so extensions still add 130 with a level three estate");
+	check_eq(s.princess_stamp, 4, "ascend keeps the princess stamp");
+	check_eq(s.princess_favour, 40, "and her favour");
+	check_eq(s.princess_last_gift_day, 20000, "and the day of the last gift");
+	check_text(s.boost_slots[1].id, "Salesman", "ascend leaves a running boost in its slot");
+	check_eq(s.boost_slots[1].expires_at, 999999999999, "with its timer intact");
+	check_eq(s.chest_at, 12345678, "ascend keeps the chest timer");
+	check_eq(s.chest_gold, 777, "and the gold in the chest");
+	check_eq(s.chest_index, 5, "and which chest it is");
+	check_eq(s.chests_opened, 7, "and the chests opened count");
+	check_eq(s.boosts_used, 9, "and the boosts used count");
+	check(m.text.find("Round 2") >= 0, "and says which round it is");
+}
+
 void main() {
 	ck_data_init();
 	println("tables loaded: " + ck_products.length() + " products, " + ck_quests.length() + " quests");
@@ -241,6 +308,7 @@ void main() {
 	test_quests();
 	test_save_round_trip();
 	test_ascend();
+	test_ascend_keeps_what_the_source_keeps();
 	if (failed) {
 		println("CRAFTING KINGDOM FAILED");
 	} else {

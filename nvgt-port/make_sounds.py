@@ -81,6 +81,41 @@ def write(name, samples, folder):
     print("wrote", path, len(samples) / RATE, "seconds")
 
 
+def music(folder):
+    """A slow, quiet loop for the background: four chords, a soft arpeggio over them, no drums.
+
+    It is written out as one WAV that loops cleanly, because the last note fades back into the
+    first one. Amplitude is low on purpose: it has to sit under the speech.
+    """
+    rate = RATE
+    bar = 2.4                      # seconds per chord
+    chords = [
+        [220.00, 261.63, 329.63],  # A minor
+        [174.61, 220.00, 261.63],  # F major
+        [196.00, 246.94, 293.66],  # G major
+        [164.81, 207.65, 246.94],  # E minor
+    ]
+    out = []
+    for ci in range(len(chords) * 2):          # two passes round, so it is not too short
+        chord = chords[ci % len(chords)]
+        n = int(rate * bar)
+        for i in range(n):
+            t = i / rate
+            env = min(1.0, i / (rate * 0.15)) * min(1.0, (n - i) / (rate * 0.25))
+            v = 0.0
+            for f in chord:
+                v += math.sin(2 * math.pi * f * t) * 0.035
+                v += math.sin(2 * math.pi * f * 2 * t) * 0.008
+            # a slow arpeggio over the chord, one note every 0.6 seconds
+            step = int(t / 0.6) % 3
+            f = chord[step] * 2
+            phase = t % 0.6
+            if phase < 0.35:
+                v += math.sin(2 * math.pi * f * t) * 0.03 * (1 - phase / 0.35)
+            out.append(v * env)
+    write("music", out, folder)
+
+
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else "sounds"
     os.makedirs(folder, exist_ok=True)
@@ -114,6 +149,9 @@ def main():
     write("gem", mix(tone(1568, 220, 0.28), seq(silence(30), tone(2093, 180, 0.14))), folder)
     # Automation bought: two mechanical ticks.
     write("automate", seq(tone(700, 30, 0.2, "square"), silence(40), tone(700, 30, 0.2, "square")), folder)
+
+    # The background music, generated the same way as everything else.
+    music(folder)
 
 
 if __name__ == "__main__":

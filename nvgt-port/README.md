@@ -34,6 +34,7 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
 | C | In a workshop: choose a different product for the slot |
 | A | In a workshop: buy or restart that slot's automation. In the castle: ascend |
 | R | In the castle: reroll the quest under the cursor |
+| Left and right arrows | In the options: change a volume |
 | 1 to 8 | In the castle: pick a quest category (All, Selling, Boosts, Gold, Chests, Storage, Automations, Slots) |
 | H | Read the keys again |
 | F1 | Read the introduction again |
@@ -58,8 +59,13 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
   percentage to every sale price. Missing a day resets the favour.
 - **The estate** asks for goods, or gold instead, and each level makes storage extensions bigger.
 - **Treasure chests** appear on the map every few minutes with gold inside.
-- **Ascension** starts a new round: everything resets except the quest rewards you have claimed,
-  and every gold price and reward scales with the round number.
+- **Ascension** starts a new round: gold, storage, sites, goods, recipes and quest progress reset,
+  while the quest rewards you have claimed stay, and every gold price and reward scales with the
+  round number. Your estate, the princess's favour, any boost still running and the chest on the
+  map carry over, exactly as they do in the Android port.
+- **Options** on the map: music volume, effects volume, mute switches for each, production
+  announcements on or off, and exporting or importing the save (the export goes to a file beside
+  the executable and to the clipboard).
 
 ## The balance
 
@@ -68,9 +74,18 @@ they are there: the storage extension price curve, the automation length, the bo
 duration, the princess gift, favour and maximum, the estate gold multiplier, the chest timers, and
 the reroll and boost base costs.
 
+Ascension resets exactly what the Android port resets and keeps exactly what it keeps; the estate,
+the princess, running boosts, the chest and the lifetime counters all survive it.
+
 One deliberate change: rerolling a quest in the Android port changed the sentence it read out but
 progress still counted the original product. Here the rerolled quest asks for the new product and
 starts counting from zero at the moment of the reroll. The reward and the step are unchanged.
+
+What this port does not have, compared with the Android one: the game speaks and reads English
+only (the Android port also translates its product, site and boost names into Indonesian); it has
+no background service, so finished production is announced while the game is running rather than
+by a notification when it is closed; its sounds are its own, so there is no per-site production
+loop; and the save is a plain text file rather than JSON.
 
 ## Files
 
@@ -81,6 +96,7 @@ starts counting from zero at the moment of the reroll. The reward and the step a
 | `ck_engine.nvgt` | The rules: modifiers, prices, production, selling, storage |
 | `ck_engine2.nvgt` | Quests, princess, estate, boosts, chests, ascension |
 | `ck_save.nvgt` | The plain text save |
+| `ck_options.nvgt` | Settings, the music, and exporting and importing a save |
 | `ck_types.nvgt` | The shapes of the tables and of a saved game |
 | `ck_data.nvgt` | The game tables, generated, do not edit by hand |
 | `gamedata.json` | The tables as the Android port ships them: the source of truth |
