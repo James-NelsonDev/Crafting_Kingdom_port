@@ -918,6 +918,7 @@ fun buildItems(
             items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
         }
     }
+    MenuOrder.backFirst(items)
     return items
 }
 
