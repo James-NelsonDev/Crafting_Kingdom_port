@@ -13,6 +13,7 @@ Every request is appended to requests.log so the test can check what the client 
 import json
 import re
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -22,6 +23,14 @@ GAMES = {
 UUID4 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 
 board = {}          # slug -> list of {"name", "value"}
+messages = []       # chat: {"id", "name", "rank", "text", "ts"}
+motd = {"text": ""}
+RANKS = {"Admin One": "admin", "Dev Two": "developer", "Manager Three": "manager"}
+START = time.time()
+seen_names = set()
+# a line already on the server, as if another player had spoken before this client connected
+messages.append({"id": 1, "name": "Manager Three", "rank": "manager", "text": "good evening", "ts": int(time.time())})
+seen_names.add("Manager Three")
 
 
 def ranked(slug):
@@ -66,14 +75,56 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.record("GET")
         u = urlparse(self.path)
-        if u.path != "/scores":
-            return self.fail(404, "NOT_FOUND")
-        slug = (parse_qs(u.query).get("game") or [""])[0]
-        if slug not in GAMES:
-            return self.fail(404, "UNKNOWN_GAME")
-        self.send_json(200, board_object(slug))
+        q = parse_qs(u.query)
+        if u.path == "/scores":
+            slug = (q.get("game") or [""])[0]
+            if slug not in GAMES:
+                return self.fail(404, "UNKNOWN_GAME")
+            return self.send_json(200, board_object(slug))
+        if u.path == "/chat":
+            slug = (q.get("game") or [""])[0]
+            if slug not in GAMES:
+                return self.fail(404, "UNKNOWN_GAME")
+            since = int((q.get("since") or ["0"])[0])
+            fresh = [m for m in messages if m["id"] > since]
+            return self.send_json(200, {"ok": True, "messages": fresh})
+        if u.path == "/server":
+            slug = (q.get("game") or [""])[0]
+            if slug not in GAMES:
+                return self.fail(404, "UNKNOWN_GAME")
+            players = [{"name": n, "rank": RANKS.get(n, "player")} for n in seen_names]
+            return self.send_json(200, {"ok": True, "players": players, "ping_ms": 12,
+                                        "uptime_s": int(time.time() - START), "motd": motd["text"]})
+        return self.fail(404, "NOT_FOUND")
 
     def do_POST(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        raw = self.rfile.read(length).decode()
+        self.record("POST", raw, dict(self.headers))
+        u = urlparse(self.path)
+        if u.path in ("/chat", "/motd"):
+            if self.headers.get("Content-Type") != "application/json":
+                return self.fail(415, "BAD_CONTENT_TYPE")
+            try:
+                data = json.loads(raw)
+            except Exception:
+                return self.fail(400, "BAD_JSON")
+            if not isinstance(data, dict):
+                return self.fail(400, "BAD_FIELDS")
+            name = data.get("name")
+            text = data.get("text")
+            if not isinstance(name, str) or not isinstance(text, str) or not text:
+                return self.fail(400, "BAD_FIELDS")
+            seen_names.add(name)
+            if u.path == "/motd":
+                if RANKS.get(name, "player") not in ("admin", "developer", "manager"):
+                    return self.fail(403, "FORBIDDEN")
+                motd["text"] = text
+                return self.send_json(200, {"ok": True})
+            messages.append({"id": len(messages) + 1, "name": name, "rank": RANKS.get(name, "player"),
+                             "text": text, "ts": int(time.time())})
+            return self.send_json(200, {"ok": True, "id": messages[-1]["id"]})
+        self.do_POST_legacy(raw)
         length = int(self.headers.get("Content-Length", "0"))
         raw = self.rfile.read(length).decode()
         self.record("POST", raw, dict(self.headers))

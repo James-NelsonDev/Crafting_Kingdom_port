@@ -48,8 +48,13 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
 | M, Home, End | In the buffers: mute or unmute the buffer, jump to the oldest or newest entry. The arrows and Home and End still work as before |
 | 1 to 8 | In the castle: pick a quest category (All, Selling, Boosts, Gold, Chests, Storage, Automations, Slots) |
 | H | Read the keys again |
-| F1 | Read the introduction again |
-| F4 | Repeat the last thing the game said |
+| / | Start a chat line: type, Enter sends, Escape leaves. /who lists the players, /motd and some text sets the message of the day, /help lists the commands |
+| F1 | Who is online |
+| F2 | The server's ping |
+| F3 | The server's uptime |
+| F4 | The message of the day |
+| Control with F1 | Read the introduction again |
+| Control with F4 | Repeat the last thing the game said |
 
 ## What is in the game
 
@@ -107,6 +112,26 @@ What this port does not have, compared with the Android one: the game speaks and
 only (the Android port also translates its product, site and boost names into Indonesian); it has
 no background service, so finished production is announced while the game is running rather than
 by a notification when it is closed; and the save is a plain text file rather than JSON.
+
+## Chat and the server
+
+Chat, the player list and the message of the day are off unless a server is set, so a player with
+no server never sees any of it; F1 to F4 and the slash key simply say that no server is set.
+
+- **/** starts a chat line. Type and press Enter to send, Escape to leave. `/who` lists the players,
+  `/help` lists the commands, and `/motd` followed by some text sets the message of the day.
+- Every chat line, incoming or his own, lands in the **Chat** buffer beside the others, so it can be
+  read back with B like anything else. Incoming lines are fetched every few seconds while a server
+  is set.
+- **F1** lists who is online with their rank, **F2** says the server's ping, **F3** its uptime and
+  **F4** the message of the day. The introduction moved to **Control with F1** and the last thing
+  said to **Control with F4**.
+- **Ranks**: player, manager, developer and admin. Only a manager, a developer or an admin can set
+  the message of the day, and the client checks that against the rank the server gave it, never one
+  it chose itself; the server checks again.
+- `tests/leaderboard_stub.py` also serves the chat, the server status and the message of the day, so
+  the whole layer is proven without a host. `--onlinetest <url>` drives it end to end. Nothing is
+  deployed.
 
 ## Leaderboard
 

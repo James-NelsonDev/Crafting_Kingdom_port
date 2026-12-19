@@ -15,6 +15,7 @@
 #include "ck_options.nvgt"
 #include "ck_buffer.nvgt"
 #include "ck_leaderboard.nvgt"
+#include "ck_online.nvgt"
 
 const string CK_VERSION = "1.0";
 
@@ -223,10 +224,10 @@ enum CkRowKind {
 	RK_SLOT, RK_BUY_SLOT, RK_BACK, RK_PRODUCT, RK_SELL_PRODUCT, RK_SELL_ALL, RK_EXTEND,
 	RK_QUEST, RK_ASCEND, RK_BOOST_SLOT, RK_BOOST_ITEM, RK_TAKE_GIFT, RK_BUILD_GOODS,
 	RK_BUILD_GOLD, RK_OPTIONS, RK_MUSIC_VOL, RK_SFX_VOL, RK_MUSIC_MUTE, RK_SFX_MUTE, RK_NOTIF,
-	RK_EXPORT, RK_IMPORT, RK_BUFFER_LINE, RK_LB_SEND, RK_LB_FETCH, RK_LB_ROW
+	RK_EXPORT, RK_IMPORT, RK_BUFFER_LINE, RK_LB_SEND, RK_LB_FETCH, RK_LB_ROW, RK_PLAYER
 };
 
-enum CkScreen { SC_MAP, SC_SITE, SC_PICKER, SC_CITY, SC_CASTLE, SC_BOOSTS, SC_BOOST_PICKER, SC_PRINCESS, SC_ESTATE, SC_OPTIONS, SC_BUFFER, SC_LEADERBOARD };
+enum CkScreen { SC_MAP, SC_SITE, SC_PICKER, SC_CITY, SC_CASTLE, SC_BOOSTS, SC_BOOST_PICKER, SC_PRINCESS, SC_ESTATE, SC_OPTIONS, SC_BUFFER, SC_LEADERBOARD, SC_CHAT, SC_PLAYERS };
 
 CkState@ game;
 int ck_screen = SC_MAP;
@@ -569,7 +570,7 @@ void ck_activate() {
 	ck_need_redraw = true;
 }
 
-const string CK_HELP = "Crafting Kingdom keys. Up and down arrows move through the list, and the game reads each row as you pass it. Enter opens a place or does the thing on the row. Escape goes back, and on the world map it saves and quits. In a workshop, C chooses a different product for the slot and A buys or restarts its automation. In the city, enter sells everything of that product. L opens the leaderboard: your best, the board itself if a server is set, and the row that sends your best, which always asks first. B opens the message buffers: a history of what the game has said, kept per kind of news. Comma and period step through the entries, shift with either jumps to the first or the last, the left and right brackets change buffer, Enter hears a line again and M mutes that buffer. The arrow keys and Home and End do the same as they always did. S says a summary of everything: your gold, what each workshop is making and when the next thing is ready, what is worth selling, your boosts, the chest and the princess. Backspace repeats the last thing you did. On the map, the number keys one to eight jump straight to a workshop, P starts every slot that is ready, and E sells everything in the store. In the city, left and right change how much of each product Enter sells. On the map, the Options row holds the music and effects volumes, the mute switches, the notifications switch and the save export and import. Left and right arrows change a volume when the cursor is on it. In the castle, the number keys one to eight pick a quest category, R rerolls the quest under the cursor for a new one at the same step, and A ascends once you have confirmed it. H repeats this, F1 hears the introduction, F4 repeats the last thing said.";
+const string CK_HELP = "Crafting Kingdom keys. Up and down arrows move through the list, and the game reads each row as you pass it. Enter opens a place or does the thing on the row. Escape goes back, and on the world map it saves and quits. In a workshop, C chooses a different product for the slot and A buys or restarts its automation. In the city, enter sells everything of that product. The slash key starts a chat line: type and press enter to send, slash who lists the players, slash motd and some text sets the message of the day for a manager, developer or admin. F1 lists who is online, F2 says the server's ping, F3 its uptime and F4 the message of the day; with no server set they just say so. Control with F1 reads the introduction and control with F4 repeats the last line. L opens the leaderboard: your best, the board itself if a server is set, and the row that sends your best, which always asks first. B opens the message buffers: a history of what the game has said, kept per kind of news. Comma and period step through the entries, shift with either jumps to the first or the last, the left and right brackets change buffer, Enter hears a line again and M mutes that buffer. The arrow keys and Home and End do the same as they always did. S says a summary of everything: your gold, what each workshop is making and when the next thing is ready, what is worth selling, your boosts, the chest and the princess. Backspace repeats the last thing you did. On the map, the number keys one to eight jump straight to a workshop, P starts every slot that is ready, and E sells everything in the store. In the city, left and right change how much of each product Enter sells. On the map, the Options row holds the music and effects volumes, the mute switches, the notifications switch and the save export and import. Left and right arrows change a volume when the cursor is on it. In the castle, the number keys one to eight pick a quest category, R rerolls the quest under the cursor for a new one at the same step, and A ascends once you have confirmed it. H repeats this, F1 hears the introduction, F4 repeats the last thing said.";
 
 const string CK_INTRO = "Crafting Kingdom Access. You are rebuilding a kingdom one workshop at a time. You start with one thousand gold and storage for one hundred goods. Open the lumberyard, choose what a slot makes, and press enter to start it. When goods finish they go into your store, and the city buys them. Quests in the castle pay you in bonuses that make everything faster and worth more. The princess gives you gold once a day, boosts add extra for ten minutes, and the estate makes your storage bigger. Everything happens on one list: up and down to move, enter to act, escape to go back. Press enter now to begin.";
 
@@ -609,6 +610,11 @@ void ck_tick_loop() {
 // The self test. Runs on Windows in the repository's workflow, with no window and no speech, and
 // writes one line to the startup log: selftest: RESULT OK.
 // ---------------------------------------------------------------------------------------------
+
+void check_online_off() {
+	// with no server, the F keys and the chat key must not try to reach anything
+	if (ck_online_origin() != "") ck_log("selftest: an origin is set with no server configured");
+}
 
 void ck_selftest() {
 	ck_settings_load();
@@ -844,6 +850,12 @@ void ck_selftest() {
 	ck_close_buffer();
 	ck_log("selftest: back from the buffer on screen " + ck_screen);
 
+	// The online layer is off with no server set, and says so.
+	settings.lb_url = "";
+	settings.lb_name = "";
+	ck_log("selftest: online available with no server: " + (ck_online_available() ? "yes" : "no") + ", chat buffers " + ck_buffers.length());
+	if (ck_online_available()) ok = false;
+	check_online_off();
 	// The leaderboard screen: with no server it says so, with one it offers to send after asking.
 	ck_screen = SC_LEADERBOARD;
 	settings.lb_url = "";
@@ -1190,6 +1202,107 @@ void ck_autoplay_step() {
 }
 
 // ---------------------------------------------------------------------------------------------
+// The online layer's screens: the slash command line and who is online. Both are reachable only
+// when a server is set, and both say so plainly when one is not.
+// ---------------------------------------------------------------------------------------------
+
+string ck_chat_input = "";
+CkServerInfo@ ck_last_server = null;
+
+void ck_open_chat() {
+	if (ck_online_origin() == "") {
+		ck_say("No server is set, so there is nobody to talk to.", true, "chat");
+		return;
+	}
+	ck_chat_input = "";
+	ck_enter_screen(SC_CHAT, 0);
+	ck_say("Chat. Type your message and press enter to send, or escape to leave. Slash who lists the players, slash motd and some text sets the message of the day if you are a manager, developer or admin.", true, "chat");
+}
+
+void ck_chat_send_input() {
+	string text = ck_chat_input;
+	ck_chat_input = "";
+	if (text.length() == 0) {
+		ck_close_chat();
+		return;
+	}
+	// commands first, so "/who" is never sent as a chat line
+	string lower = text.lower();
+	if (lower == "/who" or lower == "/players") {
+		ck_close_chat();
+		ck_open_players();
+		return;
+	}
+	if (lower.substr(0, 6) == "/motd ") {
+		ck_say_message(ck_motd_set(text.substr(6)));
+		ck_close_chat();
+		return;
+	}
+	if (lower == "/help") {
+		ck_say("Commands: slash who lists the players, slash motd and some text sets the message of the day, slash help says this. Anything else is sent as chat.", true, "chat");
+		return;
+	}
+	string send = text;
+	if (send.substr(0, 1) == "/") send = send.substr(1);
+	CkMsg@ m = ck_chat_send(send);
+	if (m.cue == "error") {
+		ck_say(m.text, true, "chat");
+		return;
+	}
+	// his own line goes into the chat straight away, the way a chat line should feel
+	ck_chat_remember(settings.lb_name, ck_rank_name(ck_my_rank), send, ck_now_ms());
+	ck_say("Sent: " + send, true, "chat");
+	ck_play("select");
+	ck_close_chat();
+}
+
+void ck_close_chat() {
+	ck_chat_input = "";
+	ck_enter_screen(SC_MAP, 0);
+}
+
+void ck_open_players() {
+	if (ck_online_origin() == "") {
+		ck_say("No server is set, so there is nobody online to show.", true, "chat");
+		return;
+	}
+	CkServerInfo@ info = ck_server_status();
+	if (!info.ok) {
+		ck_say(info.text, true, "chat");
+		return;
+	}
+	@ck_last_server = info;
+	ck_enter_screen(SC_PLAYERS, 0);
+}
+
+void ck_online_key(int key) {
+	// F1 who is online, F2 ping, F3 uptime, F4 message of the day
+	if (ck_online_origin() == "") {
+		ck_say("No server is set.", true, "chat");
+		return;
+	}
+	CkServerInfo@ info = ck_server_status();
+	if (!info.ok) {
+		ck_say(info.text, true, "chat");
+		return;
+	}
+	if (key == KEY_F1) {
+		@ck_last_server = info;
+		ck_enter_screen(SC_PLAYERS, 0);
+		return;
+	}
+	if (key == KEY_F2) {
+		ck_say(info.ping_ms >= 0 ? "Ping to the server: " + info.ping_ms + " milliseconds." : "The server did not say what its ping is.", true, "chat");
+		return;
+	}
+	if (key == KEY_F3) {
+		ck_say("The server has been up for " + ck_uptime_text(info.uptime_s) + ".", true, "chat");
+		return;
+	}
+	ck_say(info.motd == "" ? "No message of the day is set." : "Message of the day: " + info.motd, true, "chat");
+}
+
+// ---------------------------------------------------------------------------------------------
 // Start up.
 // ---------------------------------------------------------------------------------------------
 
@@ -1229,6 +1342,41 @@ void main() {
 	for (uint i = 0; i < ARGS.length(); i++) {
 		if (ARGS[i] == "--autoplay" and i + 1 < ARGS.length()) {
 			autoplay_seconds = int(ck_parse_int(ARGS[i + 1]));
+		}
+	}
+	// A scripted run of the online layer, for the tests: --onlinetest <url>.
+	for (uint i = 0; i < ARGS.length(); i++) {
+		if (ARGS[i] == "--onlinetest" and i + 1 < ARGS.length()) {
+			ck_settings_load();
+			settings.lb_url = ARGS[i + 1];
+			settings.lb_name = "Tester";
+			ck_chat_clear();
+			CkServerInfo@ info = ck_server_status();
+			ck_log("onlinetest: status " + (info.ok ? "ok" : "failed") + ": " + info.text + ", ping " + info.ping_ms + ", uptime " + ck_uptime_text(info.uptime_s) + ", motd '" + info.motd + "', players " + info.player_name.length());
+			// first the line somebody else left on the server, then his own
+			CkMsg@ polled = ck_chat_poll();
+			ck_log("onlinetest: chat poll got '" + polled.text + "', chat history " + ck_chat_text.length());
+			CkMsg@ sent = ck_chat_send("hello from the port");
+			ck_log("onlinetest: chat send " + (sent.cue == "error" ? "failed: " + sent.text : "ok"));
+			ck_log("onlinetest: my rank is " + ck_rank_name(ck_my_rank));
+			CkMsg@ refused = ck_motd_set("A player should not be able to set this");
+			ck_log("onlinetest: motd as player: " + refused.text);
+			// now as an admin: the server names the ranks, not the client
+			settings.lb_name = "Admin One";
+			ck_chat_send("the admin is here");
+			ck_server_status();
+			ck_log("onlinetest: after switching to Admin One my rank is " + ck_rank_name(ck_my_rank));
+			CkMsg@ allowed = ck_motd_set("Welcome to Crafting Kingdom");
+			ck_log("onlinetest: motd as admin: " + allowed.text);
+			CkServerInfo@ after = ck_server_status();
+			ck_log("onlinetest: motd now reads '" + after.motd + "'");
+			// back as the ordinary player: the admin's line arrives through the poll
+			settings.lb_name = "Tester";
+			CkMsg@ more = ck_chat_poll();
+			ck_log("onlinetest: poll as Tester got '" + more.text + "'");
+			ck_log("onlinetest: rank model: player " + ck_rank_name(RANK_PLAYER) + " cannot set motd " + (ck_rank_can_set_motd(RANK_PLAYER) ? "no" : "correct") + ", manager " + (ck_rank_can_set_motd(RANK_MANAGER) ? "yes" : "wrong") + ", developer " + (ck_rank_can_set_motd(RANK_DEVELOPER) ? "yes" : "wrong") + ", admin " + (ck_rank_can_set_motd(RANK_ADMIN) ? "yes" : "wrong"));
+			exit();
+			return;
 		}
 	}
 	// A scripted run of the leaderboard client, for the tests: --lbtest <url>.
@@ -1323,6 +1471,7 @@ void main() {
 	timer autoplay_clock;
 	timer autoplay_end;
 	timer save_clock;
+	timer chat_clock;
 	int ticks = 0;
 	while (true) {
 		wait(20);
@@ -1350,14 +1499,42 @@ void main() {
 		if (ck_fresh(KEY_DOWN)) ck_move(1);
 		if (ck_fresh(KEY_RETURN) or ck_fresh(KEY_SPACE)) ck_activate();
 		if (ck_fresh(KEY_H)) ck_say(CK_HELP);
-		if (ck_fresh(KEY_F1)) ck_say(CK_INTRO);
-		if (ck_fresh(KEY_F4)) ck_say_again();
 		if (ck_fresh(KEY_C)) ck_key_other(KEY_C);
 		if (ck_fresh(KEY_A)) ck_key_other(KEY_A);
 		if (ck_fresh(KEY_R)) ck_key_other(KEY_R);
 		if (ck_fresh(KEY_LEFT)) ck_key_other(KEY_LEFT);
 		if (ck_fresh(KEY_RIGHT)) ck_key_other(KEY_RIGHT);
 		if (ck_fresh(KEY_BACK)) ck_repeat_last();
+		if (ck_screen == SC_CHAT) {
+			string typed = "";
+			try { typed = get_characters(); } catch { typed = ""; }
+			if (typed.length() > 0) {
+				ck_chat_input += typed;
+				ck_speak(typed);
+			}
+			if (ck_fresh(KEY_RETURN)) ck_chat_send_input();
+			if (key_pressed(KEY_ESCAPE)) ck_close_chat();
+			ck_tick_loop();
+			if (ck_need_redraw) {
+				ck_refresh(ck_speak_on_redraw);
+				ck_need_redraw = false;
+				ck_speak_on_redraw = false;
+			}
+			continue;
+		}
+		if (ck_fresh(KEY_SLASH)) ck_open_chat();
+		if (ck_fresh(KEY_F1) or ck_fresh(KEY_F2) or ck_fresh(KEY_F3) or ck_fresh(KEY_F4)) {
+			if (key_down(KEY_LCTRL) or key_down(KEY_RCTRL)) {
+				// with control held these are the old keys: the introduction and the last line again
+				if (ck_fresh(KEY_F1)) ck_say(CK_INTRO);
+				else ck_say_again();
+			} else {
+				if (ck_fresh(KEY_F1)) ck_online_key(KEY_F1);
+				else if (ck_fresh(KEY_F2)) ck_online_key(KEY_F2);
+				else if (ck_fresh(KEY_F3)) ck_online_key(KEY_F3);
+				else ck_online_key(KEY_F4);
+			}
+		}
 		if (ck_fresh(KEY_L)) {
 			if (ck_screen == SC_LEADERBOARD) ck_enter_screen(ck_buffer_return, 0);
 			else {
@@ -1386,6 +1563,10 @@ void main() {
 			ck_speak_on_redraw = false;
 		}
 		ck_tick_loop();
+		if (chat_clock.tick(3000) and ck_online_available()) {
+			CkMsg@ fresh = ck_chat_poll();
+			if (fresh.text != "") ck_say(fresh.text, false, "chat");
+		}
 		ticks++;
 		if (save_clock.tick(60000)) {
 			ck_save_now();

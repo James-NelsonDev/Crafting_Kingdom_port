@@ -23,8 +23,8 @@ int ck_buffer_return = 0;     // the screen B was pressed on
 
 void ck_buffers_init() {
 	ck_buffers.resize(0);
-	string[] ids = {"all", "production", "money", "quests", "system"};
-	string[] names = {"All messages", "Production", "Money", "Quests", "System"};
+	string[] ids = {"all", "production", "money", "quests", "system", "chat"};
+	string[] names = {"All messages", "Production", "Money", "Quests", "System", "Chat"};
 	for (uint i = 0; i < ids.length(); i++) {
 		CkBuffer b;
 		b.id = ids[i];

@@ -191,6 +191,23 @@ string ck_options_header() {
 		+ ", production announcements " + (settings.notifications ? "on" : "off") + ".";
 }
 
+void ck_build_players() {
+	ck_rows_clear();
+	if (ck_last_server is null) {
+		ck_add_row("The server has not answered yet.", RK_NONE);
+	} else {
+		for (uint i = 0; i < ck_last_server.player_name.length(); i++)
+			ck_add_row(ck_last_server.player_name[i] + ", " + ck_last_server.player_rank[i], RK_PLAYER, int(i));
+		if (ck_last_server.player_name.length() == 0) ck_add_row("Nobody else is online.", RK_NONE);
+	}
+	ck_add_row("Back to the map", RK_BACK);
+}
+
+string ck_players_header() {
+	int count = ck_last_server is null ? 0 : int(ck_last_server.player_name.length());
+	return "" + count + (count == 1 ? " player online." : " players online.") + (ck_last_server !is null and ck_last_server.motd != "" ? " Message of the day: " + ck_last_server.motd : "");
+}
+
 void ck_build_buffer() {
 	ck_rows_clear();
 	CkBuffer@ b = ck_buffers[ck_buffer_shown];
@@ -270,6 +287,9 @@ void ck_refresh_other(bool speak) {
 	} else if (ck_screen == SC_BUFFER) {
 		ck_build_buffer();
 		header = ck_buffer_header();
+	} else if (ck_screen == SC_PLAYERS) {
+		ck_build_players();
+		header = ck_players_header();
 	} else if (ck_screen == SC_LEADERBOARD) {
 		ck_build_leaderboard();
 		header = ck_leaderboard_header();

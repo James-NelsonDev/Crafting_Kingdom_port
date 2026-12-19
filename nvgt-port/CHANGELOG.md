@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.7, December 2026
+
+The parts of the online layer that do not need a live server, built and proven against a local stub.
+
+- **Slash opens a chat line**: type, Enter sends, Escape leaves. `/who` lists the players, `/help`
+  lists the commands, `/motd` and some text sets the message of the day.
+- **Chat has its own buffer**: every line, incoming or his own, lands in the Chat buffer beside All,
+  Production, Money, Quests and System, and is fetched every few seconds while a server is set.
+- **F1 to F4** show who is online with their ranks, the server's ping, its uptime and the message of
+  the day. The introduction moved to Control with F1 and repeating the last line to Control with F4.
+- **Ranks**: player, manager, developer and admin. The message of the day can only be set by the
+  last three, checked against the rank the server gives, and the server checks it again.
+- All of it is off unless a server is set: with none, the keys say so and nothing is contacted.
+- `tests/leaderboard_stub.py` now serves chat, server status and the message of the day too, and
+  `--onlinetest <url>` drives the whole layer against it.
+
 ## 1.6, December 2026
 
 The buffer keys Arvin asked for, laid out the way Ultra World and Ultimate Life do it.

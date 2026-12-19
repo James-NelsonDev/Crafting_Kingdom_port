@@ -5,7 +5,9 @@
 #include "ck_engine2.nvgt"
 #include "ck_save.nvgt"
 #include "ck_buffer.nvgt"
+#include "ck_options.nvgt"
 #include "ck_leaderboard.nvgt"
+#include "ck_online.nvgt"
 
 bool failed = false;
 int checks_run = 0;
@@ -326,7 +328,7 @@ void test_new_spoken_state() {
 // The message buffers: what is kept, where it goes, what happens when one is full or muted.
 void test_buffers() {
 	ck_buffers_init();
-	check_eq(ck_buffers.length(), 5, "there are five buffers");
+	check_eq(ck_buffers.length(), 6, "there are six buffers, the chat included");
 	check(ck_buffer_for("all") !is null, "the all buffer exists");
 	check(ck_buffer_for("production") !is null, "the production buffer exists");
 	int64 now = 1000000;
@@ -381,6 +383,38 @@ void test_leaderboard_rules() {
 	check(ck_lb_value_text(1234).find("gold held at once") >= 0, "the score says what it counts");
 }
 
+// The rank model and the small pieces the online layer speaks.
+void test_online_rules() {
+	check_text(ck_rank_name(RANK_PLAYER), "player", "a player is called a player");
+	check_text(ck_rank_name(RANK_MANAGER), "manager", "a manager is called a manager");
+	check_text(ck_rank_name(RANK_DEVELOPER), "developer", "a developer is called a developer");
+	check_text(ck_rank_name(RANK_ADMIN), "admin", "an admin is called an admin");
+	check_eq(ck_rank_from_name("admin"), RANK_ADMIN, "the server's word admin maps to the admin rank");
+	check_eq(ck_rank_from_name("developer"), RANK_DEVELOPER, "and developer to developer");
+	check_eq(ck_rank_from_name("manager"), RANK_MANAGER, "and manager to manager");
+	check_eq(ck_rank_from_name("player"), RANK_PLAYER, "and anything else is a player");
+	check_eq(ck_rank_from_name("Admin"), RANK_PLAYER, "the server's word has to be lowercase to count");
+	// only those three may set the message of the day
+	check(!ck_rank_can_set_motd(RANK_PLAYER), "a player cannot set the message of the day");
+	check(ck_rank_can_set_motd(RANK_MANAGER), "a manager can");
+	check(ck_rank_can_set_motd(RANK_DEVELOPER), "a developer can");
+	check(ck_rank_can_set_motd(RANK_ADMIN), "an admin can");
+	// the uptime reads as time, not as a number of seconds
+	check_text(ck_uptime_text(42), "42 seconds", "an uptime under a minute reads in seconds");
+	check_text(ck_uptime_text(60), "a minute", "one minute reads as a minute");
+	check_text(ck_uptime_text(600), "10 minutes", "ten minutes reads as minutes");
+	check_text(ck_uptime_text(3600), "an hour", "an hour reads as an hour");
+	check_text(ck_uptime_text(3720), "an hour and 2 minutes", "and carries the minutes with it");
+	check_text(ck_uptime_text(-1), "unknown", "a server that does not say has an unknown uptime");
+	// a chat line says who spoke, and their rank when it is not an ordinary player
+	ck_chat_clear();
+	ck_chat_remember("Tester", "player", "hello", 0);
+	check_text(ck_chat_line_text(0), "Tester: hello", "a player's line is just the name and the words");
+	ck_chat_remember("Admin One", "admin", "behave", 0);
+	check_text(ck_chat_line_text(1), "Admin One, admin: behave", "a staff line says the rank too");
+	check_eq(ck_chat_text.length(), 2, "the chat history keeps what it was given");
+}
+
 void main() {
 	ck_data_init();
 	println("tables loaded: " + ck_products.length() + " products, " + ck_quests.length() + " quests");
@@ -397,6 +431,7 @@ void main() {
 	test_new_spoken_state();
 	test_buffers();
 	test_leaderboard_rules();
+	test_online_rules();
 	if (failed) {
 		println("CRAFTING KINGDOM FAILED after " + checks_run + " checks");
 	} else {
