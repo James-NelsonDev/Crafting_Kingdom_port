@@ -254,14 +254,17 @@ fun App(speech: Speech, sound: Sound) {
                 revision++
                 persist()
                 if (r != null) {
-                    val spoken = r.message.text()
-                    announcement = spoken
+                    // a quiet tick has nothing to say: automation finishing a cycle is not news
+                    val spoken = r.message?.text()
+                    if (spoken != null) {
+                        announcement = spoken
+                        if (selfVoiced) speech.speak(spoken)
+                    }
                     val onSite = (stack.last() as? Screen.Location)?.name
                     val focused = selectedSlot ?: focusedSlot
                     if (focused != null && onSite == focused.first && r.slots.contains(focused)) {
                         sound.play("production_finished")
                     }
-                    if (selfVoiced) speech.speak(spoken)
                 }
             } else if (stack.last() is Screen.Location) {
                 revision++

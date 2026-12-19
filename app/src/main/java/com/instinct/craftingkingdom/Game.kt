@@ -44,7 +44,14 @@ data class Slot(
     val producing: Boolean get() = product >= 0 && start > 0L
 }
 
-data class TickResult(val message: Msg, val slots: List<Pair<String, Int>>)
+data class TickResult(
+    /** what to say, or null when the only finishes were ones automation restarted by itself */
+    val message: Msg?,
+    /** slots that finished and stopped by themselves, so the site screen can play its sound */
+    val slots: List<Pair<String, Int>>,
+    /** the store is full and a slot is waiting for room */
+    val full: Boolean
+)
 
 data class BoostSlot(
     var boostId: String = "",
@@ -66,6 +73,8 @@ class GameState {
     var gold: Long = Tuning.START_GOLD
     var storageCap: Int = Tuning.START_STORAGE
     var storageExtensions: Int = 0
+    /** set once the store filling up has been said, so it is not said again every second */
+    var storageFullNoted: Boolean = false
     var estateLevel: Int = 0
     var ascensions: Int = 0
     var nextStoragePrice: Long = Tuning.STORAGE_EXTENSION_BASE_PRICE
@@ -397,7 +406,9 @@ object Engine {
         if (slot.product < 0) return Msg(R.string.choose_product_first, sound = "error")
         val p = Data.product(slot.product) ?: return Msg(R.string.unknown_product, sound = "error")
         if (slot.producing) return Msg(R.string.already_producing, listOf(p.display), "error")
-        if (s.storageUsed() >= s.storageCap) return Msg(R.string.storage_full, sound = "error")
+        if (s.storageUsed() >= s.storageCap) {
+            return Msg(R.string.storage_full, listOf(storageContents(s)), "error")
+        }
         if (!hasIngredients(s, p)) return Msg(R.string.not_enough_ingredients, listOf(p.display), "error")
         takeIngredients(s, p)
         slot.start = now
@@ -410,6 +421,7 @@ object Engine {
         var finished = 0
         val names = mutableListOf<String>()
         val done = mutableListOf<Pair<String, Int>>()
+        var full = false
         for ((locName, st) in s.locations) {
             if (!st.owned) continue
             for ((slotIndex, slot) in st.slots.withIndex()) {
@@ -422,13 +434,16 @@ object Engine {
                 if (!slot.producing) {
                     if (slot.autoUntil in 1..now) {
                         slot.autoUntil = 0L
-                    } else if (slot.autoUntil > now &&
-                        s.storageUsed() + s.unitsPerCycle(p) <= s.storageCap && hasIngredients(s, p)
-                    ) {
-                        takeIngredients(s, p)
-                        slot.start = now
-                        slot.durSec = s.productionTimeSec(p)
-                        slot.count = s.unitsPerCycle(p)
+                    } else if (slot.autoUntil > now) {
+                        if (s.storageUsed() + s.unitsPerCycle(p) <= s.storageCap && hasIngredients(s, p)) {
+                            takeIngredients(s, p)
+                            slot.start = now
+                            slot.durSec = s.productionTimeSec(p)
+                            slot.count = s.unitsPerCycle(p)
+                        } else if (s.storageUsed() + s.unitsPerCycle(p) > s.storageCap) {
+                            // waiting for room: this is the moment worth telling him about
+                            full = true
+                        }
                     }
                 }
                 if (!slot.producing) continue
@@ -439,17 +454,20 @@ object Engine {
                     if (now < doneAt) break
                     if (s.storageUsed() + slot.count > s.storageCap) {
                         slot.start = 0L
+                        full = true
                         break
                     }
                     s.storage[p.id] = (s.storage[p.id] ?: 0) + slot.count
                     s.produced[p.id] = (s.produced[p.id] ?: 0L) + slot.count
                     finished++
-                    names.add(p.display)
-                    done.add(locName to slotIndex)
                     if (slot.autoUntil > now && hasIngredients(s, p)) {
+                        // automation restarted it by itself, which is not worth a word
                         takeIngredients(s, p)
                         slot.start = doneAt
                     } else {
+                        // he started this one and it is done
+                        names.add(p.display)
+                        done.add(locName to slotIndex)
                         slot.start = 0L
                         break
                     }
@@ -460,9 +478,18 @@ object Engine {
                 }
             }
         }
+        // the store filling up is the one thing he wants to hear about, said once, and it says
+        // what is in there so he knows what to sell
+        val justFilled = full && !s.storageFullNoted
+        s.storageFullNoted = full
+        if (justFilled) {
+            return TickResult(Msg(R.string.storage_full, listOf(storageContents(s))), emptyList(), true)
+        }
         if (finished == 0) return null
+        // only automation finished: quiet, so a three second cycle does not talk every three seconds
+        if (names.isEmpty()) return TickResult(null, emptyList(), false)
         val summary = names.groupingBy { it }.eachCount().entries.joinToString(", ") { "${it.value} ${it.key}" }
-        return TickResult(Msg(R.string.production_finished, listOf(summary)), done)
+        return TickResult(Msg(R.string.production_finished, listOf(summary)), done, false)
     }
 
     fun automate(s: GameState, name: String, slotIndex: Int, now: Long): Msg {
@@ -743,6 +770,15 @@ object Engine {
     /** the product a quest is really about: after a reroll it is the new one, not the original */
     fun questProduct(s: GameState, q: QuestDef): String = s.rerolled[q.id] ?: q.taskProduct
 
+    /**
+     * What is in the store, in the order the city lists it, so a full store says what to sell
+     * rather than only that it is full.
+     */
+    fun storageContents(s: GameState): String =
+        stockedGoods(s).mapNotNull { (id, have) ->
+            Data.product(id)?.let { Texts.s(R.string.count_then_name, have, it.display) }
+        }.joinToString(Texts.s(R.string.list_separator))
+
     /** a site's name, or "every site" when a reward is not tied to one: the data says "None" */
     fun siteOrEvery(name: String): String =
         if (name.isEmpty() || name == "None") Texts.s(R.string.every_site) else Data.siteName(name)
@@ -801,10 +837,12 @@ object Engine {
         if (today <= s.princessLastGiftDay) return Msg(R.string.princess_already, sound = "error")
         val missed = s.princessLastGiftDay != 0L && today - s.princessLastGiftDay > 1
         if (missed) s.princessFavour = 0
+        // the amount is worked out from the gifts he has taken so far, so the first one is the
+        // base and each day adds another step: 100, then 200, then 300
+        val gift = princessGift(s)
         s.princessStamp++
         s.princessFavour = min(Tuning.PRINCESS_FAVOUR_MAX, s.princessFavour + Tuning.PRINCESS_FAVOUR_PER_GIFT)
         s.princessLastGiftDay = today
-        val gift = princessGift(s)
         s.gold += gift
         return Msg(R.string.princess_gift, listOf(fmt(gift), s.princessFavour), "gem")
     }

@@ -18,7 +18,7 @@
     <string name="unlocked">%1$s terbuka, %2$s emas.</string>
     <string name="choose_product_first">Pilih dulu produk untuk slot itu.</string>
     <string name="already_producing">Sudah memproduksi %1$s.</string>
-    <string name="storage_full">Penyimpananmu penuh. Jual dulu sesuatu.</string>
+    <string name="storage_full">Penyimpananmu penuh: %1$s. Jual sesuatu untuk membuat ruang.</string>
     <string name="not_enough_ingredients">Bahan untuk %1$s tidak cukup.</string>
     <string name="production_started">%1$s dimulai di slot %2$d, %3$d detik.</string>
     <string name="production_finished">Selesai memproduksi %1$s.</string>
@@ -196,6 +196,7 @@
     <string name="watch_text">Memantau produksimu saat game ditutup</string>
     <string name="watch_full_title">Penyimpananmu penuh</string>
     <string name="watch_full_text">Produksi berhenti. Jual sesuatu supaya jalan lagi.</string>
+    <string name="watch_full_text_contents">Produksi berhenti. Isi penyimpanan: %1$s. Jual sesuatu supaya jalan lagi.</string>
     <string name="watch_auto_title">Otomasi sudah selesai</string>
     <string name="watch_auto_text">Buka game untuk memulainya lagi.</string>
     <string name="site_Lumberyard">Pengolahan kayu</string>

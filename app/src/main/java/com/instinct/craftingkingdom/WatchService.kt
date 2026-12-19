@@ -37,6 +37,8 @@ class WatchService : Service() {
     override fun onCreate() {
         super.onCreate()
         Texts.install(this)
+        // the alert names the goods in the store, which needs the game data
+        runCatching { Data.load(this) }
         createChannels()
     }
 
@@ -116,7 +118,17 @@ class WatchService : Service() {
         if (stateKey == lastState) return
         lastState = stateKey
         when {
-            full -> alert(Texts.s(R.string.watch_full_title), Texts.s(R.string.watch_full_text))
+            full -> {
+                // what is in the store, so the notification says what to sell as well
+                val contents = runCatching {
+                    Engine.storageContents(GameState.fromJson(state))
+                }.getOrNull().orEmpty()
+                alert(
+                    Texts.s(R.string.watch_full_title),
+                    if (contents.isEmpty()) Texts.s(R.string.watch_full_text)
+                    else Texts.s(R.string.watch_full_text_contents, contents)
+                )
+            }
             automationEnded -> alert(Texts.s(R.string.watch_auto_title), Texts.s(R.string.watch_auto_text))
         }
     }
