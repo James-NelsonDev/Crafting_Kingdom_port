@@ -652,7 +652,7 @@ fun buildItems(
             for (p in Data.productsFor(screen.location)) {
                 val unlocked = !p.needsRecipe || s.recipes.contains(p.id)
                 if (unlocked) {
-                    items.add(Item(Texts.s(R.string.product_line, p.display, Engine.fmt(p.sale), p.timeSec)) {
+                    items.add(Item(ProductLine.of(p)) {
                         act(Engine.selectProduct(s, screen.location, screen.slot, p.id))
                         navigate(Screen.Location(screen.location))
                     })

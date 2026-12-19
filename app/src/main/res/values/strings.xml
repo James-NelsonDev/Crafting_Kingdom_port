@@ -123,6 +123,7 @@
 
     <!-- ===== choosing a product ===== -->
     <string name="product_line">%1$s, %2$s gold each, %3$d seconds</string>
+    <string name="product_line_needs">%1$s, %2$s gold each, %3$d seconds. Needs %4$s</string>
     <string name="product_locked_line">%1$s, locked, unlock for %2$s gold</string>
     <string name="picker_header">Choose a product for slot %1$d.</string>
 
