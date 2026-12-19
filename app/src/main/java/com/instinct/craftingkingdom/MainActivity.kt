@@ -711,7 +711,7 @@ fun buildItems(
 
         is Screen.SellPick -> {
             items.add(Item(Texts.s(R.string.sell_pick_header), isHeading = true))
-            val stocked = s.storage.filter { it.value > 0 }
+            val stocked = stockedGoods(s)
             if (stocked.isEmpty()) {
                 items.add(Item(Texts.s(R.string.storage_empty)))
             } else {
@@ -816,60 +816,18 @@ fun buildItems(
 
         is Screen.Boosts -> items.addAll(boostRows(s, now, act, navigate))
 
-        is Screen.Castle -> {
-            val board = Engine.questBoard(s, questCategory)
-            // how many on this board he could claim right now, so he does not have to scan for them
-            val readyToClaim = board.count { (q, claimed) -> !claimed && Engine.isComplete(s, q) }
-            items.add(
-                Item(
-                    Texts.s(R.string.castle_header, categoryName(questCategory), readyToClaim),
-                    isHeading = true
-                )
+        is Screen.Castle -> items.addAll(
+            castleRows(
+                s = s,
+                questCategory = questCategory,
+                ascendArmed = ascendArmed,
+                act = act,
+                navigate = navigate,
+                selectCategory = { selectCategory(it) },
+                ascendTap = { ascendTap() },
+                ascendCancel = { ascendCancel() }
             )
-            for (cat in listOf("All", "Selling", "Boosts", "Gold", "Chests", "Storage", "Automations", "Slots")) {
-                items.add(
-                    Item(
-                        if (cat == questCategory) Texts.s(R.string.quest_category_selected, categoryName(cat))
-                        else Texts.s(R.string.quest_category_show, categoryName(cat))
-                    ) { selectCategory(cat) }
-                )
-            }
-            items.add(Item(Texts.s(R.string.quests_in_category, board.size)))
-            for ((q, claimed) in board) {
-                if (claimed) {
-                    // a finished step stays on the ladder so he can see where he is
-                    items.add(Item(Texts.s(R.string.quest_completed, Engine.describeQuest(s, q))))
-                } else {
-                    val progress = Engine.questProgress(s, q)
-                    val done = progress >= q.taskValue
-                    val desc = Engine.describeQuest(s, q)
-                    if (done) {
-                        items.add(
-                            Item(
-                                Texts.s(
-                                    R.string.quest_progress_claim,
-                                    desc,
-                                    Engine.fmt(progress),
-                                    Engine.fmt(q.taskValue)
-                                )
-                            ) { act(Engine.claim(s, q.id)) }
-                        )
-                    } else {
-                        items.add(Item(Texts.s(R.string.quest_progress, desc, Engine.fmt(progress), Engine.fmt(q.taskValue))))
-                    }
-                    items.add(Item(Texts.s(R.string.quest_reroll, Engine.fmt(s.rerollCost()))) {
-                        act(Engine.reroll(s, q.id))
-                    })
-                }
-            }
-            if (ascendArmed) {
-                items.add(Item(Texts.s(R.string.ascend_ask, s.claims.size)) { ascendTap() })
-                items.add(Item(Texts.s(R.string.ascend_cancel)) { ascendCancel() })
-            } else {
-                items.add(Item(Texts.s(R.string.ascend)) { ascendTap() })
-            }
-            items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
-        }
+        )
 
         is Screen.Options -> {
             val music = Settings.musicVolume(ctx)

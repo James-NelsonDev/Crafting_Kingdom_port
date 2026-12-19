@@ -721,16 +721,24 @@ object Engine {
         val q = Data.quest(questId) ?: return Msg(R.string.unknown_quest, sound = "error")
         val cost = s.rerollCost()
         if (s.gold < cost) return Msg(R.string.reroll_costs, listOf(fmt(cost), fmt(s.gold)), "error")
-        val pool = Data.quests.filter {
-            it.group != q.group && it.index == q.index && it.taskType == q.taskType &&
-                !s.claims.contains(it.id) && chainUnlocked(s, it)
-        }
+        val pool = rerollPool(s, q)
         if (pool.isEmpty()) return Msg(R.string.reroll_none, sound = "error")
         s.gold -= cost
         val next = pool[Random.nextInt(pool.size)]
         s.rerolled[questId] = next.taskProduct
+        // the count starts again on the new product, the same way a freshly opened step does
+        if (accumulating(q.taskType)) s.questBaseline[questId] = rawProgress(s, q)
         return Msg(R.string.rerolled, listOf(describeQuest(next), fmt(cost)))
     }
+
+    /** what a reroll could move this quest to: another group, same step, same kind of task */
+    fun rerollPool(s: GameState, q: QuestDef): List<QuestDef> = Data.quests.filter {
+        it.group != q.group && it.index == q.index && it.taskType == q.taskType &&
+            !s.claims.contains(it.id) && chainUnlocked(s, it)
+    }
+
+    /** a reroll row is only offered where there is somewhere to reroll to */
+    fun canReroll(s: GameState, q: QuestDef): Boolean = rerollPool(s, q).isNotEmpty()
 
     /** the product a quest is really about: after a reroll it is the new one, not the original */
     fun questProduct(s: GameState, q: QuestDef): String = s.rerolled[q.id] ?: q.taskProduct

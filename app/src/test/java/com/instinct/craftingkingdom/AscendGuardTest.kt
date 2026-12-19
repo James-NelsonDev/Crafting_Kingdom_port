@@ -43,7 +43,10 @@ class AscendGuardTest {
 
     @Test
     fun theScreenCannotAscendWithoutTheGuard() {
-        val src = File("src/main/java/com/instinct/craftingkingdom/MainActivity.kt").readText()
+        val src = listOf(
+            File("src/main/java/com/instinct/craftingkingdom/MainActivity.kt"),
+            File("src/main/java/com/instinct/craftingkingdom/CastleScreen.kt")
+        ).joinToString("\n") { it.readText() }
         // one call site only, and it sits behind the guard's tap
         assertTrue("ascend is called more than once", Regex("Engine\\.ascend\\(").findAll(src).count() == 1)
         assertTrue("the ascend call is not behind the guard", src.contains("if (ascendGuard.tap()) act(Engine.ascend(state))"))

@@ -19,6 +19,7 @@ class ScreenCountsTest {
     }
 
     private val file = File("src/main/java/com/instinct/craftingkingdom/MainActivity.kt")
+    private val castle = File("src/main/java/com/instinct/craftingkingdom/CastleScreen.kt")
 
     @Test
     fun theEstateSaysHowManyLevelsThereAre() {
@@ -62,14 +63,16 @@ class ScreenCountsTest {
         val src = file.readText()
         assertTrue(src.contains("R.string.estate_header,"))
         assertTrue(src.contains("Data.homesteadLevels.size"))
-        assertTrue(src.contains("R.string.castle_header, categoryName(questCategory), readyToClaim"))
+        assertTrue(castle.readText().contains("R.string.castle_header, categoryName(questCategory), readyToClaim"))
     }
 
     @Test
     fun theBoardIsBuiltOncePerScreen() {
         // counting must not double the work of drawing the quest board
-        val src = file.readText()
-        val castle = src.substringAfter("is Screen.Castle ->").substringBefore("is Screen.Options ->")
-        assertEquals("the board is built more than once", 1, Regex("Engine\\.questBoard\\(").findAll(castle).count())
+        // the castle rows live in their own file so they can be tested without a screen
+        val src = castle.readText()
+        assertEquals("the board is built more than once", 1, Regex("Engine\\.questBoard\\(").findAll(src).count())
+        val called = file.readText().substringAfter("is Screen.Castle ->").substringBefore("is Screen.Options ->")
+        assertEquals("the castle rows are not built once", 1, Regex("castleRows\\(").findAll(called).count())
     }
 }
