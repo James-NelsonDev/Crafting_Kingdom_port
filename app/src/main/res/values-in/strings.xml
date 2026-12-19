@@ -76,9 +76,11 @@
     <string name="loc_price">%1$s, %2$s emas</string>
     <string name="screen_header">%1$s. %2$d slot.</string>
     <string name="slot_empty">Slot %1$d, kosong, pilih produk</string>
-    <string name="slot_idle">Slot %1$d, menganggur</string>
+    <string name="slot_idle">Slot %1$d, %2$s, menganggur</string>
+    <string name="slot_idle_store_full">Slot %1$d, %2$s, menganggur. Penyimpanan penuh, jadi tidak ada yang dibuat sampai kamu menjual sesuatu</string>
+    <string name="slot_idle_needs">Slot %1$d, %2$s, menganggur. Bahan untuk membuatnya belum cukup</string>
     <string name="slot_producing">Slot %1$d, memproduksi %2$s, %3$s detik lagi</string>
-    <string name="slot_idle_automated">Slot %1$d, menganggur, otomatis %2$s menit lagi</string>
+    <string name="slot_idle_automated">Slot %1$d, %2$s, menganggur, otomatis %3$s menit lagi</string>
     <string name="slot_producing_automated">Slot %1$d, memproduksi %2$s, %3$s detik lagi, otomatis %4$s menit lagi</string>
     <string name="slot_change_product">Slot %1$d, pilih produk lain</string>
     <string name="automation_restart_free">Mulai ulang otomasi slot %1$d, gratis</string>

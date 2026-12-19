@@ -378,7 +378,7 @@ object Engine {
 
     // ---- production -----------------------------------------------------------------------
 
-    private fun hasIngredients(s: GameState, p: Prod): Boolean =
+    fun hasIngredients(s: GameState, p: Prod): Boolean =
         p.ingredients.all { (ingName, need) ->
             val ing = Data.productNamed(ingName)
             ing != null && (s.storage[ing.id] ?: 0) >= need

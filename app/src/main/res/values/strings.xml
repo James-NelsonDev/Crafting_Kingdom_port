@@ -108,9 +108,11 @@
     <!-- ===== one production site ===== -->
     <string name="screen_header">%1$s. %2$d slots.</string>
     <string name="slot_empty">Slot %1$d, empty, choose a product</string>
-    <string name="slot_idle">Slot %1$d, idle</string>
+    <string name="slot_idle">Slot %1$d, %2$s, idle</string>
+    <string name="slot_idle_store_full">Slot %1$d, %2$s, idle. The store is full, so nothing is made until you sell something</string>
+    <string name="slot_idle_needs">Slot %1$d, %2$s, idle. Not enough for the ingredients</string>
     <string name="slot_producing">Slot %1$d, producing %2$s, %3$s seconds left</string>
-    <string name="slot_idle_automated">Slot %1$d, idle, automated for %2$s more minutes</string>
+    <string name="slot_idle_automated">Slot %1$d, %2$s, idle, automated for %3$s more minutes</string>
     <string name="slot_producing_automated">Slot %1$d, producing %2$s, %3$s seconds left, automated for %4$s more minutes</string>
     <string name="slot_change_product">Slot %1$d, choose a different product</string>
     <string name="automation_restart_free">Restart automation for slot %1$d, free</string>
