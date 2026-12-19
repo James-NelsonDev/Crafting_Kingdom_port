@@ -794,42 +794,7 @@ fun buildItems(
             items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
         }
 
-        is Screen.Estate -> {
-            val req = Engine.estateRequirements(s)
-            items.add(
-                Item(
-                    Texts.s(
-                        R.string.estate_header,
-                        s.estateLevelsBuilt,
-                        Data.homesteadLevels.size,
-                        s.storageExtensionSize()
-                    ),
-                    isHeading = true
-                )
-            )
-            if (req == null) {
-                items.add(Item(Texts.s(R.string.estate_done)))
-            } else {
-                val needs = req.first
-                val goldCost = req.second
-                val needText = needs.joinToString(Texts.s(R.string.list_separator)) {
-                    Texts.s(R.string.count_then_name, it.second, it.first)
-                }
-                items.add(Item(Texts.s(R.string.estate_needs, Engine.estateLevel(s), needText)))
-                // what he already has, so he is not left guessing until a build fails
-                val held = Engine.estateHeld(s)
-                val heldText = needs.mapIndexed { i, need ->
-                    Texts.s(R.string.count_then_name, held.getOrElse(i) { 0 }, Data.displayOf(need.first))
-                }.joinToString(Texts.s(R.string.list_separator))
-                items.add(Item(Texts.s(R.string.estate_have, heldText)))
-                items.add(Item(Texts.s(R.string.estate_build_goods)) { act(Engine.buildEstateWithProducts(s)) })
-                items.add(Item(Texts.s(R.string.estate_build_gold, Engine.fmt(goldCost))) {
-                    act(Engine.buildEstateWithGold(s))
-                })
-            }
-            items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
-        }
-
+        is Screen.Estate -> items.addAll(estateRows(s, act, navigate))
         is Screen.Boosts -> items.addAll(boostRows(s, now, act, navigate))
 
         is Screen.Castle -> items.addAll(

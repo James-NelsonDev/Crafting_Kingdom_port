@@ -53,7 +53,8 @@ class EstateHeldTest {
 
     @Test
     fun theScreenShowsIt() {
-        val src = File("src/main/java/com/instinct/craftingkingdom/MainActivity.kt").readText()
+        // the estate rows live in their own file so they can be tested without a screen
+        val src = File("src/main/java/com/instinct/craftingkingdom/EstateScreen.kt").readText()
         assertTrue(src.contains("Engine.estateHeld(s)"))
         assertTrue(src.contains("R.string.estate_have"))
     }

@@ -20,6 +20,7 @@ class ScreenCountsTest {
 
     private val file = File("src/main/java/com/instinct/craftingkingdom/MainActivity.kt")
     private val castle = File("src/main/java/com/instinct/craftingkingdom/CastleScreen.kt")
+    private val estate = File("src/main/java/com/instinct/craftingkingdom/EstateScreen.kt")
 
     @Test
     fun theEstateSaysHowManyLevelsThereAre() {
@@ -61,8 +62,8 @@ class ScreenCountsTest {
     @Test
     fun theScreensUseThem() {
         val src = file.readText()
-        assertTrue(src.contains("R.string.estate_header,"))
-        assertTrue(src.contains("Data.homesteadLevels.size"))
+        assertTrue(estate.readText().contains("R.string.estate_header,"))
+        assertTrue(estate.readText().contains("Data.homesteadLevels.size"))
         assertTrue(castle.readText().contains("R.string.castle_header, categoryName(questCategory), readyToClaim"))
     }
 
