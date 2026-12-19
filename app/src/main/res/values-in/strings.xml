@@ -114,7 +114,7 @@
     <string name="princess_favour_note">Kemurahan menambah %1$d persen ke semua harga jual, dan kembali ke nol kalau kamu melewatkan sehari.</string>
     <string name="princess_already">Putri sudah memberi hadiah hari ini. Kembali setelah tengah malam UTC.</string>
     <string name="princess_gift">Putri memberimu %1$s emas. Kemurahan hatinya sekarang %2$d persen untuk semua harga jual.</string>
-    <string name="estate_header">Perkebunan, tingkat %1$d. Perluasan penyimpanan menambah %2$d setiap kali.</string>
+    <string name="estate_header">Perkebunan, tingkat %1$d dari %2$d. Perluasan penyimpanan menambah %3$d setiap kali.</string>
     <string name="estate_have">Kamu punya %1$s.</string>
     <string name="estate_needs">Tingkat %1$d perlu %2$s</string>
     <string name="estate_build_goods">Bangun dengan barangnya</string>
@@ -147,7 +147,7 @@
     <string name="no_chest">Belum ada peti harta karun di peta.</string>
     <string name="chest_found">Kamu menemukan %1$s emas di peti harta karun.</string>
     <string name="ascended">Naik. Putaran %1$d. Kamu menyimpan %2$d hadiah quest.</string>
-    <string name="castle_header">Kastil. Quest. Menampilkan %1$s.</string>
+    <string name="castle_header">Kastil. Quest. Menampilkan %1$s. %2$d siap diambil.</string>
     <string name="quest_category_selected">%1$s, dipilih</string>
     <string name="quest_category_show">Tampilkan quest %1$s</string>
     <string name="quests_in_category">%1$d quest di kategori ini.</string>

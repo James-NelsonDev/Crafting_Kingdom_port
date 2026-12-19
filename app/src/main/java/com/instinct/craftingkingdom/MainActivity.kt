@@ -781,7 +781,12 @@ fun buildItems(
             val req = Engine.estateRequirements(s)
             items.add(
                 Item(
-                    Texts.s(R.string.estate_header, s.estateLevelsBuilt, s.storageExtensionSize()),
+                    Texts.s(
+                        R.string.estate_header,
+                        s.estateLevelsBuilt,
+                        Data.homesteadLevels.size,
+                        s.storageExtensionSize()
+                    ),
                     isHeading = true
                 )
             )
@@ -811,9 +816,12 @@ fun buildItems(
         is Screen.Boosts -> items.addAll(boostRows(s, now, act, navigate))
 
         is Screen.Castle -> {
+            val board = Engine.questBoard(s, questCategory)
+            // how many on this board he could claim right now, so he does not have to scan for them
+            val readyToClaim = board.count { (q, claimed) -> !claimed && Engine.isComplete(s, q) }
             items.add(
                 Item(
-                    Texts.s(R.string.castle_header, categoryName(questCategory)),
+                    Texts.s(R.string.castle_header, categoryName(questCategory), readyToClaim),
                     isHeading = true
                 )
             )
@@ -825,7 +833,6 @@ fun buildItems(
                     ) { selectCategory(cat) }
                 )
             }
-            val board = Engine.questBoard(s, questCategory)
             items.add(Item(Texts.s(R.string.quests_in_category, board.size)))
             for ((q, claimed) in board) {
                 if (claimed) {

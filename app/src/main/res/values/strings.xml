@@ -152,7 +152,7 @@
     <string name="princess_favour_note">Favour adds %1$d percent to every sale price, and resets if you miss a day.</string>
 
     <!-- ===== the estate ===== -->
-    <string name="estate_header">Estate, level %1$d. Storage extensions add %2$d each.</string>
+    <string name="estate_header">Estate, level %1$d of %2$d. Storage extensions add %3$d each.</string>
     <string name="estate_have">You have %1$s.</string>
     <string name="estate_needs">Level %1$d needs %2$s</string>
     <string name="estate_build_goods">Build it with the goods</string>
@@ -175,7 +175,7 @@
     <string name="boost_effect_gold">%1$d gold every second</string>
 
     <!-- ===== the castle, where quests are ===== -->
-    <string name="castle_header">Castle. Quests. Showing %1$s.</string>
+    <string name="castle_header">Castle. Quests. Showing %1$s. %2$d ready to claim.</string>
     <string name="quest_category_selected">%1$s, selected</string>
     <string name="quest_category_show">Show %1$s quests</string>
     <string name="quests_in_category">%1$d quests in this category.</string>
