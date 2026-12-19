@@ -484,11 +484,15 @@ object Engine {
                     }
                 }
                 if (!slot.producing) continue
+                // Automation keeps producing until the minutes he paid for run out, so catching up
+                // after the app was closed has to stop there rather than at the first cycle it
+                // missed, or the rest of the automation is lost.
+                val catchUpTo = if (slot.autoUntil > 0L) min(now, slot.autoUntil) else now
                 var guard = 0
                 while (slot.producing && guard < 500) {
                     guard++
                     val doneAt = slot.start + slot.durSec * 1000L
-                    if (now < doneAt) break
+                    if (catchUpTo < doneAt) break
                     if (s.storageUsed() + slot.count > s.storageCap) {
                         slot.start = 0L
                         full = true
@@ -497,7 +501,7 @@ object Engine {
                     s.storage[p.id] = (s.storage[p.id] ?: 0) + slot.count
                     s.produced[p.id] = (s.produced[p.id] ?: 0L) + slot.count
                     finished++
-                    if (slot.autoUntil > now && hasIngredients(s, p)) {
+                    if (slot.autoUntil > doneAt && hasIngredients(s, p)) {
                         // automation restarted it by itself, which is not worth a word
                         takeIngredients(s, p)
                         slot.start = doneAt
@@ -509,7 +513,9 @@ object Engine {
                         break
                     }
                 }
-                if (slot.producing && slot.autoUntil in 1..now) {
+                // the minutes he paid for are gone: stop the cycle if one is running, and clear the
+                // timer either way, so an expired automation is not counted as an automation
+                if (slot.autoUntil in 1..now) {
                     slot.start = 0L
                     slot.autoUntil = 0L
                 }
