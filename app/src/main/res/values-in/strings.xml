@@ -138,6 +138,8 @@
     <string name="quest_completed">%1$s. Selesai.</string>
     <string name="quest_progress">%1$s. Kemajuan %2$s dari %3$s.</string>
     <string name="quest_progress_claim">%1$s. Kemajuan %2$s dari %3$s. Selesai. Ambil</string>
+    <string name="ascend_ask">Naik dan mulai putaran baru? Lokasi, emas dan penyimpananmu direset, dan kamu menyimpan %1$d hadiah quest. Ketuk dua kali untuk memastikan.</string>
+    <string name="ascend_cancel">Lanjut bermain, jangan naik</string>
     <string name="quest_reroll">Reroll seharga %1$s emas</string>
     <string name="ascend">Naik dan mulai putaran baru</string>
     <string name="cat_all">Semua</string>

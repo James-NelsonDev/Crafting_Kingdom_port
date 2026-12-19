@@ -196,6 +196,8 @@ fun App(speech: Speech, sound: Sound) {
     var announcement by remember { mutableStateOf("") }
     var revision by remember { mutableIntStateOf(0) }
     var questCategory by remember { mutableStateOf("Selling") }
+    val ascendGuard = remember { AscendGuard() }
+    var ascendRevision by remember { mutableIntStateOf(0) }
     var focusedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var selectedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val selfVoiced = remember { !talkBackRunning(ctx) }
@@ -268,9 +270,18 @@ fun App(speech: Speech, sound: Sound) {
 
     val screen = stack.last()
 
-    val items: List<Item> = remember(revision, screen, questCategory) {
+    val items: List<Item> = remember(revision, screen, questCategory, ascendRevision) {
         buildItems(
             state, screen, questCategory, ctx, ::act,
+            ascendArmed = ascendGuard.armed,
+            ascendTap = {
+                if (ascendGuard.tap()) act(Engine.ascend(state))
+                ascendRevision++
+            },
+            ascendCancel = {
+                ascendGuard.cancel()
+                ascendRevision++
+            },
             selectCategory = { c -> questCategory = c; revision++ },
             exportSave = ::exportSave,
             importSave = ::importSave,
@@ -285,6 +296,9 @@ fun App(speech: Speech, sound: Sound) {
     LaunchedEffect(screen) {
         focusIndex = 0
         if (screen !is Screen.Location) selectedSlot = null
+        // walking away from the castle cancels a half pressed ascend
+        ascendGuard.cancel()
+        ascendRevision++
     }
 
     LaunchedEffect(focusIndex, items.size, screen) {
@@ -495,6 +509,9 @@ fun buildItems(
     questCategory: String,
     ctx: Context,
     act: (Msg) -> Unit,
+    ascendArmed: Boolean,
+    ascendTap: () -> Unit,
+    ascendCancel: () -> Unit,
     selectCategory: (String) -> Unit,
     exportSave: () -> Msg,
     importSave: () -> Msg,
@@ -812,7 +829,12 @@ fun buildItems(
                     })
                 }
             }
-            items.add(Item(Texts.s(R.string.ascend)) { act(Engine.ascend(s)) })
+            if (ascendArmed) {
+                items.add(Item(Texts.s(R.string.ascend_ask, s.claims.size)) { ascendTap() })
+                items.add(Item(Texts.s(R.string.ascend_cancel)) { ascendCancel() })
+            } else {
+                items.add(Item(Texts.s(R.string.ascend)) { ascendTap() })
+            }
             items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
         }
 

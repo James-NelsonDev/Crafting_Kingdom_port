@@ -166,6 +166,8 @@
     <string name="quest_completed">%1$s. Completed.</string>
     <string name="quest_progress">%1$s. Progress %2$s of %3$s.</string>
     <string name="quest_progress_claim">%1$s. Progress %2$s of %3$s. Complete. Claim</string>
+    <string name="ascend_ask">Ascend and start a new round? Your sites, gold and storage reset, and you keep %1$d quest rewards. Double tap to confirm.</string>
+    <string name="ascend_cancel">Keep playing, do not ascend</string>
     <string name="quest_reroll">Reroll it for %1$s gold</string>
     <string name="ascend">Ascend and start a new round</string>
     <string name="cat_all">All</string>
