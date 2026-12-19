@@ -492,6 +492,57 @@ void test_zero_point_nine_twenty_two() {
 	check_eq(gained, 400, "a minute of the doubled bag of gold pays 400, not 200");
 }
 
+// What the Android 0.9.22 game learned: automation keeps producing for the minutes he paid for,
+// a restart by automation is not worth a word, a full store says what is in it once, and the city
+// says what the store is worth.
+void test_automation_and_the_full_store() {
+	CkState s;
+	ck_state_init(s);
+	s.gold = 10000000;
+	ck_open_location(s, "Lumberyard");
+	int logs = ck_product_pos("Logs");
+	ck_select_product(s, "Lumberyard", 0, logs);
+	s.storage_cap = 1000;   // room for everything ten minutes of automation makes
+	ck_automate(s, "Lumberyard", 0, 1000000);
+	// ten minutes of automation, and a game closed for an hour: it produces for the ten minutes only
+	string text = ck_tick(s, 1000000 + 3600000);
+	int made = s.storage[logs];
+	check(made > 0, "automation produces while the game was closed");
+	check(made <= 10 * 60 / 3 + 2, "but only for the minutes he paid for, not for the whole hour");
+	check(!ck_slot_producing(s.locs[5].slots[0]), "and the slot is idle once the minutes are gone");
+	check_eq(int(s.locs[5].slots[0].auto_until), 0, "the expired automation is cleared");
+	check_text(text, "", "automation finishing by itself is not spoken");
+	// a full store is said once, and it says what is in it
+	CkState f;
+	ck_state_init(f);
+	f.gold = 10000000;
+	ck_open_location(f, "Lumberyard");
+	f.storage_cap = 1;
+	ck_select_product(f, "Lumberyard", 0, logs);
+	ck_start_production(f, "Lumberyard", 0, 2000000);
+	f.storage[logs] = 1;
+	string first = ck_tick(f, 2003001);
+	check(first.find("storage is full") >= 0, "a store that fills up says so");
+	check(first.find("Logs") >= 0, "and says what is in it");
+	string second = ck_tick(f, 2003002);
+	check_text(second, "", "and does not say it again every second");
+	// what the store is worth
+	CkState w;
+	ck_state_init(w);
+	w.storage[logs] = 5;
+	check_eq(ck_store_value(w), 5, "the city says what the store is worth");
+	// a reward that covers every site says so
+	int q = -1;
+	for (uint i = 0; i < ck_quests.length(); i++) {
+		if (ck_quests[i].affected_location == "None" and ck_quests[i].reward_type == "SalesPrice") {
+			q = int(i);
+			break;
+		}
+	}
+	check(q >= 0, "there is a reward that covers every site");
+	if (q >= 0) check(ck_quest_reward_text(q).find("at every site") >= 0, "and it says every site, not None");
+}
+
 void main() {
 	ck_data_init();
 	println("tables loaded: " + ck_products.length() + " products, " + ck_quests.length() + " quests");
@@ -509,6 +560,7 @@ void main() {
 	test_buffers();
 	test_leaderboard_rules();
 	test_online_rules();
+	test_automation_and_the_full_store();
 	test_zero_point_nine_twenty_two();
 	if (failed) {
 		println("CRAFTING KINGDOM FAILED after " + checks_run + " checks");

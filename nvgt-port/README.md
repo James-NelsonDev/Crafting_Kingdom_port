@@ -182,6 +182,14 @@ the rank always comes from the server, never from the game.
 - `tests/leaderboard_stub.py` answers `/staff` as well, and `--stafftest <url>` drives every action
   as an admin, then a manager being refused, then a player. Nothing is deployed.
 
+## Saves
+
+The game saves to `crafting_kingdom_save.txt` beside the executable every minute, on leaving the
+map, and when it closes. Every save keeps the last good copy beside it as
+`crafting_kingdom_save.txt.bak`: if the save cannot be read when the game starts, the good copy is
+put back and the game says so, rather than quietly starting a new round over the top of it. Loading
+a save from Options takes two taps and says what it replaces.
+
 ## Leaderboard
 
 The port can send your best score to a leaderboard server, in the same shape the mini games

@@ -57,7 +57,7 @@ void ck_build_city() {
 			+ " gold each. Enter sells " + amount + " for " + ck_fmt(unit * amount)
 			+ (ck_sell_choice == 0 ? ", all of it" : "") + ". Left and right change the amount", RK_SELL_PRODUCT, int(i));
 	}
-	ck_add_row("Sell everything", RK_SELL_ALL);
+	ck_add_row("Sell everything, worth " + ck_fmt(ck_store_value(game)) + " gold", RK_SELL_ALL);
 	ck_add_row("Extend storage by " + ck_storage_extension_size(game) + " for " + ck_fmt(ck_storage_extension_price(game)) + " gold", RK_EXTEND);
 	ck_add_row("Back to the map", RK_BACK);
 }
@@ -182,6 +182,7 @@ void ck_build_options() {
 	else ck_add_row("Production announcements are off. Enter to turn them on.", RK_NOTIF);
 	ck_add_row("Export the save to a file and the clipboard", RK_EXPORT);
 	ck_add_row("Import the save from the clipboard or the exported file", RK_IMPORT);
+	ck_add_row("Version " + CK_VERSION + ", following the Android game's " + CK_ANDROID_VERSION, RK_NONE);
 	ck_add_row("Back to the map", RK_BACK);
 }
 
@@ -488,6 +489,13 @@ void ck_activate_other(int kind, int a, int b) {
 		return;
 	}
 	if (kind == RK_IMPORT) {
+		// loading a save throws away the round he is playing, so it takes two taps and says so
+		if (!ck_import_armed) {
+			ck_import_armed = true;
+			ck_say("Loading a save replaces the game you are playing now with the saved one. Press enter again to load it, or escape to keep the game you have.");
+			return;
+		}
+		ck_import_armed = false;
 		ck_say_message(ck_import_save(game));
 		ck_ensure_baselines(game);
 		ck_save_now();
@@ -497,6 +505,7 @@ void ck_activate_other(int kind, int a, int b) {
 }
 
 bool ck_ascend_armed = false;
+bool ck_import_armed = false;
 
 // Keys that only make sense on one screen. Returns true when it used the key.
 void ck_change_volume(bool music, int delta) {

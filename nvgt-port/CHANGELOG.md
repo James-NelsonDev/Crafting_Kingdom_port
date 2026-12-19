@@ -2,6 +2,32 @@
 
 ## 2.0, December 2026
 
+The Windows port catches up with the Android game's 0.9.22, and takes the behaviour fixes that
+came with it.
+
+- **The tables are 0.9.22's**: 52 products including Regalia, Sceptre, Throne and Reliquary, 789
+  quests with the eight gold rungs up to 192 billion, and 20 estate levels. Taken from the Android
+  game's own data file, which is now kept beside the port so the two can be compared.
+- **Money never touches a floating point value**, the storage extension price stops at a cap instead
+  of wrapping, and a percentage reward rounds up so a one percent quest pays something.
+- **A save that cannot be read is not a lost round any more**: every save keeps the last good copy
+  beside it, a save that will not read is replaced from that copy, and the game says so when it
+  starts. This is the one change in this release that protects something he cannot get back.
+- **Automation keeps producing for the minutes he paid for**, even when the game was closed, instead
+  of stopping at the first cycle it missed.
+- **Automation is quiet**: a slot that restarts itself says nothing. What he does hear, once, is the
+  store filling up, and it now says what is in there so he knows what to sell.
+- **Loading a save takes two taps** and says what it replaces, so a stray enter cannot throw away
+  the round he is playing.
+- **Smaller things the Android game now says**: the chest says what it holds before he opens it, the
+  city says what everything in the store is worth, a reward that covers every site says "every site"
+  instead of "at None", the picker says what a product is made of and how many a cycle makes, and a
+  long wait is said in minutes rather than hundreds of seconds.
+- **The map opens with Options, the codex and the statistics**, as the Android game does, and
+  Options carries a row saying which version this is and which Android release it follows.
+
+## 2.0, December 2026
+
 The Android port's 0.9.22 tables, and the three fixes that change what a player earns.
 
 - **The tables are 0.9.22's**: 52 products, 789 quests, 20 estate levels. That brings the four goods

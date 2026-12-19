@@ -147,16 +147,22 @@ string ck_quest_task_text(CkState@ s, int qpos) {
 	return type;
 }
 
+// A reward that covers every site says so, rather than naming a place called None.
+string ck_site_phrase(const string &in location) {
+	if (location == "" or location == "None") return "at every site";
+	return "at the " + location;
+}
+
 string ck_quest_reward_text(int qpos) {
 	string type = ck_quests[qpos].reward_type;
 	int v = ck_quests[qpos].reward_value;
-	if (type == "SalesPrice") return "" + v + " percent higher sale prices at " + ck_quests[qpos].affected_location;
+	if (type == "SalesPrice") return "" + v + " percent higher sale prices " + ck_site_phrase(ck_quests[qpos].affected_location);
 	if (type == "ProductionOutput") return "one more " + ck_display(ck_product_pos(ck_quests[qpos].affected_product)) + " per cycle";
-	if (type == "ProductionSpeed") return "" + (-v) + " percent faster production at " + ck_quests[qpos].affected_location;
+	if (type == "ProductionSpeed") return "" + (-v) + " percent faster production " + ck_site_phrase(ck_quests[qpos].affected_location);
 	if (type == "AutomationDuration") return "" + v + " minutes longer automation";
-	if (type == "AutomationCosts") return "" + (-v) + " percent cheaper automation at " + ck_quests[qpos].affected_location;
-	if (type == "BuildingCosts") return "" + (-v) + " percent cheaper extra slots at " + ck_quests[qpos].affected_location;
-	if (type == "ExpansionAndAutomationCosts") return "" + (-v) + " percent cheaper slots and automation at " + ck_quests[qpos].affected_location;
+	if (type == "AutomationCosts") return "" + (-v) + " percent cheaper automation " + ck_site_phrase(ck_quests[qpos].affected_location);
+	if (type == "BuildingCosts") return "" + (-v) + " percent cheaper extra slots " + ck_site_phrase(ck_quests[qpos].affected_location);
+	if (type == "ExpansionAndAutomationCosts") return "" + (-v) + " percent cheaper slots and automation " + ck_site_phrase(ck_quests[qpos].affected_location);
 	if (type == "RecipeCost") return "" + (-v) + " percent cheaper unlocking " + ck_display(ck_product_pos(ck_quests[qpos].affected_product));
 	if (type == "StoragePrices") return "" + (-v) + " percent cheaper storage";
 	if (type == "InstantMoney") {
@@ -167,7 +173,7 @@ string ck_quest_reward_text(int qpos) {
 	if (type == "QuickBoostSlots") return "one more boost slot";
 	if (type == "QuickBoostDuration") return "" + v + " minutes longer boosts";
 	if (type == "TreasureChestValue") return "" + v + " percent more gold in chests";
-	if (type == "RefreshAll") return "restart all automations at " + ck_quests[qpos].affected_location;
+	if (type == "RefreshAll") return "restart all automations " + ck_site_phrase(ck_quests[qpos].affected_location);
 	return type;
 }
 

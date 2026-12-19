@@ -17,7 +17,8 @@
 #include "ck_leaderboard.nvgt"
 #include "ck_online.nvgt"
 
-const string CK_VERSION = "1.9";
+const string CK_VERSION = "2.0";
+const string CK_ANDROID_VERSION = "0.9.22";
 
 // ---------------------------------------------------------------------------------------------
 // Speech and the startup log, the same layer every game in this repository uses.
@@ -285,15 +286,16 @@ void ck_build_map() {
 			ck_add_row(ck_sites[i].name + ", yours, " + st.slots.length() + " slots, " + producing + " producing", RK_SITE, int(i));
 		}
 	}
+	ck_add_row("Options, volume, notifications and save", RK_OPTIONS);
+	ck_add_row("Codex, look up every product, site, boost and estate level", RK_CODEX);
+	ck_add_row("Statistics, everything you have done", RK_STATS);
 	ck_add_row("City, sell your goods", RK_CITY);
 	ck_add_row("Castle, quests and ascension", RK_CASTLE);
 	ck_add_row("Boosts, " + ck_boosts_active(game) + " active of " + CK_BOOST_SLOTS, RK_BOOSTS);
 	ck_add_row("Princess, daily gift, favour " + game.princess_favour + " percent", RK_PRINCESS);
 	ck_add_row("Estate, level " + ck_estate_level(game), RK_ESTATE);
-	ck_add_row("Codex, look up every product, site, boost and estate level", RK_CODEX);
-	ck_add_row("Statistics, everything you have done", RK_STATS);
-	ck_add_row("Options, volume, notifications and save", RK_OPTIONS);
-	if (ck_chest_available(game, ck_now_ms())) ck_add_row("Treasure chest on the map. Open it", RK_CHEST);
+	if (ck_chest_available(game, ck_now_ms()))
+		ck_add_row("Treasure chest on the map, holding " + ck_fmt(ck_apply_pct(game.chest_gold, ck_chest_bonus_pct(game))) + " gold. Open it", RK_CHEST);
 }
 
 string ck_map_header() {
@@ -320,7 +322,9 @@ void ck_build_site() {
 		} else if (ck_slot_producing(slot)) {
 			int64 left = (slot.start + int64(slot.dur_sec) * 1000 - ck_now_ms()) / 1000;
 			if (left < 0) left = 0;
-			line += ", producing " + ck_products[slot.product].display + ", " + left + " seconds left";
+			line += ", producing " + ck_products[slot.product].display + ", " + ck_wait_text(left) + " left";
+			int units = ck_units_per_cycle(game, slot.product);
+			if (units > 1) line += ", " + units + " each cycle";
 			if (slot.auto_until > ck_now_ms()) line += ", automated for " + ((slot.auto_until - ck_now_ms()) / 60000) + " more minutes";
 		} else {
 			line += ", idle, making " + ck_products[slot.product].display + ", " + ck_idle_reason(slot);
@@ -346,8 +350,21 @@ void ck_build_picker() {
 		if (ck_products[i].needs_recipe and !game.recipes[i]) {
 			ck_add_row(ck_products[i].display + ", locked, unlock for " + ck_fmt(ck_recipe_price(game, int(i))) + " gold", RK_PRODUCT, int(i));
 		} else {
-			ck_add_row(ck_products[i].display + ", " + ck_fmt(ck_sale_price(game, int(i))) + " gold each, "
-				+ ck_production_time(game, int(i)) + " seconds", RK_PRODUCT, int(i));
+			string line = ck_products[i].display + ", " + ck_fmt(ck_sale_price(game, int(i))) + " gold each, "
+				+ ck_wait_text(ck_production_time(game, int(i)));
+			int units = ck_units_per_cycle(game, int(i));
+			if (units > 1) line += ", " + units + " per cycle";
+			// what it is made of, so he knows what to have in the store before he chooses it
+			if (ck_products[i].ing_name.length() > 0) {
+				string made = "";
+				for (uint k = 0; k < ck_products[i].ing_name.length(); k++) {
+					int ip = ck_product_pos(ck_products[i].ing_name[k]);
+					if (made != "") made += " and ";
+					made += "" + ck_products[i].ing_count[k] + " " + (ip >= 0 ? ck_products[ip].display : ck_products[i].ing_name[k]);
+				}
+				line += ", made from " + made;
+			}
+			ck_add_row(line, RK_PRODUCT, int(i));
 		}
 	}
 	ck_add_row("Back", RK_BACK);
@@ -395,13 +412,43 @@ string ck_save_path() {
 
 int64 ck_play_mark = 0;
 
+string ck_save_backup_path() {
+	return ck_save_path() + ".bak";
+}
+
+string ck_read_text(const string &in path) {
+	file f;
+	if (!f.open(path, "r")) return "";
+	string text = f.read();
+	f.close();
+	return text;
+}
+
+// What to tell him at startup when the save had to be recovered, or was lost.
+string ck_load_note = "";
+
 void ck_save_now() {
 	int64 now = ck_now_ms();
 	if (ck_play_mark > 0 and now > ck_play_mark) game.play_ms += now - ck_play_mark;
 	ck_play_mark = now;
+	string text = ck_save_text(game);
+	// Keep the copy that is there now, if it still reads, so a write cut short by a crash leaves the
+	// last good round behind rather than half a file.
+	string before = ck_read_text(ck_save_path());
+	if (before != "") {
+		CkState probe;
+		ck_state_init(probe);
+		if (ck_load_text(probe, before)) {
+			file b;
+			if (b.open(ck_save_backup_path(), "w")) {
+				b.write(before);
+				b.close();
+			}
+		}
+	}
 	file f;
 	if (f.open(ck_save_path(), "w")) {
-		f.write(ck_save_text(game));
+		f.write(text);
 		f.close();
 		ck_log("stage: saved to " + ck_save_path());
 	} else {
@@ -410,15 +457,26 @@ void ck_save_now() {
 }
 
 void ck_load_game() {
-	file f;
-	if (!f.open(ck_save_path(), "r")) {
-		ck_log("stage: no save file, starting a new game");
+	string text = ck_read_text(ck_save_path());
+	if (text != "" and ck_load_text(game, text)) {
+		ck_log("stage: save loaded");
 		return;
 	}
-	string text = f.read();
-	f.close();
-	if (ck_load_text(game, text)) ck_log("stage: save loaded");
-	else ck_log("stage: save was not readable, starting a new game");
+	// A round that cannot be read is not the same as a round that was never started, so the last
+	// good copy is put back rather than quietly starting again over the top of it.
+	string backup = ck_read_text(ck_save_backup_path());
+	if (backup != "" and ck_load_text(game, backup)) {
+		ck_load_note = "Your save could not be read, so the last good copy was put back. Nothing has been lost.";
+		ck_log("stage: the save was not readable, the last good copy was put back");
+		ck_save_now();
+		return;
+	}
+	if (text != "") {
+		ck_load_note = "Your save could not be read and there was no good copy to put back, so this is a new game.";
+		ck_log("stage: the save was not readable and there was no backup");
+		return;
+	}
+	ck_log("stage: no save file, starting a new game");
 }
 
 bool ck_speak_on_redraw = false;
@@ -1560,6 +1618,7 @@ void main() {
 	}
 	ck_log("stage: speaking the introduction");
 	ck_say("Crafting Kingdom Access, version " + CK_VERSION + ". " + CK_INTRO + (cues is null ? " There is no sound output on this machine, so everything is spoken instead." : ""));
+	if (ck_load_note != "") ck_say(ck_load_note);
 	ck_log("stage: waiting for enter");
 	while (true) {
 		wait(10);

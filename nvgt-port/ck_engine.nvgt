@@ -426,7 +426,7 @@ CkMsg@ ck_start_production(CkState@ s, const string &in name, int slot_index, in
 	if (slot.product < 0) return ck_msg("Choose a product for that slot first.", "error");
 	int p = slot.product;
 	if (ck_slot_producing(slot)) return ck_msg("Already producing " + ck_products[p].display + ".", "error");
-	if (ck_storage_used(s) >= s.storage_cap) return ck_msg("Your storage is full. Sell something first.", "error");
+	if (ck_storage_used(s) >= s.storage_cap) return ck_msg("Your storage is full. Sell something first." + (ck_storage_contents_text(s) == "" ? "" : " " + ck_storage_contents_text(s)), "error");
 	if (!ck_has_ingredients(s, p)) return ck_msg("Not enough ingredients for " + ck_products[p].display + ".", "error");
 	ck_take_ingredients(s, p);
 	slot.start = now;
@@ -436,11 +436,51 @@ CkMsg@ ck_start_production(CkState@ s, const string &in name, int slot_index, in
 }
 
 // Returns "" when nothing finished, otherwise the sentence naming what did.
+// A wait, said in the unit that suits it: seconds for a short one, minutes for a long one.
+string ck_wait_text(int64 seconds) {
+	if (seconds < 0) seconds = 0;
+	if (seconds < 120) return "" + seconds + (seconds == 1 ? " second" : " seconds");
+	int64 minutes = seconds / 60;
+	int64 rest = seconds % 60;
+	string text = "" + minutes + (minutes == 1 ? " minute" : " minutes");
+	if (rest > 0) text += " and " + rest + " seconds";
+	return text;
+}
+
+// What everything in the store would bring if he sold it all now.
+int64 ck_store_value(CkState@ s) {
+	int64 total = 0;
+	for (uint i = 0; i < s.storage.length(); i++) {
+		if (s.storage[i] <= 0) continue;
+		total += ck_sale_price(s, int(i)) * s.storage[i];
+	}
+	return total;
+}
+
+// What is in the store, so a full store can say what there is to sell.
+string ck_storage_contents_text(CkState@ s) {
+	string text = "";
+	int shown = 0;
+	for (uint i = 0; i < s.storage.length(); i++) {
+		if (s.storage[i] <= 0) continue;
+		if (shown >= 4) {
+			text += " and more";
+			break;
+		}
+		if (text != "") text += ", ";
+		text += "" + s.storage[i] + " " + ck_products[i].display;
+		shown++;
+	}
+	if (text == "") return "";
+	return "You have " + text + " in the store.";
+}
+
 string ck_tick(CkState@ s, int64 now) {
 	int[] finished;
 	finished.resize(ck_products.length());
 	for (uint i = 0; i < finished.length(); i++) finished[i] = 0;
 	int total = 0;
+	bool waiting_for_room = false;
 	for (uint li = 0; li < s.locs.length(); li++) {
 		if (!s.locs[li].owned) continue;
 		for (uint si = 0; si < s.locs[li].slots.length(); si++) {
@@ -448,41 +488,71 @@ string ck_tick(CkState@ s, int64 now) {
 			if (!ck_slot_producing(slot)) continue;
 			int p = slot.product;
 			if (p < 0) continue;
+			// Automation keeps producing until the minutes he paid for run out, so catching up after
+			// the game was closed has to stop there rather than at the first cycle it missed, or the
+			// rest of what he paid for is lost.
+			int64 catch_up_to = now;
+			if (slot.auto_until > 0 and slot.auto_until < now) catch_up_to = slot.auto_until;
 			int guard = 0;
 			while (ck_slot_producing(slot) and guard < 500) {
 				guard++;
 				int64 done_at = slot.start + int64(slot.dur_sec) * 1000;
-				if (now < done_at) break;
+				if (catch_up_to < done_at) break;
 				if (ck_storage_used(s) + slot.count > s.storage_cap) {
+					// waiting for room is the one thing worth a word, so it is remembered
+					waiting_for_room = true;
 					slot.start = 0;
 					break;
 				}
 				s.storage[p] += slot.count;
 				s.produced[p] += slot.count;
-				finished[p] += slot.count;
-				total += slot.count;
-				if (slot.auto_until > now and ck_has_ingredients(s, p)) {
-					ck_take_ingredients(s, p);
-					slot.start = done_at;
-				} else {
+				if (slot.auto_until > 0) {
+					// automation owns the slot while the minutes last, and it carries on by itself,
+					// which is not worth a word; when the minutes or the ingredients run out it just
+					// stops, quietly, and the slot row says so
+					if (slot.auto_until > done_at and ck_has_ingredients(s, p)) {
+						ck_take_ingredients(s, p);
+						slot.start = done_at;
+						continue;
+					}
 					slot.start = 0;
 					break;
 				}
+				// he started this one and it has finished
+				finished[p] += slot.count;
+				total += slot.count;
+				slot.start = 0;
+				break;
 			}
-			if (ck_slot_producing(slot) and slot.auto_until > 0 and slot.auto_until <= now) {
+			// the minutes he paid for are gone: stop the cycle and clear the timer either way, so an
+			// expired automation is not counted as one he still owns
+			if (slot.auto_until > 0 and slot.auto_until <= now) {
 				slot.start = 0;
 				slot.auto_until = 0;
 			}
 		}
 	}
-	if (total == 0) return "";
-	string summary = "";
-	for (uint i = 0; i < finished.length(); i++) {
-		if (finished[i] <= 0) continue;
-		if (summary != "") summary += ", ";
-		summary += "" + finished[i] + " " + ck_products[i].display;
+	string text = "";
+	if (total > 0) {
+		string summary = "";
+		for (uint i = 0; i < finished.length(); i++) {
+			if (finished[i] <= 0) continue;
+			if (summary != "") summary += ", ";
+			summary += "" + finished[i] + " " + ck_products[i].display;
+		}
+		text = "Finished producing " + summary + ".";
 	}
-	return "Finished producing " + summary + ".";
+	// The store filling up is said once, with what is in it, so he knows what to sell.
+	bool just_filled = waiting_for_room and !s.storage_full_noted;
+	s.storage_full_noted = waiting_for_room;
+	if (just_filled) {
+		string said = "Your storage is full, so nothing more can finish until you sell something.";
+		string contents = ck_storage_contents_text(s);
+		if (contents != "") said += " " + contents;
+		if (text != "") said = text + " " + said;
+		return said;
+	}
+	return text;
 }
 
 CkMsg@ ck_automate(CkState@ s, const string &in name, int slot_index, int64 now) {
