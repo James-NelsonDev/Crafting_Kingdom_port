@@ -607,7 +607,11 @@ fun buildItems(
                         }
                     )
                 }
-                items.add(Item(Texts.s(R.string.sell_everything)) { act(Engine.sellAll(s)) })
+                items.add(
+                    Item(Texts.s(R.string.sell_everything, Engine.fmt(Engine.sellAllValue(s)))) {
+                        act(Engine.sellAll(s))
+                    }
+                )
             }
             items.add(
                 Item(Texts.s(R.string.extend_storage, s.storageExtensionSize(), Engine.fmt(s.storageExtensionPrice()))) {
