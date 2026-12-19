@@ -929,7 +929,7 @@ fun mapOrder(): List<String> = listOf(
 fun boostEffectText(s: GameState, b: BoostDef): String = when (b.rewardType) {
     "SalesPrice" -> Texts.s(R.string.boost_effect_sales, b.value)
     "ProductionOutput" -> Texts.s(R.string.boost_effect_output, b.value, Data.displayOf(b.affectedProduct))
-    "ProductionSpeed" -> Texts.s(R.string.boost_effect_speed, -b.value, Data.siteName(b.affectedLocation))
+    "ProductionSpeed" -> Texts.s(R.string.boost_effect_speed, -b.value, Engine.siteOrEvery(b.affectedLocation))
     "BuildingCosts" -> Texts.s(R.string.boost_effect_slots, -b.value)
     "RecipeCost" -> Texts.s(R.string.boost_effect_unlocks, b.value)
     "InstantMoney" -> Texts.s(R.string.boost_effect_gold, Engine.fmt(Engine.boostGoldRate(s, b)))

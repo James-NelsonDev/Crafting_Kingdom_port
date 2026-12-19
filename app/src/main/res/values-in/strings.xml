@@ -47,6 +47,7 @@
     <string name="quest_task_automations">beli %1$s otomasi</string>
     <string name="quest_task_boosts">pakai %1$s Peningkatan</string>
     <string name="quest_task_chests">buka %1$s peti harta karun</string>
+    <string name="every_site">semua lokasi</string>
     <string name="quest_reward_sales">harga jual di %2$s %1$d persen lebih tinggi</string>
     <string name="quest_reward_output">satu %1$s lagi per siklus</string>
     <string name="quest_reward_speed">produksi di %2$s %1$d persen lebih cepat</string>

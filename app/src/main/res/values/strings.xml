@@ -51,6 +51,7 @@
     <string name="quest_task_automations">buy %1$s automations</string>
     <string name="quest_task_boosts">use %1$s boosts</string>
     <string name="quest_task_chests">open %1$s treasure chests</string>
+    <string name="every_site">every site</string>
     <string name="quest_reward_sales">%1$d percent higher sale prices at %2$s</string>
     <string name="quest_reward_output">one more %1$s per cycle</string>
     <string name="quest_reward_speed">%1$d percent faster production at %2$s</string>

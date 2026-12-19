@@ -743,6 +743,10 @@ object Engine {
     /** the product a quest is really about: after a reroll it is the new one, not the original */
     fun questProduct(s: GameState, q: QuestDef): String = s.rerolled[q.id] ?: q.taskProduct
 
+    /** a site's name, or "every site" when a reward is not tied to one: the data says "None" */
+    fun siteOrEvery(name: String): String =
+        if (name.isEmpty() || name == "None") Texts.s(R.string.every_site) else Data.siteName(name)
+
     fun describeQuest(q: QuestDef): String = describeQuest(null, q)
 
     fun describeQuest(s: GameState?, q: QuestDef): String {
@@ -758,13 +762,13 @@ object Engine {
             else -> q.taskType
         }
         val reward = when (q.rewardType) {
-            "SalesPrice" -> Texts.s(R.string.quest_reward_sales, q.rewardValue, Data.siteName(q.affectedLocation))
+            "SalesPrice" -> Texts.s(R.string.quest_reward_sales, q.rewardValue, siteOrEvery(q.affectedLocation))
             "ProductionOutput" -> Texts.s(R.string.quest_reward_output, Data.displayOf(q.affectedProduct))
-            "ProductionSpeed" -> Texts.s(R.string.quest_reward_speed, -q.rewardValue, Data.siteName(q.affectedLocation))
+            "ProductionSpeed" -> Texts.s(R.string.quest_reward_speed, -q.rewardValue, siteOrEvery(q.affectedLocation))
             "AutomationDuration" -> Texts.s(R.string.quest_reward_automation_duration, q.rewardValue)
-            "AutomationCosts" -> Texts.s(R.string.quest_reward_automation_cost, -q.rewardValue, Data.siteName(q.affectedLocation))
-            "BuildingCosts" -> Texts.s(R.string.quest_reward_slot_cost, -q.rewardValue, Data.siteName(q.affectedLocation))
-            "ExpansionAndAutomationCosts" -> Texts.s(R.string.quest_reward_slot_and_automation_cost, -q.rewardValue, Data.siteName(q.affectedLocation))
+            "AutomationCosts" -> Texts.s(R.string.quest_reward_automation_cost, -q.rewardValue, siteOrEvery(q.affectedLocation))
+            "BuildingCosts" -> Texts.s(R.string.quest_reward_slot_cost, -q.rewardValue, siteOrEvery(q.affectedLocation))
+            "ExpansionAndAutomationCosts" -> Texts.s(R.string.quest_reward_slot_and_automation_cost, -q.rewardValue, siteOrEvery(q.affectedLocation))
             "RecipeCost" -> Texts.s(R.string.quest_reward_recipe_cost, q.rewardValue, Data.displayOf(q.affectedProduct))
             "StoragePrices" -> Texts.s(R.string.quest_reward_storage_cost, -q.rewardValue)
             "InstantMoney" -> if (q.taskType == "MinMoneyInBank") {
@@ -775,7 +779,7 @@ object Engine {
             "QuickBoostSlots" -> Texts.s(R.string.quest_reward_boost_slot)
             "QuickBoostDuration" -> Texts.s(R.string.quest_reward_boost_duration, q.rewardValue)
             "TreasureChestValue" -> Texts.s(R.string.quest_reward_chest, q.rewardValue)
-            "RefreshAll" -> Texts.s(R.string.quest_reward_refresh, Data.siteName(q.affectedLocation))
+            "RefreshAll" -> Texts.s(R.string.quest_reward_refresh, siteOrEvery(q.affectedLocation))
             else -> q.rewardType
         }
         return Texts.s(R.string.quest_line, task, reward)
