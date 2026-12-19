@@ -413,6 +413,18 @@ void test_online_rules() {
 	ck_chat_remember("Admin One", "admin", "behave", 0);
 	check_text(ck_chat_line_text(1), "Admin One, admin: behave", "a staff line says the rank too");
 	check_eq(ck_chat_text.length(), 2, "the chat history keeps what it was given");
+	// staff: the words shown before and after an action, and who may act at all
+	check_text(ck_staff_confirmation("ban", "Tester", ""), "Ban Tester from the server. They cannot come back until the ban is lifted.", "a ban says plainly what it will do to whom");
+	check_text(ck_staff_confirmation("tempban", "Tester", "30"), "Ban Tester for 30 minutes, and then let them back in.", "a temporary ban names the length");
+	check_text(ck_staff_confirmation("demote", "Tester", ""), "Take Tester's staff rank away, making them an ordinary player.", "a demotion says what is lost");
+	check_text(ck_staff_done("unban", "Tester", ""), "Tester's ban is lifted.", "a result reads as a result, not as a command");
+	check_text(ck_staff_done("promote", "Tester", "manager"), "Tester is now a manager on the server.", "a promotion names the new rank");
+	check_text(ck_staff_done("disable_feature", "Tester", "chat"), "chat is now off for Tester.", "a feature taken away says which one");
+	check_eq(ck_staff_actions.length(), 10, "every action the server knows is in the list");
+	// the rank gate is the server's answer, so an unknown rank may do nothing
+	check(ck_rank_can_set_motd(RANK_MANAGER) and ck_rank_can_set_motd(RANK_DEVELOPER) and ck_rank_can_set_motd(RANK_ADMIN), "the three staff ranks may act on players");
+	check(!ck_rank_can_set_motd(RANK_PLAYER), "an ordinary player may not");
+	check(!ck_rank_can_set_motd(99), "a rank the server never gave may not either");
 }
 
 void main() {
