@@ -503,6 +503,66 @@ fun categoryName(category: String): String = when (category) {
     else -> category
 }
 
+/** The map screen: one list of spoken rows, built without a Context so it can be tested. */
+fun mapRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) -> Unit): List<Item> {
+    val items = mutableListOf<Item>()
+    items.add(
+        Item(
+            Texts.s(
+                R.string.map_header,
+                Engine.fmt(s.gold),
+                Engine.fmt(s.storageUsed().toLong()),
+                Engine.fmt(s.storageCap.toLong()),
+                s.ascensions + 1
+            ),
+            isHeading = true
+        )
+    )
+
+    // Options is the first thing at the top of the screen, ahead of City
+    items.add(Item(Texts.s(R.string.nav_options)) { navigate(Screen.Options) })
+
+    // his map order, exactly as he gave it at 12:10 PM
+    items.add(Item(Texts.s(R.string.nav_city)) { navigate(Screen.City) })
+    items.add(Item(Texts.s(R.string.nav_castle)) { navigate(Screen.Castle) })
+    items.add(
+        Item(
+            Texts.s(
+                R.string.nav_boosts,
+                s.boostSlots.count { it.active },
+                s.boostSlots.size
+            )
+        ) { navigate(Screen.Boosts) }
+    )
+    items.add(Item(Texts.s(R.string.nav_princess, s.princessFavour)) { navigate(Screen.Princess) })
+    items.add(Item(Texts.s(R.string.nav_estate, s.estateLevelsBuilt)) { navigate(Screen.Estate) })
+
+    if (Engine.chestAvailable(s, now)) {
+        // never above the heading or the Options row, so Options stays first
+        val at = s.chestIndex.coerceIn(2, items.size)
+        items.add(at, Item(Texts.s(R.string.nav_chest)) { act(Engine.openChest(s, now)) })
+    }
+
+    for (name in mapOrder()) {
+        val loc = Data.location(name) ?: continue
+        val st = s.loc(name)
+        if (st.owned) {
+            val producing = st.slots.count { it.producing }
+            items.add(
+                Item(Texts.s(R.string.loc_yours, Data.siteName(name), st.slots.size, producing)) {
+                    navigate(Screen.Location(name))
+                }
+            )
+        } else {
+            items.add(Item(Texts.s(R.string.loc_price, Data.siteName(name), Engine.fmt(loc.unlock))) {
+                act(Engine.openLocation(s, name))
+            })
+        }
+    }
+
+    return items
+}
+
 fun buildItems(
     s: GameState,
     screen: Screen,
@@ -525,58 +585,7 @@ fun buildItems(
     val now = System.currentTimeMillis()
 
     when (screen) {
-        is Screen.Map -> {
-            items.add(
-                Item(
-                    Texts.s(
-                        R.string.map_header,
-                        Engine.fmt(s.gold),
-                        Engine.fmt(s.storageUsed().toLong()),
-                        Engine.fmt(s.storageCap.toLong()),
-                        s.ascensions + 1
-                    ),
-                    isHeading = true
-                )
-            )
-
-            // his map order, exactly as he gave it at 12:10 PM
-            items.add(Item(Texts.s(R.string.nav_city)) { navigate(Screen.City) })
-            items.add(Item(Texts.s(R.string.nav_castle)) { navigate(Screen.Castle) })
-            items.add(
-                Item(
-                    Texts.s(
-                        R.string.nav_boosts,
-                        s.boostSlots.count { it.active },
-                        s.boostSlots.size
-                    )
-                ) { navigate(Screen.Boosts) }
-            )
-            items.add(Item(Texts.s(R.string.nav_princess, s.princessFavour)) { navigate(Screen.Princess) })
-            items.add(Item(Texts.s(R.string.nav_estate, s.estateLevelsBuilt)) { navigate(Screen.Estate) })
-
-            if (Engine.chestAvailable(s, now)) {
-                val at = s.chestIndex.coerceIn(0, items.size)
-                items.add(at, Item(Texts.s(R.string.nav_chest)) { act(Engine.openChest(s, now)) })
-            }
-
-            for (name in mapOrder()) {
-                val loc = Data.location(name) ?: continue
-                val st = s.loc(name)
-                if (st.owned) {
-                    val producing = st.slots.count { it.producing }
-                    items.add(
-                        Item(Texts.s(R.string.loc_yours, Data.siteName(name), st.slots.size, producing)) {
-                            navigate(Screen.Location(name))
-                        }
-                    )
-                } else {
-                    items.add(Item(Texts.s(R.string.loc_price, Data.siteName(name), Engine.fmt(loc.unlock))) {
-                        act(Engine.openLocation(s, name))
-                    })
-                }
-            }
-            items.add(Item(Texts.s(R.string.nav_options)) { navigate(Screen.Options) })
-        }
+        is Screen.Map -> items.addAll(mapRows(s, now, act, navigate))
 
         is Screen.Location -> {
             val st = s.loc(screen.name)
