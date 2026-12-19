@@ -143,6 +143,16 @@ class GameState {
 
     private fun applyPct(base: Long, percent: Long): Long = max(1L, base * (100L + percent) / 100L)
 
+    /**
+     * A percentage on money he receives, rounded up. Rounding down is what made about 150 of the
+     * quests pay nothing at all: one percent on a good that sells for 5 gold came to 5 again, so the
+     * reward did not exist until the good got expensive.
+     */
+    private fun applyPctUp(base: Long, percent: Long): Long {
+        val scaled = base * (100L + percent)
+        return max(1L, (scaled + 99L) / 100L)
+    }
+
     fun salesPct(location: String): Long = sumFor("SalesPrice", location = location).coerceIn(-90L, 900L)
     fun speedPct(location: String): Long = sumFor("ProductionSpeed", location = location).coerceIn(-90L, 900L)
     fun slotCostPct(location: String): Long =
@@ -158,7 +168,7 @@ class GameState {
         claimsOf("AutomationDuration").sumOf { it.rewardValue.toInt() }
 
     fun salePrice(p: Prod): Long =
-        applyPct(p.sale, salesPct(p.location) + princessFavour.toLong())
+        applyPctUp(p.sale, salesPct(p.location) + princessFavour.toLong())
 
     fun productionTimeSec(p: Prod): Int =
         max(1L, p.timeSec.toLong() * (100L + speedPct(p.location)) / 100L).toInt()
@@ -172,6 +182,7 @@ class GameState {
     fun chestBonusPct(): Long = sumFor("TreasureChestValue").coerceIn(0L, 900L)
 
     fun applyPctPublic(base: Long, percent: Long): Long = applyPct(base, percent)
+    fun applyPctUpPublic(base: Long, percent: Long): Long = applyPctUp(base, percent)
 
     // ---- prices ---------------------------------------------------------------------------
 
@@ -1048,7 +1059,7 @@ object Engine {
     fun chestAvailable(s: GameState, now: Long): Boolean = s.chestAt in 1..now
 
     /** what the waiting chest holds, so the map can say it before he opens it */
-    fun chestValue(s: GameState): Long = s.applyPctPublic(s.chestGold, s.chestBonusPct())
+    fun chestValue(s: GameState): Long = s.applyPctUpPublic(s.chestGold, s.chestBonusPct())
 
     fun openChest(s: GameState, now: Long): Msg {
         if (!chestAvailable(s, now)) return Msg(R.string.no_chest, sound = "error")
