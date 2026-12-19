@@ -775,6 +775,15 @@ object Engine {
         return needs to worth * Tuning.ESTATE_GOLD_MULTIPLIER
     }
 
+    /** how much of each required good he already has, in the same order as estateRequirements */
+    fun estateHeld(s: GameState): List<Int> {
+        val req = estateRequirements(s) ?: return emptyList()
+        return req.first.map { (name, _) ->
+            val p = Data.productNamed(name)
+            if (p == null) 0 else s.storage[p.id] ?: 0
+        }
+    }
+
     fun buildEstateWithProducts(s: GameState): Msg {
         val req = estateRequirements(s) ?: return Msg(R.string.estate_done, sound = "error")
         val needs = req.first
