@@ -17,6 +17,12 @@ object Tuning {
     const val START_STORAGE = 100
     const val STORAGE_PER_EXTENSION = 100          // plus 10 per estate level
     const val STORAGE_EXTENSION_BASE_PRICE = 300L  // then x1.5 each time (PLACEHOLDER curve)
+    /**
+     * The extension price stops here instead of running past what a 64 bit number holds. A
+     * quadrillion is far past anything he can earn, and it leaves room for the percentage applied on
+     * top of it without overflowing.
+     */
+    const val MAX_STORAGE_PRICE = 1_000_000_000_000_000L
     const val AUTOMATION_MINUTES = 10
     const val AUTOMATION_MINUTES_PER_QUEST = 5
     const val UNITS_PER_CYCLE = 1
@@ -275,7 +281,9 @@ class GameState {
             s.storageExtensions = o.optInt("storageExtensions", 0)
             s.estateLevel = o.optInt("estateLevel", 0)
             s.ascensions = o.optInt("ascensions", 0)
+            // a save written before the price was capped can hold a wrapped negative price
             s.nextStoragePrice = o.optLong("nextStoragePrice", Tuning.STORAGE_EXTENSION_BASE_PRICE)
+                .coerceIn(1L, Tuning.MAX_STORAGE_PRICE)
             o.optJSONObject("storage")?.let { st -> st.keys().forEach { k -> s.storage[k.toInt()] = st.getInt(k) } }
             o.optJSONObject("sold")?.let { st -> st.keys().forEach { k -> s.sold[k.toInt()] = st.getLong(k) } }
             o.optJSONObject("produced")?.let { st -> st.keys().forEach { k -> s.produced[k.toInt()] = st.getLong(k) } }
@@ -626,6 +634,7 @@ object Engine {
         s.storageExtensions++
         s.storageCap += s.storageExtensionSize()
         s.nextStoragePrice = max(s.nextStoragePrice + 1, s.nextStoragePrice * 3 / 2)
+            .coerceAtMost(Tuning.MAX_STORAGE_PRICE)
         return Msg(R.string.storage_now, listOf(fmt(s.storageCap.toLong()), s.storageExtensionSize()), "storage_up")
     }
 
