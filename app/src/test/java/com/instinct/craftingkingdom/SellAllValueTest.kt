@@ -53,7 +53,7 @@ class SellAllValueTest {
 
     @Test
     fun theRowCarriesTheNumber() {
-        val src = File("src/main/java/com/instinct/craftingkingdom/MainActivity.kt").readText()
+        val src = File("src/main/java/com/instinct/craftingkingdom/CityScreen.kt").readText()
         assertTrue(
             "the sell everything row does not show a total",
             src.contains("Texts.s(R.string.sell_everything, Engine.fmt(Engine.sellAllValue(s)))")

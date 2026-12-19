@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,7 +47,9 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
@@ -63,6 +67,23 @@ class Adjustable(
     val announce: (Int) -> String = { "" }
 )
 
+/**
+ * A number he types himself, for amounts that no fixed step could cover. The value is read when
+ * the screen is drawn, so a keystroke does not rebuild the whole screen.
+ */
+class TextInput(
+    val value: () -> String,
+    val onChange: (String) -> Unit
+)
+
+/**
+ * What he has typed on the sell-an-amount screen. It lives outside the item list so that a
+ * keystroke redraws only the field, and it is cleared whenever he picks a good to sell.
+ */
+object TypedAmount {
+    var value by mutableStateOf("")
+}
+
 /** One spoken line on a screen. The same list drives TalkBack and the built-in voice. */
 class Item(
     val text: String,
@@ -70,6 +91,7 @@ class Item(
     val slotIndex: Int = -1,
     val locationName: String = "",
     val adjustable: Adjustable? = null,
+    val textInput: TextInput? = null,
     val action: (() -> Unit)? = null
 )
 
@@ -155,6 +177,8 @@ sealed class Screen {
     data class Location(val name: String) : Screen()
     data class Picker(val location: String, val slot: Int) : Screen()
     object City : Screen()
+    object SellPick : Screen()
+    data class SellAmount(val productId: Int) : Screen()
     object Castle : Screen()
     object Princess : Screen()
     object Estate : Screen()
@@ -252,7 +276,9 @@ fun App(speech: Speech, sound: Sound) {
             importSave = ::importSave,
             applyVolumes = { sound.applyVolumes() },
             previewSound = { sound.play("click") },
-            navigate = { s -> sound.play("popup_open"); stack = stack + s }
+            navigate = { s -> sound.play("popup_open"); stack = stack + s },
+            amount = { TypedAmount.value },
+            setAmount = { TypedAmount.value = it }
         )
     }
 
@@ -389,6 +415,29 @@ fun App(speech: Speech, sound: Sound) {
                         )
                     }
                 }
+            } else if (item.textInput != null) {
+                val t = item.textInput
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .semantics(mergeDescendants = true) { }
+                ) {
+                    Text(text = label, fontSize = 20.sp)
+                    BasicTextField(
+                        value = t.value(),
+                        onValueChange = t.onChange,
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            fontSize = 24.sp,
+                            color = MaterialTheme.colorScheme.onBackground
+                        ),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                    )
+                }
             } else if (item.action != null) {
                 TextButton(
                     onClick = {
@@ -451,7 +500,9 @@ fun buildItems(
     importSave: () -> Msg,
     applyVolumes: () -> Unit,
     previewSound: () -> Unit,
-    navigate: (Screen) -> Unit
+    navigate: (Screen) -> Unit,
+    amount: () -> String,
+    setAmount: (String) -> Unit
 ): List<Item> {
     val items = mutableListOf<Item>()
     val now = System.currentTimeMillis()
@@ -582,43 +633,56 @@ fun buildItems(
             items.add(Item(Texts.s(R.string.back)) { navigate(Screen.Location(screen.location)) })
         }
 
-        is Screen.City -> {
-            items.add(
-                Item(
-                    Texts.s(
-                        R.string.city_header,
-                        Engine.fmt(s.storageUsed().toLong()),
-                        Engine.fmt(s.storageCap.toLong()),
-                        Engine.fmt(s.gold)
-                    ),
-                    isHeading = true
-                )
-            )
+        is Screen.City -> items.addAll(cityRows(s, act, navigate, setAmount))
+
+        is Screen.SellPick -> {
+            items.add(Item(Texts.s(R.string.sell_pick_header), isHeading = true))
             val stocked = s.storage.filter { it.value > 0 }
             if (stocked.isEmpty()) {
                 items.add(Item(Texts.s(R.string.storage_empty)))
             } else {
                 for ((id, have) in stocked) {
                     val p = Data.product(id) ?: continue
-                    val unit = s.salePrice(p)
-                    items.add(
-                        Item(Texts.s(R.string.city_line, p.display, have, Engine.fmt(unit), have)) {
-                            act(Engine.sell(s, id, have))
-                        }
-                    )
+                    items.add(Item(Texts.s(R.string.sell_pick_line, p.display, have)) {
+                        setAmount("")
+                        navigate(Screen.SellAmount(id))
+                    })
                 }
-                items.add(
-                    Item(Texts.s(R.string.sell_everything, Engine.fmt(Engine.sellAllValue(s)))) {
-                        act(Engine.sellAll(s))
-                    }
-                )
             }
-            items.add(
-                Item(Texts.s(R.string.extend_storage, s.storageExtensionSize(), Engine.fmt(s.storageExtensionPrice()))) {
-                    act(Engine.extendStorage(s))
-                }
-            )
-            items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
+            items.add(Item(Texts.s(R.string.back)) { navigate(Screen.City) })
+        }
+
+        is Screen.SellAmount -> {
+            val p = Data.product(screen.productId)
+            if (p == null) {
+                items.add(Item(Texts.s(R.string.unknown_product), isHeading = true))
+            } else {
+                val have = s.storage[screen.productId] ?: 0
+                items.add(
+                    Item(
+                        Texts.s(
+                            R.string.sell_amount_header,
+                            p.display,
+                            have,
+                            Engine.fmt(s.salePrice(p))
+                        ),
+                        isHeading = true
+                    )
+                )
+                items.add(
+                    Item(
+                        Texts.s(R.string.sell_amount_ask, p.display),
+                        textInput = TextInput(value = amount, onChange = setAmount)
+                    )
+                )
+                items.add(Item(Texts.s(R.string.sell_amount_do)) {
+                    val before = s.storage[screen.productId] ?: 0
+                    val result = Selling.byAmount(s, screen.productId, amount())
+                    if ((s.storage[screen.productId] ?: 0) < before) setAmount("")
+                    act(result)
+                })
+            }
+            items.add(Item(Texts.s(R.string.back)) { navigate(Screen.SellPick) })
         }
 
         is Screen.Princess -> {
