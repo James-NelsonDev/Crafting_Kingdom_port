@@ -13,7 +13,13 @@ import java.io.File
  */
 class NewGoodsQuestsTest {
 
-    private val goods = listOf("Regalia" to 2, "Sceptre" to 4, "Throne" to 8, "Reliquary" to 16)
+    // the scaling he chose: a quarter, a half, three quarters and double the Crown's own thresholds
+    private val goods = listOf(
+        Triple("Regalia", 5L, 4L),
+        Triple("Sceptre", 3L, 2L),
+        Triple("Throne", 7L, 4L),
+        Triple("Reliquary", 2L, 1L)
+    )
 
     @Before
     fun setUp() {
@@ -29,7 +35,7 @@ class NewGoodsQuestsTest {
 
     @Test
     fun everyNewGoodHasTheSameFourteenSteps() {
-        for ((good, _) in goods) {
+        for ((good, _, _) in goods) {
             val steps = chain(good)
             assertEquals("$good has the wrong number of steps", 14, steps.size)
             assertEquals("$good's steps are not numbered 0 to 13", (0..13).toList(), steps.map { it.index })
@@ -39,7 +45,7 @@ class NewGoodsQuestsTest {
     @Test
     fun theStepsAskForMoreOfTheGoodAsTheyGoAndScaleWithItsPrice() {
         val crown = crownChain()
-        for ((good, mult) in goods) {
+        for ((good, num, den) in goods) {
             val steps = chain(good)
             for (i in 1 until steps.size) {
                 assertTrue("${good} step $i does not ask for more", steps[i].taskValue > steps[i - 1].taskValue)
@@ -47,7 +53,7 @@ class NewGoodsQuestsTest {
             for (i in steps.indices) {
                 assertEquals(
                     "${good} step $i is not scaled from the Crown chain",
-                    crown[i].taskValue * mult,
+                    crown[i].taskValue * num / den,
                     steps[i].taskValue
                 )
                 assertEquals("${good} step $i is not a selling step", "MinSold", steps[i].taskType)
@@ -59,7 +65,7 @@ class NewGoodsQuestsTest {
     @Test
     fun theRewardsFollowTheSameLadderInTheSameOrder() {
         val crown = crownChain()
-        for ((good, _) in goods) {
+        for ((good, _, _) in goods) {
             val steps = chain(good)
             for (i in steps.indices) {
                 assertEquals("${good} step $i pays a different kind of reward", crown[i].rewardType, steps[i].rewardType)
@@ -70,7 +76,7 @@ class NewGoodsQuestsTest {
 
     @Test
     fun everyStepCanActuallyBeCompleted() {
-        for ((good, _) in goods) {
+        for ((good, _, _) in goods) {
             val p = Data.productNamed(good)!!
             assertTrue("$good cannot be made, so its chain cannot be finished", p.needsRecipe && p.recipePrice > 0)
             for (q in chain(good)) {
@@ -83,7 +89,7 @@ class NewGoodsQuestsTest {
     @Test
     fun noStepSpeaksAnIdOrAnEmptyReward() {
         val s = GameState()
-        for ((good, _) in goods) {
+        for ((good, _, _) in goods) {
             for (q in chain(good)) {
                 val line = Engine.describeQuest(s, q)
                 assertTrue("${q.id} says nothing", line.isNotBlank())
