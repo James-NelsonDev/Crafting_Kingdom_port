@@ -50,6 +50,7 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
 | H | Read the keys again |
 | / | Start a chat line: type, Enter sends, Escape leaves. /who lists the players, /motd and some text sets the message of the day, /help lists the commands |
 | F1 | Who is online |
+| Application (menu) key | On the player list: the staff menu for the highlighted player, for staff only |
 | F2 | The server's ping |
 | F3 | The server's uptime |
 | F4 | The message of the day |
@@ -132,6 +133,25 @@ no server never sees any of it; F1 to F4 and the slash key simply say that no se
 - `tests/leaderboard_stub.py` also serves the chat, the server status and the message of the day, so
   the whole layer is proven without a host. `--onlinetest <url>` drives it end to end. Nothing is
   deployed.
+
+## Staff on the server
+
+Staff tools live on the player list, and only for staff. They are off unless a server is set, and
+the rank always comes from the server, never from the game.
+
+- On **F1**, with a player highlighted, the **application (menu) key** opens the staff menu for that
+  player: promote to manager, developer or admin, demote, kick, ban, a temporary ban of 5, 30 or 60
+  minutes or one day, lift a ban, take a feature away (chat, leaderboard, saves, trading), give it
+  back, give a warning, clear the warnings, and back. Escape leaves without doing anything.
+- If the server has not said you are staff, the key says so plainly and sends nothing: "Your rank is
+  player, so there is no staff menu." A player cannot reach the menu at all.
+- The game never decides who may do what. It sends the action to `<origin>/staff` and reads the
+  answer: "Tester is banned from the server", or "The server refused: your rank is not allowed to do
+  that to Tester." A refusal is always spoken, never silent.
+- Everything that could hurt another player asks first, in plain words: "Ban Tester from the server.
+  They cannot come back until the ban is lifted." Enter does it, Escape does not.
+- `tests/leaderboard_stub.py` answers `/staff` as well, and `--stafftest <url>` drives every action
+  as an admin, then a manager being refused, then a player. Nothing is deployed.
 
 ## Leaderboard
 

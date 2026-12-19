@@ -287,6 +287,15 @@ void ck_refresh_other(bool speak) {
 	} else if (ck_screen == SC_BUFFER) {
 		ck_build_buffer();
 		header = ck_buffer_header();
+	} else if (ck_screen == SC_STAFF) {
+		ck_build_staff();
+		header = ck_staff_header();
+	} else if (ck_screen == SC_STAFF_RANK) {
+		ck_build_staff_rank();
+		header = "Choose the rank for " + ck_staff_target + ".";
+	} else if (ck_screen == SC_STAFF_FEATURE) {
+		ck_build_staff_feature();
+		header = (ck_staff_feature_mode_enable ? "Choose the feature to give back to " : "Choose the feature to take away from ") + ck_staff_target + ".";
 	} else if (ck_screen == SC_PLAYERS) {
 		ck_build_players();
 		header = ck_players_header();
@@ -364,6 +373,37 @@ void ck_activate_other(int kind, int a, int b) {
 	}
 	if (kind == RK_BUILD_GOLD) {
 		ck_say_message(ck_build_estate_gold(game));
+		return;
+	}
+	if (kind == RK_STAFF_ACTION) {
+		if (ck_staff_armed) {
+			ck_staff_send_now();
+			return;
+		}
+		if (a == 1) { ck_enter_screen(SC_STAFF_RANK, 0); return; }
+		if (a == 2) { ck_staff_arm("demote", ""); return; }
+		if (a == 3) { ck_staff_arm("kick", ""); return; }
+		if (a == 4) { ck_staff_arm("ban", ""); return; }
+		if (a == 5) { ck_staff_arm("tempban", "5"); return; }
+		if (a == 6) { ck_staff_arm("tempban", "30"); return; }
+		if (a == 7) { ck_staff_arm("tempban", "60"); return; }
+		if (a == 8) { ck_staff_arm("tempban", "1440"); return; }
+		if (a == 9) { ck_staff_arm("unban", ""); return; }
+		if (a == 10) { ck_staff_feature_mode_enable = false; ck_enter_screen(SC_STAFF_FEATURE, 0); return; }
+		if (a == 11) { ck_staff_feature_mode_enable = true; ck_enter_screen(SC_STAFF_FEATURE, 0); return; }
+		if (a == 12) { ck_staff_arm("warn", "A warning from staff"); return; }
+		if (a == 13) { ck_staff_arm("clear_warnings", ""); return; }
+		return;
+	}
+	if (kind == RK_STAFF_PROMOTE) {
+		string[] ranks = {"manager", "developer", "admin"};
+		ck_staff_arm("promote", ranks[a]);
+		return;
+	}
+	if (kind == RK_STAFF_FEATURE_ITEM) {
+		string[] features = ck_feature_list();
+		if (a < 0 or a >= int(features.length())) return;
+		ck_staff_arm(ck_staff_feature_mode_enable ? "enable_feature" : "disable_feature", features[a]);
 		return;
 	}
 	if (kind == RK_LB_FETCH) {
@@ -485,6 +525,19 @@ void ck_buffer_switch(int delta) {
 }
 
 bool ck_key_other(int key) {
+	if (ck_screen == SC_PLAYERS and key == KEY_APPLICATION) {
+		if (ck_cursor < 0 or ck_cursor >= int(ck_rows.length()) or ck_kind[ck_cursor] != RK_PLAYER) {
+			ck_say("Move to a player first.", true, "chat");
+			return true;
+		}
+		ck_staff_open(ck_last_server.player_name[ck_a[ck_cursor]]);
+		return true;
+	}
+	if (ck_screen == SC_STAFF and key == KEY_ESCAPE) {
+		ck_staff_reset();
+		ck_enter_screen(SC_PLAYERS, 0);
+		return true;
+	}
 	if (ck_screen == SC_BUFFER) {
 		// comma and period step through the entries, with shift jumping to the ends, and the
 		// brackets change category: the layout Ultra World and Ultimate Life use
@@ -801,4 +854,128 @@ void ck_produce_all(bool this_site_only) {
 		if (cues !is null) cues.cue(cues.production);
 	}
 	ck_need_redraw = true;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The staff menu, on the player list: the application key on a player.
+//
+// Two rules hold everywhere here. The client never decides a rank or a permission: it sends the
+// action and shows what the server answers, refusal included. And anything destructive is
+// confirmed, with a line that says exactly what it will do and to whom, before it is sent.
+// ---------------------------------------------------------------------------------------------
+
+string ck_staff_target = "";
+string ck_staff_action = "";
+string ck_staff_value = "";
+bool ck_staff_armed = false;
+bool ck_staff_feature_mode_enable = false;
+
+string[] ck_feature_list() {
+	string[] list;
+	if (ck_last_server !is null) {
+		for (uint i = 0; i < ck_last_server.features.length(); i++) list.insert_last(ck_last_server.features[i]);
+	}
+	if (list.length() == 0) {
+		// the server said nothing, so these are the ones the client knows about
+		list.insert_last("chat");
+		list.insert_last("leaderboard");
+		list.insert_last("saves");
+		list.insert_last("trading");
+	}
+	return list;
+}
+
+string ck_staff_target_rank() {
+	if (ck_last_server is null) return "player";
+	for (uint i = 0; i < ck_last_server.player_name.length(); i++)
+		if (ck_last_server.player_name[i] == ck_staff_target) return ck_last_server.player_rank[i];
+	return "player";
+}
+
+void ck_staff_reset() {
+	ck_staff_action = "";
+	ck_staff_value = "";
+	ck_staff_armed = false;
+}
+
+void ck_staff_open(const string &in target) {
+	if (ck_online_origin() == "") {
+		ck_say("No server is set, so there is no player list to act on.", true, "chat");
+		return;
+	}
+	if (!ck_rank_can_set_motd(ck_my_rank)) {
+		// the client is not deciding anything here: the server never gave him a staff rank
+		ck_say("The server has not given you a staff rank, so you cannot act on other players.", true, "chat");
+		return;
+	}
+	ck_staff_target = target;
+	ck_staff_reset();
+	ck_enter_screen(SC_STAFF, 0);
+}
+
+void ck_build_staff() {
+	ck_rows_clear();
+	ck_add_row("Acting on " + ck_staff_target + ", " + ck_staff_target_rank() + ".", RK_NONE);
+	if (ck_staff_armed) {
+		ck_add_row("Press enter again to send: " + ck_staff_confirmation(ck_staff_action, ck_staff_target, ck_staff_value) + " Escape or moving away cancels.", RK_STAFF_ACTION, 0);
+		ck_add_row("Cancel", RK_BACK);
+		return;
+	}
+	ck_add_row("Promote " + ck_staff_target, RK_STAFF_ACTION, 1);
+	if (ck_staff_target_rank() != "player") ck_add_row("Demote " + ck_staff_target + " to player", RK_STAFF_ACTION, 2);
+	ck_add_row("Kick " + ck_staff_target + " off the server", RK_STAFF_ACTION, 3);
+	ck_add_row("Ban " + ck_staff_target, RK_STAFF_ACTION, 4);
+	ck_add_row("Ban " + ck_staff_target + " for 5 minutes", RK_STAFF_ACTION, 5);
+	ck_add_row("Ban " + ck_staff_target + " for 30 minutes", RK_STAFF_ACTION, 6);
+	ck_add_row("Ban " + ck_staff_target + " for an hour", RK_STAFF_ACTION, 7);
+	ck_add_row("Ban " + ck_staff_target + " for a day", RK_STAFF_ACTION, 8);
+	ck_add_row("Lift " + ck_staff_target + "'s ban", RK_STAFF_ACTION, 9);
+	ck_add_row("Take a feature away from " + ck_staff_target, RK_STAFF_ACTION, 10);
+	ck_add_row("Give a feature back to " + ck_staff_target, RK_STAFF_ACTION, 11);
+	ck_add_row("Give " + ck_staff_target + " a warning", RK_STAFF_ACTION, 12);
+	ck_add_row("Clear " + ck_staff_target + "'s warnings", RK_STAFF_ACTION, 13);
+	ck_add_row("Back to the player list", RK_BACK);
+}
+
+string ck_staff_header() {
+	return "Staff actions for " + ck_staff_target + ", who is a " + ck_staff_target_rank() + ". Nothing here is done by this game: each one is sent to the server, and the server decides.";
+}
+
+void ck_build_staff_rank() {
+	ck_rows_clear();
+	ck_add_row("Make " + ck_staff_target + " a manager", RK_STAFF_PROMOTE, 0);
+	ck_add_row("Make " + ck_staff_target + " a developer", RK_STAFF_PROMOTE, 1);
+	ck_add_row("Make " + ck_staff_target + " an admin", RK_STAFF_PROMOTE, 2);
+	ck_add_row("Back", RK_BACK);
+}
+
+void ck_build_staff_feature() {
+	ck_rows_clear();
+	string[] features = ck_feature_list();
+	for (uint i = 0; i < features.length(); i++)
+		ck_add_row(features[i] + (ck_staff_feature_mode_enable ? ", give back to " : ", take away from ") + ck_staff_target, RK_STAFF_FEATURE_ITEM, int(i));
+	ck_add_row("Back", RK_BACK);
+}
+
+void ck_staff_arm(const string &in action, const string &in value) {
+	ck_staff_action = action;
+	ck_staff_value = value;
+	ck_staff_armed = true;
+	ck_say(ck_staff_confirmation(action, ck_staff_target, value) + " Press enter again to send, escape to cancel.", true, "chat");
+	ck_need_redraw = true;
+}
+
+void ck_staff_send_now() {
+	CkStaffAnswer@ answer = ck_staff_send(ck_staff_action, ck_staff_target, ck_staff_value);
+	ck_say(answer.text, true, "chat");
+	ck_play(answer.ok ? "select" : "error");
+	ck_staff_reset();
+	if (answer.ok) {
+		// ask the server again so the list shows what actually happened, not what we hoped
+		CkServerInfo@ info = ck_server_status();
+		if (info.ok) @ck_last_server = info;
+		ck_enter_screen(SC_PLAYERS, 0);
+	} else {
+		ck_need_redraw = true;
+	}
 }

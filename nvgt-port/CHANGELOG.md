@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.8, December 2026
+
+The staff tools, on the player list, proven against the local stub.
+
+- **The application key on F1** opens a staff menu for the highlighted player: promote to manager,
+  developer or admin, demote, kick, ban, temporary ban for 5, 30, 60 minutes or a day, lift a ban,
+  disable a feature, enable a feature, warn, clear warnings, back. The obvious neighbours of the list
+  Arvin gave are the ones added: unban, clear warnings, the ban lengths and the feature toggle.
+- **The client never decides a rank or a permission.** It sends `action`, `target` and `value` to
+  `<origin>/staff` and shows what the server answers, refusals included, in plain words.
+- **Anything destructive asks first**, naming the player and saying what will happen to them:
+  "Ban Tester from the server. They cannot come back until the ban is lifted."
+- The menu is closed unless a server is set and the server's own answer says the player is staff;
+  otherwise the key says so and contacts nothing.
+- The stub answers `/staff` too, and `--stafftest <url>` walks the whole menu as an admin, then as a
+  manager being refused, then as a player who has no menu.
+
 ## 1.7, December 2026
 
 The parts of the online layer that do not need a live server, built and proven against a local stub.

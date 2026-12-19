@@ -149,6 +149,7 @@ class CkServerInfo {
 	int64 uptime_s = -1;
 	string[] player_name;
 	string[] player_rank;
+	string[] features;      // what the server says can be taken away from a player
 }
 
 CkServerInfo@ ck_server_status() {
@@ -193,6 +194,10 @@ CkServerInfo@ ck_server_status() {
 			info.player_name.insert_last(name);
 			info.player_rank.insert_last(rank);
 		}
+	} catch { }
+	try {
+		json_array feats = json_array(j["features"]);
+		for (uint i = 0; i < feats.size(); i++) info.features.insert_last(string(feats[i]));
 	} catch { }
 	// my own rank comes from the server, never from the client
 	for (uint i = 0; i < info.player_name.length(); i++) {
@@ -243,4 +248,108 @@ CkMsg@ ck_motd_set(const string &in text) {
 		return ck_msg("The server refused: " + code + ".", "error");
 	}
 	return ck_msg("Message of the day set: " + text, "select");
+}
+
+// ---- staff actions --------------------------------------------------------------------------
+//
+// The client never decides who may do what. It sends the action, and shows what the server answers,
+// including a refusal. Every action that could be destructive is confirmed by the caller first.
+
+string[] ck_staff_actions = {"promote", "demote", "kick", "ban", "tempban", "unban",
+	"disable_feature", "enable_feature", "warn", "clear_warnings"};
+
+string ck_staff_action_name(const string &in action) {
+	if (action == "promote") return "Promote";
+	if (action == "demote") return "Demote";
+	if (action == "kick") return "Kick";
+	if (action == "ban") return "Ban";
+	if (action == "tempban") return "Temporary ban";
+	if (action == "unban") return "Lift the ban";
+	if (action == "disable_feature") return "Disable a feature";
+	if (action == "enable_feature") return "Enable a feature";
+	if (action == "warn") return "Give a warning";
+	if (action == "clear_warnings") return "Clear the warnings";
+	return action;
+}
+
+// What the action will do, in words, before anything is sent.
+string ck_staff_confirmation(const string &in action, const string &in target, const string &in value) {
+	if (action == "promote") return "Make " + target + " a " + value + " on the server.";
+	if (action == "demote") return "Take " + target + "'s staff rank away, making them an ordinary player.";
+	if (action == "kick") return "Kick " + target + " off the server now. They can come back.";
+	if (action == "ban") return "Ban " + target + " from the server. They cannot come back until the ban is lifted.";
+	if (action == "tempban") return "Ban " + target + " for " + value + " minutes, and then let them back in.";
+	if (action == "unban") return "Lift " + target + "'s ban, so they can come back.";
+	if (action == "disable_feature") return "Take " + value + " away from " + target + ".";
+	if (action == "enable_feature") return "Give " + value + " back to " + target + ".";
+	if (action == "warn") return "Give " + target + " a warning. Staff can see it.";
+	if (action == "clear_warnings") return "Clear all of " + target + "'s warnings.";
+	return ck_staff_action_name(action) + " " + target + ".";
+}
+
+// What to say once the server has accepted the action, in the past tense, so it reads as a result.
+string ck_staff_done(const string &in action, const string &in target, const string &in value) {
+	if (action == "promote") return target + " is now a " + value + " on the server.";
+	if (action == "demote") return target + " is an ordinary player again.";
+	if (action == "kick") return target + " was kicked off the server.";
+	if (action == "ban") return target + " is banned from the server.";
+	if (action == "tempban") return target + " is banned for " + value + " minutes.";
+	if (action == "unban") return target + "'s ban is lifted.";
+	if (action == "disable_feature") return value + " is now off for " + target + ".";
+	if (action == "enable_feature") return value + " is back for " + target + ".";
+	if (action == "warn") return target + " was given a warning.";
+	if (action == "clear_warnings") return target + "'s warnings are cleared.";
+	return ck_staff_action_name(action) + " done for " + target + ".";
+}
+
+class CkStaffAnswer {
+	bool ok = false;
+	string text;
+	string code = "";
+}
+
+CkStaffAnswer@ ck_staff_send(const string &in action, const string &in target, const string &in value) {
+	CkStaffAnswer answer;
+	string origin = ck_online_origin();
+	if (origin == "") {
+		answer.text = "No server is set, so nothing was sent.";
+		return answer;
+	}
+	if (target == "") {
+		answer.text = "No player is chosen, so nothing was sent.";
+		return answer;
+	}
+	json_object body;
+	body.set("game", CK_LB_SLUG);
+	body.set("name", settings.lb_name);
+	body.set("device_id", settings.lb_device);
+	body.set("action", action);
+	body.set("target", target);
+	if (value != "") body.set("value", value);
+	http h;
+	name_value_collection headers = {{"Content-Type", "application/json"}};
+	try { h.post(origin + "/staff", body.stringify(), headers); } catch { answer.text = "Could not reach the server."; return answer; }
+	h.wait();
+	if (h.status_code == 0) {
+		answer.text = "Could not reach the server.";
+		return answer;
+	}
+	string reply = h.response_body;
+	json_object@ j = null;
+	try { @j = parse_json(reply); } catch { @j = null; }
+	if (j is null) {
+		answer.text = "The server answered something that is not readable.";
+		return answer;
+	}
+	try { answer.ok = bool(j["ok"]); } catch { answer.ok = false; }
+	if (!answer.ok) {
+		try { answer.code = string(j["code"]); } catch { answer.code = "UNKNOWN"; }
+		if (answer.code == "FORBIDDEN") answer.text = "The server refused: your rank is not allowed to do that to " + target + ".";
+		else if (answer.code == "UNKNOWN_TARGET") answer.text = "The server refused: there is no player called " + target + ".";
+		else if (answer.code == "BAD_ACTION") answer.text = "The server refused: it does not know that action.";
+		else answer.text = "The server refused: " + answer.code + ".";
+		return answer;
+	}
+	answer.text = ck_staff_done(action, target, value);
+	return answer;
 }
