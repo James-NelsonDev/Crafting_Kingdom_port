@@ -25,7 +25,7 @@ class GoldBoostUnitTest {
 
     @Test
     fun theWordsSayAMinuteNotASecond() {
-        val line = boostEffectText(goldBoost())
+        val line = boostEffectText(GameState(), goldBoost())
         assertTrue("it does not say a minute: $line", line.contains("minute"))
         assertFalse("it still says a second: $line", line.contains("second"))
     }
@@ -38,7 +38,7 @@ class GoldBoostUnitTest {
         s.boostSlots[0] = BoostSlot(boostId = b.id, startedAt = now, expiresAt = now + 60_000L)
         val gained = Engine.tickBoosts(s, now + 60_000L)
         assertEquals("a minute paid something other than the rate", b.value.toLong(), gained)
-        assertTrue("the line says ${boostEffectText(b)}", boostEffectText(b).contains(b.value.toString()))
+        assertTrue("the line says ${boostEffectText(GameState(), b)}", boostEffectText(GameState(), b).contains(b.value.toString()))
     }
 
     @Test

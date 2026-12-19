@@ -27,20 +27,20 @@ class BoostLineTest {
     @Test
     fun anActiveSlotSaysWhatTheBoostDoes() {
         val boost = Data.boosts.first { it.rewardType == "SalesPrice" }
-        val line = BoostLine.active(2, slot(boost.id, 7), now)
+        val line = BoostLine.active(GameState(), 2, slot(boost.id, 7), now)
         assertTrue("the slot number is gone: $line", line.contains("2"))
         assertTrue("the name is gone: $line", line.contains(boostName(boost.id)))
         assertTrue("the minutes are gone: $line", line.contains("7"))
-        assertTrue("the effect is gone: $line", line.contains(boostEffectText(boost)))
+        assertTrue("the effect is gone: $line", line.contains(boostEffectText(GameState(), boost)))
     }
 
     @Test
     fun everyKindOfBoostSaysItsOwnEffect() {
         for (b in Data.boosts.take(40)) {
-            val line = BoostLine.active(1, slot(b.id, 10), now)
+            val line = BoostLine.active(GameState(), 1, slot(b.id, 10), now)
             assertEquals(
                 "wrong line for ${b.id}",
-                Texts.s(R.string.boost_slot_active_effect, 1, boostName(b.id), 10L, boostEffectText(b)),
+                Texts.s(R.string.boost_slot_active_effect, 1, boostName(b.id), 10L, boostEffectText(GameState(), b)),
                 line
             )
         }
@@ -49,13 +49,13 @@ class BoostLineTest {
     @Test
     fun theMinutesNeverGoNegative() {
         val boost = Data.boosts.first()
-        val line = BoostLine.active(1, slot(boost.id, 0), now + 60_000L)
+        val line = BoostLine.active(GameState(), 1, slot(boost.id, 0), now + 60_000L)
         assertTrue("a negative minute leaked: $line", !line.contains("-"))
     }
 
     @Test
     fun anUnknownBoostStillSaysSomething() {
-        val line = BoostLine.active(1, slot("NoSuchBoost", 5), now)
+        val line = BoostLine.active(GameState(), 1, slot("NoSuchBoost", 5), now)
         assertTrue("it went silent: $line", line.isNotEmpty())
         assertTrue("the name is gone: $line", line.contains("5"))
     }
@@ -63,7 +63,7 @@ class BoostLineTest {
     @Test
     fun noInternalIdIsSpoken() {
         for (b in Data.boosts) {
-            val line = BoostLine.active(1, slot(b.id, 10), now)
+            val line = BoostLine.active(GameState(), 1, slot(b.id, 10), now)
             assertFalse("an id leaked into: $line", Regex("[a-z][A-Z]").containsMatchIn(line))
         }
     }
@@ -71,6 +71,6 @@ class BoostLineTest {
     @Test
     fun theBoostsScreenUsesIt() {
         val src = File("src/main/java/com/instinct/craftingkingdom/MainActivity.kt").readText()
-        assertTrue("the boosts screen does not use it", src.contains("BoostLine.active(index + 1, slot, now)"))
+        assertTrue("the boosts screen does not use it", src.contains("BoostLine.active(s, index + 1, slot, now)"))
     }
 }

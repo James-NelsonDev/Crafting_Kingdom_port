@@ -695,12 +695,20 @@ object Engine {
         s.claims.add(questId)
         ensureBaselines(s)
         var extra = ""
-        if (q.rewardType == "InstantMoney") {
+        val doublesBagOfGold = q.taskType == "MinMoneyInBank" && q.rewardType == "InstantMoney"
+        if (q.rewardType == "InstantMoney" && !doublesBagOfGold) {
             s.gold += q.rewardValue
             extra = fmt(q.rewardValue.toLong())
         }
-        return if (extra.isEmpty()) Msg(R.string.quest_claimed, listOf(describeQuest(q)), "boost_activated")
-        else Msg(R.string.quest_claimed_gold, listOf(describeQuest(q), extra), "boost_activated")
+        return when {
+            doublesBagOfGold -> Msg(
+                R.string.quest_claimed_bag_of_gold,
+                listOf(describeQuest(q), fmt(bagOfGoldRate(s))),
+                "boost_activated"
+            )
+            extra.isEmpty() -> Msg(R.string.quest_claimed, listOf(describeQuest(q)), "boost_activated")
+            else -> Msg(R.string.quest_claimed_gold, listOf(describeQuest(q), extra), "boost_activated")
+        }
     }
 
     fun isComplete(s: GameState, q: QuestDef): Boolean = questProgress(s, q) >= q.taskValue
@@ -745,7 +753,11 @@ object Engine {
             "ExpansionAndAutomationCosts" -> Texts.s(R.string.quest_reward_slot_and_automation_cost, -q.rewardValue, Data.siteName(q.affectedLocation))
             "RecipeCost" -> Texts.s(R.string.quest_reward_recipe_cost, q.rewardValue, Data.displayOf(q.affectedProduct))
             "StoragePrices" -> Texts.s(R.string.quest_reward_storage_cost, -q.rewardValue)
-            "InstantMoney" -> Texts.s(R.string.quest_reward_gold, q.rewardValue)
+            "InstantMoney" -> if (q.taskType == "MinMoneyInBank") {
+                Texts.s(R.string.quest_reward_gold)
+            } else {
+                Texts.s(R.string.quest_reward_gold, q.rewardValue)
+            }
             "QuickBoostSlots" -> Texts.s(R.string.quest_reward_boost_slot)
             "QuickBoostDuration" -> Texts.s(R.string.quest_reward_boost_duration, q.rewardValue)
             "TreasureChestValue" -> Texts.s(R.string.quest_reward_chest, q.rewardValue)
@@ -834,6 +846,21 @@ object Engine {
 
     // ---- boosts ---------------------------------------------------------------------------
 
+    /**
+     * How many have-X-gold quests he has claimed. Each one doubles what Bag of Gold pays, so the
+     * count of them is the number of doublings. Read from the quest data rather than a list of
+     * thresholds, so a changed threshold stays right.
+     */
+    fun bagOfGoldRungs(s: GameState): Int = s.claims.mapNotNull { Data.quest(it) }
+        .count { it.taskType == "MinMoneyInBank" && it.rewardType == "InstantMoney" }
+
+    /** what a gold-a-minute boost pays now: its own rate, doubled once per rung he has claimed */
+    fun boostGoldRate(s: GameState, b: BoostDef): Long =
+        if (b.rewardType == "InstantMoney") b.value.toLong() shl bagOfGoldRungs(s) else b.value.toLong()
+
+    fun bagOfGoldRate(s: GameState): Long =
+        Data.boosts.firstOrNull { it.rewardType == "InstantMoney" }?.let { boostGoldRate(s, it) } ?: 0L
+
     fun boostCost(s: GameState): Long {
         val progress = 1 + s.locations.values.count { it.owned } + (s.recipes.size / 8)
         return Tuning.BOOST_BASE_COST * progress * (1 + s.ascensions)
@@ -882,7 +909,7 @@ object Engine {
             if (elapsedMs <= 0) continue
             val seconds = (elapsedMs / 1000L)
             // per-minute rate spread over seconds, remainder carried so a minute pays its rate exactly
-            val owed = (b.value.toLong() * seconds) / 60L - slot.paid
+            val owed = (boostGoldRate(s, b) * seconds) / 60L - slot.paid
             if (owed > 0) {
                 slot.paid += owed
                 slot.remainder += owed
