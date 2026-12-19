@@ -413,8 +413,25 @@ object Engine {
         for ((locName, st) in s.locations) {
             if (!st.owned) continue
             for ((slotIndex, slot) in st.slots.withIndex()) {
-                if (!slot.producing) continue
                 val p = Data.product(slot.product) ?: continue
+
+                // Automation that a full store stopped carries on by itself as soon as there is
+                // room again. It restarts from now, so the stalled time earns nothing and is not
+                // counted twice, and autoUntil is left alone, so the ten minutes he bought are
+                // not restarted either.
+                if (!slot.producing) {
+                    if (slot.autoUntil in 1..now) {
+                        slot.autoUntil = 0L
+                    } else if (slot.autoUntil > now &&
+                        s.storageUsed() + s.unitsPerCycle(p) <= s.storageCap && hasIngredients(s, p)
+                    ) {
+                        takeIngredients(s, p)
+                        slot.start = now
+                        slot.durSec = s.productionTimeSec(p)
+                        slot.count = s.unitsPerCycle(p)
+                    }
+                }
+                if (!slot.producing) continue
                 var guard = 0
                 while (slot.producing && guard < 500) {
                     guard++
