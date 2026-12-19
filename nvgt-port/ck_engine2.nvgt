@@ -159,7 +159,11 @@ string ck_quest_reward_text(int qpos) {
 	if (type == "ExpansionAndAutomationCosts") return "" + (-v) + " percent cheaper slots and automation at " + ck_quests[qpos].affected_location;
 	if (type == "RecipeCost") return "" + (-v) + " percent cheaper unlocking " + ck_display(ck_product_pos(ck_quests[qpos].affected_product));
 	if (type == "StoragePrices") return "" + (-v) + " percent cheaper storage";
-	if (type == "InstantMoney") return "" + v + " gold";
+	if (type == "InstantMoney") {
+		// A bank rung's reward is not gold: it doubles what Bag of Gold pays a minute.
+		if (ck_quests[qpos].task_type == "MinMoneyInBank") return "double your Bag of Gold rate";
+		return "" + v + " gold";
+	}
 	if (type == "QuickBoostSlots") return "one more boost slot";
 	if (type == "QuickBoostDuration") return "" + v + " minutes longer boosts";
 	if (type == "TreasureChestValue") return "" + v + " percent more gold in chests";
@@ -177,6 +181,11 @@ CkMsg@ ck_claim(CkState@ s, int qpos) {
 	if (s.claims[qpos]) return ck_msg("That reward is already yours. Reroll it for a new quest.", "error");
 	s.claims[qpos] = true;
 	ck_ensure_baselines(s);
+	if (ck_quests[qpos].reward_type == "InstantMoney" and ck_quests[qpos].task_type == "MinMoneyInBank") {
+		// A bank rung does not pay gold: it doubles what Bag of Gold pays a minute, for ever.
+		return ck_msg("Quest complete: " + ck_describe_quest(s, qpos) + ". Bag of Gold now pays "
+			+ ck_fmt(ck_bag_rate(s)) + " gold a minute.", "claim");
+	}
 	if (ck_quests[qpos].reward_type == "InstantMoney") {
 		s.gold += ck_quests[qpos].reward_value;
 		return ck_msg("Claimed " + ck_describe_quest(s, qpos) + ". You also get " + ck_fmt(ck_quests[qpos].reward_value) + " gold.", "claim");
@@ -329,6 +338,36 @@ CkMsg@ ck_build_estate_gold(CkState@ s) {
 
 // ---- boosts -----------------------------------------------------------------------------------
 
+// How many "have this much gold in the bank" quests he has claimed. Each one doubles what Bag of
+// Gold pays a minute, so the count of them is the number of doublings. Read from the quest data
+// rather than kept in a list of its own, so it survives a save that was written before this.
+int ck_bag_rungs(CkState@ s) {
+	int n = 0;
+	for (uint i = 0; i < ck_quests.length(); i++) {
+		if (!s.claims[i]) continue;
+		if (ck_quests[i].task_type != "MinMoneyInBank") continue;
+		if (ck_quests[i].reward_type != "InstantMoney") continue;
+		n++;
+	}
+	return n;
+}
+
+// What a boost pays a minute: its own rate, doubled once for every rung he has claimed.
+int64 ck_boost_rate(CkState@ s, int bpos) {
+	int64 v = int64(ck_boosts[bpos].value);
+	if (ck_boosts[bpos].reward_type == "InstantMoney") v = v << ck_bag_rungs(s);
+	return v;
+}
+
+// What Bag of Gold pays a minute right now, for the sentence a claim speaks.
+int64 ck_bag_rate(CkState@ s) {
+	for (uint i = 0; i < ck_boosts.length(); i++) {
+		if (ck_boosts[i].reward_type != "InstantMoney") continue;
+		return ck_boost_rate(s, int(i));
+	}
+	return 0;
+}
+
 bool ck_boost_unlocked(CkState@ s, int bpos) {
 	if (!ck_boosts[bpos].locked_at_start) return true;
 	string req = ck_boosts[bpos].requirement;
@@ -376,7 +415,7 @@ int64 ck_tick_boosts(CkState@ s, int64 now) {
 		int64 elapsed = end - s.boost_slots[i].started_at;
 		if (elapsed > 0) {
 			int64 seconds = elapsed / 1000;
-			int64 owed = (int64(ck_boosts[bpos].value) * seconds) / 60 - s.boost_slots[i].paid;
+			int64 owed = (ck_boost_rate(s, bpos) * seconds) / 60 - s.boost_slots[i].paid;
 			if (owed > 0) {
 				s.boost_slots[i].paid += owed;
 				s.boost_slots[i].remainder += owed;

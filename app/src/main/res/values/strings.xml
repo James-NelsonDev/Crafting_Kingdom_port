@@ -20,7 +20,7 @@
     <string name="unlocked">Unlocked %1$s for %2$s gold.</string>
     <string name="choose_product_first">Choose a product for that slot first.</string>
     <string name="already_producing">Already producing %1$s.</string>
-    <string name="storage_full">Your storage is full. Sell something first.</string>
+    <string name="storage_full">Your storage is full: %1$s. Sell something to make room.</string>
     <string name="not_enough_ingredients">Not enough ingredients for %1$s.</string>
     <string name="production_started">Started %1$s at slot %2$d, %3$d seconds.</string>
     <string name="production_finished">Finished producing %1$s.</string>
@@ -38,6 +38,7 @@
     <string name="quest_already_claimed">That reward is already yours. Reroll it for a new quest.</string>
     <string name="quest_claimed">Claimed %1$s.</string>
     <string name="quest_claimed_gold">Claimed %1$s. You also get %2$s gold.</string>
+    <string name="quest_claimed_bag_of_gold">Quest complete: %1$s. Bag of Gold now pays %2$s gold a minute.</string>
     <string name="reroll_costs">A reroll costs %1$s gold. You have %2$s.</string>
     <string name="reroll_none">There is no other quest of that step to reroll into.</string>
     <string name="rerolled">Rerolled into %1$s for %2$s gold.</string>
@@ -50,6 +51,7 @@
     <string name="quest_task_automations">buy %1$s automations</string>
     <string name="quest_task_boosts">use %1$s boosts</string>
     <string name="quest_task_chests">open %1$s treasure chests</string>
+    <string name="every_site">every site</string>
     <string name="quest_reward_sales">%1$d percent higher sale prices at %2$s</string>
     <string name="quest_reward_output">one more %1$s per cycle</string>
     <string name="quest_reward_speed">%1$d percent faster production at %2$s</string>
@@ -59,7 +61,7 @@
     <string name="quest_reward_slot_and_automation_cost">%1$d percent cheaper slots and automation at %2$s</string>
     <string name="quest_reward_recipe_cost">%1$d percent cheaper unlocking %2$s</string>
     <string name="quest_reward_storage_cost">%1$d percent cheaper storage</string>
-    <string name="quest_reward_gold">%1$d gold</string>
+    <string name="quest_reward_gold">double your Bag of Gold rate</string>
     <string name="quest_reward_boost_slot">one more boost slot</string>
     <string name="quest_reward_boost_duration">%1$d minutes longer boosts</string>
     <string name="quest_reward_chest">%1$d percent more gold in chests</string>
@@ -100,7 +102,7 @@
     <string name="nav_boosts">Boosts, %1$d active of %2$d</string>
     <string name="nav_princess">Princess, daily gift, favour %1$d percent</string>
     <string name="nav_estate">Estate, level %1$d</string>
-    <string name="nav_chest">Treasure chest on the map. Open it</string>
+    <string name="nav_chest">Treasure chest on the map, holding %1$s gold. Open it</string>
     <string name="nav_options">Options, volume, notifications and save</string>
     <string name="loc_yours">%1$s, yours, %2$d slots, %3$d producing</string>
     <string name="loc_price">%1$s, %2$s gold</string>
@@ -108,44 +110,62 @@
     <!-- ===== one production site ===== -->
     <string name="screen_header">%1$s. %2$d slots.</string>
     <string name="slot_empty">Slot %1$d, empty, choose a product</string>
-    <string name="slot_idle">Slot %1$d, idle</string>
-    <string name="slot_producing">Slot %1$d, producing %2$s, %3$s seconds left</string>
-    <string name="slot_idle_automated">Slot %1$d, idle, automated for %2$s more minutes</string>
-    <string name="slot_producing_automated">Slot %1$d, producing %2$s, %3$s seconds left, automated for %4$s more minutes</string>
+    <string name="slot_idle">Slot %1$d, %2$s, idle</string>
+    <string name="slot_idle_store_full">Slot %1$d, %2$s, idle. The store is full, so nothing is made until you sell something</string>
+    <string name="slot_idle_needs">Slot %1$d, %2$s, idle. Not enough for the ingredients</string>
+    <string name="slot_producing">Slot %1$d, producing %2$s, %3$s left</string>
+    <string name="slot_idle_automated">Slot %1$d, %2$s, idle, automated for %3$s more minutes</string>
+    <string name="slot_producing_automated">Slot %1$d, producing %2$s, %3$s left, automated for %4$s more minutes</string>
+    <string name="slot_producing_many">Slot %1$d, producing %2$s, %3$s left, %4$d each cycle</string>
+    <string name="slot_producing_automated_many">Slot %1$d, producing %2$s, %3$s left, %4$d each cycle, automated for %5$s more minutes</string>
     <string name="slot_change_product">Slot %1$d, choose a different product</string>
-    <string name="automation_restart_free">Restart automation for slot %1$d, free</string>
-    <string name="automation_buy">Buy automation for slot %1$d for %2$s gold</string>
+    <string name="automation_restart_free">Restart automation for slot %1$d, free, %2$d minutes</string>
+    <string name="automation_buy">Buy automation for slot %1$d for %2$s gold, %3$d minutes</string>
     <string name="buy_slot">Buy another slot for %1$s gold</string>
+    <string name="version_row">Version %1$s</string>
     <string name="back_to_map">Back to the map</string>
     <string name="back">Back</string>
 
     <!-- ===== choosing a product ===== -->
-    <string name="product_line">%1$s, %2$s gold each, %3$d seconds</string>
+    <string name="product_line">%1$s, %2$s gold each, %3$s</string>
+    <string name="product_line_needs">%1$s, %2$s gold each, %3$s. Needs %4$s</string>
     <string name="product_locked_line">%1$s, locked, unlock for %2$s gold</string>
+    <string name="product_line_desc">%1$s, %2$s. %3$s gold each, %4$s</string>
+    <string name="product_line_desc_needs">%1$s, %2$s. %3$s gold each, %4$s. Needs %5$s</string>
+    <string name="product_locked_line_desc">%1$s, %2$s. Locked, unlock for %3$s gold</string>
     <string name="picker_header">Choose a product for slot %1$d.</string>
 
     <!-- ===== the city, where goods are sold ===== -->
-    <string name="city_header">City. %1$s of %2$s storage used. %3$s gold.</string>
+    <string name="city_header">City. %1$s gold.</string>
+    <string name="city_storage">Storage, %1$s of %2$s used</string>
     <string name="city_line">%1$s, %2$d in storage, %3$s gold each. Sell all %4$d</string>
-    <string name="sell_everything">Sell everything</string>
+    <string name="sell_everything">Sell everything for %1$s gold</string>
     <string name="extend_storage">Extend storage by %1$d for %2$s gold</string>
 
     <!-- ===== the princess ===== -->
-    <string name="princess_header">Princess. Favour %1$d percent on every sale price. Stamp %2$d.</string>
+    <string name="princess_header">Princess. Favour %1$d percent on every sale price. Gifts taken so far: %2$d.</string>
     <string name="princess_take">Take today\'s gift, %1$s gold</string>
-    <string name="princess_taken">Today\'s gift is already taken. The next one is after midnight UTC.</string>
-    <string name="princess_favour_note">Favour adds %1$d percent to every sale price, and resets if you miss a day.</string>
+    <string name="princess_taken">Today\'s gift is already taken. The next one is in %1$s.</string>
+    <string name="duration_seconds">%1$d seconds</string>
+    <string name="duration_less_minute">less than a minute</string>
+    <string name="duration_minute">1 minute</string>
+    <string name="duration_minutes">%1$d minutes</string>
+    <string name="duration_hours">%1$d hours</string>
+    <string name="duration_hours_minutes">%1$d hours %2$d minutes</string>
+    <string name="princess_favour_note">Favour drops back to zero if you miss a day.</string>
 
     <!-- ===== the estate ===== -->
-    <string name="estate_header">Estate, level %1$d. Storage extensions add %2$d each.</string>
+    <string name="estate_header">Estate, level %1$d of %2$d. Storage extensions add %3$d each.</string>
+    <string name="estate_have">You have %1$s.</string>
     <string name="estate_needs">Level %1$d needs %2$s</string>
     <string name="estate_build_goods">Build it with the goods</string>
     <string name="estate_build_gold">Build it with gold, %1$s</string>
 
     <!-- ===== boosts ===== -->
-    <string name="boosts_header">Boosts. %1$d active of %2$d. Activation costs %3$s gold.</string>
+    <string name="boosts_header">Boosts. %1$d active of %2$d. Activation costs %3$s gold for %4$d minutes.</string>
     <string name="boost_slot_active">Slot %1$d, %2$s, %3$s minutes left</string>
-    <string name="boost_slot_empty">Slot %1$d, empty. Choose a boost</string>
+    <string name="boost_slot_active_effect">Slot %1$d, %2$s, %3$s minutes left, %4$s</string>
+    <string name="boost_slot_empty">Slot %1$d, empty. Start one from the list below</string>
     <string name="boost_line">%1$s, %2$s</string>
     <string name="boost_line_locked">%1$s, %2$s, locked</string>
     <string name="boost_is_locked">%1$s is locked.</string>
@@ -155,17 +175,19 @@
     <string name="boost_effect_speed">%1$d percent faster production at %2$s</string>
     <string name="boost_effect_slots">%1$d percent cheaper slots</string>
     <string name="boost_effect_unlocks">%1$d percent cheaper unlocks</string>
-    <string name="boost_effect_gold">%1$d gold every second</string>
+    <string name="boost_effect_gold">%1$s gold a minute</string>
 
     <!-- ===== the castle, where quests are ===== -->
-    <string name="castle_header">Castle. Quests. Showing %1$s.</string>
+    <string name="castle_header">Castle. Quests. Showing %1$s. %2$d ready to claim.</string>
     <string name="quest_category_selected">%1$s, selected</string>
     <string name="quest_category_show">Show %1$s quests</string>
     <string name="quests_in_category">%1$d quests in this category.</string>
     <string name="quest_completed">%1$s. Completed.</string>
     <string name="quest_progress">%1$s. Progress %2$s of %3$s.</string>
     <string name="quest_progress_claim">%1$s. Progress %2$s of %3$s. Complete. Claim</string>
-    <string name="quest_reroll">Reroll it for %1$s gold</string>
+    <string name="ascend_ask">Ascend and start a new round? Your sites, gold and storage reset, and you keep %1$d quest rewards. Double tap to confirm.</string>
+    <string name="ascend_cancel">Keep playing, do not ascend</string>
+    <string name="quest_reroll">Reroll into another product for %1$s gold</string>
     <string name="ascend">Ascend and start a new round</string>
     <string name="cat_all">All</string>
     <string name="cat_selling">Selling</string>
@@ -186,11 +208,15 @@
     <string name="notifications_now_on">Notifications on.</string>
     <string name="notifications_now_off">Notifications off.</string>
     <string name="export_save">Export save to a file and the clipboard</string>
-    <string name="import_save">Load save from the clipboard</string>
+    <string name="import_save">Load a save from the clipboard. This replaces everything you have</string>
+    <string name="import_save_ask">Load the save on the clipboard now and replace everything you have? Tap again to confirm</string>
+    <string name="import_save_cancel">Keep what I have and cancel the load</string>
     <string name="save_written">Save written to %1$s and copied to the clipboard.</string>
     <string name="save_write_failed">Could not write the save: %1$s</string>
     <string name="clipboard_empty">The clipboard is empty.</string>
     <string name="save_loaded">Save loaded from the clipboard.</string>
+    <string name="save_restored">Your save could not be read, so the last good copy was loaded. Nothing is lost from before your last change.</string>
+    <string name="save_unreadable">Your save could not be read and no earlier copy was found. The game is starting fresh.</string>
     <string name="clipboard_not_save">That clipboard text is not a save file.</string>
     <string name="clipboard_label">Crafting Kingdom save</string>
 
@@ -220,6 +246,7 @@
     <string name="watch_text">Watching your production while the game is closed</string>
     <string name="watch_full_title">Your storage is full</string>
     <string name="watch_full_text">Production has stopped. Sell something to get going again.</string>
+    <string name="watch_full_text_contents">Production has stopped. In the store: %1$s. Sell something to get going again.</string>
     <string name="watch_auto_title">An automation has finished</string>
     <string name="watch_auto_text">Open the game to restart it.</string>
 
@@ -265,6 +292,10 @@
     <string name="product_Copper">Copper</string>
     <string name="product_CopperOre">Copper Ore</string>
     <string name="product_Crown">Crown</string>
+    <string name="product_Regalia">Regalia</string>
+    <string name="product_Sceptre">Sceptre</string>
+    <string name="product_Throne">Throne</string>
+    <string name="product_Reliquary">Reliquary</string>
     <string name="product_Cut_Stone">Cut Stone</string>
     <string name="product_DiamondRing">Diamond Ring</string>
     <string name="product_Diamonds">Diamonds</string>
@@ -302,4 +333,71 @@
     <string name="product_Tools">Tools</string>
     <string name="product_Weapon">Weapons</string>
     <string name="product_Wool">Wool</string>
+    <!-- ===== selling an amount he types himself ===== -->
+    <string name="sell_an_amount">Sell an amount</string>
+    <string name="sell_pick_header">Sell an amount. Choose a good.</string>
+    <string name="sell_pick_line">%1$s, %2$d in storage.</string>
+    <string name="sell_amount_header">Sell an amount. %1$s, %2$d in storage, %3$s gold each.</string>
+    <string name="sell_amount_ask">How many %1$s? Type a number, then press Sell.</string>
+    <string name="sell_amount_do">Sell</string>
+    <string name="sell_amount_blank">Type how many you want to sell, then press Sell.</string>
+    <string name="sell_amount_negative">That is a negative number. Type how many you want to sell, for example 250.</string>
+    <string name="sell_amount_decimal">That has a full stop in it. Whole numbers only, for example 250.</string>
+    <string name="sell_amount_comma">That has a comma in it. Whole numbers only, for example 250.</string>
+    <string name="sell_amount_letters">That has letters or symbols in it. Type digits only, for example 250.</string>
+    <string name="sell_amount_zero">Zero sells nothing. Type at least one.</string>
+    <string name="sell_amount_too_many">You only have %1$s %2$s. Type %1$s or less.</string>
+    <!-- ===== what each product is, one short line each ===== -->
+    <string name="product_desc_Logs">Wood cut from trees</string>
+    <string name="product_desc_Timber">Logs sawn into beams</string>
+    <string name="product_desc_Ladder">Two rails and rungs, for reaching higher shelves</string>
+    <string name="product_desc_FishingRod">A rod and line for catching fish</string>
+    <string name="product_desc_Grain">Wheat from the field</string>
+    <string name="product_desc_Meat">Fresh meat from farm animals</string>
+    <string name="product_desc_Leather">Animal hide, tanned until it is soft</string>
+    <string name="product_desc_Wool">Fleece sheared from sheep</string>
+    <string name="product_desc_Salt">Rock salt from the mine</string>
+    <string name="product_desc_SilverOre">Rock with silver in it, before the furnace</string>
+    <string name="product_desc_GoldOre">Rock with gold in it, before the furnace</string>
+    <string name="product_desc_RawDiamonds">Rough diamonds, still uncut</string>
+    <string name="product_desc_Coal">Black rock that burns hot, used to smelt ore</string>
+    <string name="product_desc_Stone">Blocks of stone from the quarry</string>
+    <string name="product_desc_IronOre">Rock with iron in it, before the furnace</string>
+    <string name="product_desc_CopperOre">Rock with copper in it, before the furnace</string>
+    <string name="product_desc_MetalParts">Small metal pieces: nails, hinges and brackets</string>
+    <string name="product_desc_Tools">Hammers, saws and chisels</string>
+    <string name="product_desc_Armor">Layered metal and leather armor</string>
+    <string name="product_desc_Weapon">A blade and a hilt, ready to fight with</string>
+    <string name="product_desc_Pot">A copper cooking pot</string>
+    <string name="product_desc_SilverNecklace">A silver chain to wear around the neck</string>
+    <string name="product_desc_Diamonds">Diamonds cut and polished</string>
+    <string name="product_desc_DiamondRing">A gold ring set with a diamond</string>
+    <string name="product_desc_Metal">Iron smelted into metal</string>
+    <string name="product_desc_Copper">Copper smelted from its ore</string>
+    <string name="product_desc_Silver">Silver smelted from its ore</string>
+    <string name="product_desc_Gold">Gold smelted from its ore, the richest metal here</string>
+    <string name="product_desc_Fabric">Woven cloth, ready to be sewn</string>
+    <string name="product_desc_Clothes">Finished clothes to wear</string>
+    <string name="product_desc_Food">A meal made from meat and salt</string>
+    <string name="product_desc_Belt">A leather belt with a metal buckle</string>
+    <string name="product_desc_Barrel">Wooden staves and metal hoops, for storing things</string>
+    <string name="product_desc_Cart">A wooden cart on wheels, for hauling loads</string>
+    <string name="product_desc_Cheese">A hard cheese made at the farm</string>
+    <string name="product_desc_Stew">A hot stew of meat and cheese</string>
+    <string name="product_desc_CutStone">Stone cut square and smooth for building</string>
+    <string name="product_desc_MarbleBlock">A polished block of marble</string>
+    <string name="product_desc_Quartz">Clear quartz crystal from the mine</string>
+    <string name="product_desc_PlatinumOre">Ore with platinum in it, the rarest metal</string>
+    <string name="product_desc_Steel">Iron and copper hardened into steel</string>
+    <string name="product_desc_Alloy">Steel, silver and gold melted into one strong metal</string>
+    <string name="product_desc_Horseshoe">A metal shoe for a horse</string>
+    <string name="product_desc_Sword">A long steel blade with a leather grip</string>
+    <string name="product_desc_Tiara">A silver tiara set with diamonds</string>
+    <string name="product_desc_Crown">The crown, of gold, silver and diamonds</string>
+    <string name="product_desc_Regalia">The robes and ornaments a ruler wears so they are known at a glance.</string>
+    <string name="product_desc_Sceptre">A rod of gold and gems a ruler holds as a sign of authority.</string>
+    <string name="product_desc_Throne">The seat a ruler is crowned on, built to be seen from the back of a hall.</string>
+    <string name="product_desc_Reliquary">A jewelled box that keeps something held to be holy.</string>
+    <string name="product_desc_Rug">A woven rug for the floor</string>
+    <string name="product_desc_Gown">A long gown of cloth and silver</string>
 </resources>

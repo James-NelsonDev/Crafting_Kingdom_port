@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,7 +47,9 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
@@ -63,6 +67,23 @@ class Adjustable(
     val announce: (Int) -> String = { "" }
 )
 
+/**
+ * A number he types himself, for amounts that no fixed step could cover. The value is read when
+ * the screen is drawn, so a keystroke does not rebuild the whole screen.
+ */
+class TextInput(
+    val value: () -> String,
+    val onChange: (String) -> Unit
+)
+
+/**
+ * What he has typed on the sell-an-amount screen. It lives outside the item list so that a
+ * keystroke redraws only the field, and it is cleared whenever he picks a good to sell.
+ */
+object TypedAmount {
+    var value by mutableStateOf("")
+}
+
 /** One spoken line on a screen. The same list drives TalkBack and the built-in voice. */
 class Item(
     val text: String,
@@ -70,6 +91,7 @@ class Item(
     val slotIndex: Int = -1,
     val locationName: String = "",
     val adjustable: Adjustable? = null,
+    val textInput: TextInput? = null,
     val action: (() -> Unit)? = null
 )
 
@@ -155,6 +177,8 @@ sealed class Screen {
     data class Location(val name: String) : Screen()
     data class Picker(val location: String, val slot: Int) : Screen()
     object City : Screen()
+    object SellPick : Screen()
+    data class SellAmount(val productId: Int) : Screen()
     object Castle : Screen()
     object Princess : Screen()
     object Estate : Screen()
@@ -165,13 +189,18 @@ sealed class Screen {
 @Composable
 fun App(speech: Speech, sound: Sound) {
     val ctx = LocalContext.current
-    var state by remember { mutableStateOf(Engine.load(ctx)) }
+    val loaded = remember { Engine.load(ctx) }
+    var state by remember { mutableStateOf(loaded.state) }
     var stack by remember { mutableStateOf(listOf<Screen>(Screen.Map)) }
     var focusIndex by remember { mutableIntStateOf(0) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var announcement by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf<String?>(loaded.note?.text()) }
+    var announcement by remember { mutableStateOf(loaded.note?.text() ?: "") }
     var revision by remember { mutableIntStateOf(0) }
     var questCategory by remember { mutableStateOf("Selling") }
+    val ascendGuard = remember { AscendGuard() }
+    var ascendRevision by remember { mutableIntStateOf(0) }
+    val importGuard = remember { AscendGuard() }
+    var importRevision by remember { mutableIntStateOf(0) }
     var focusedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var selectedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val selfVoiced = remember { !talkBackRunning(ctx) }
@@ -226,14 +255,17 @@ fun App(speech: Speech, sound: Sound) {
                 revision++
                 persist()
                 if (r != null) {
-                    val spoken = r.message.text()
-                    announcement = spoken
+                    // a quiet tick has nothing to say: automation finishing a cycle is not news
+                    val spoken = r.message?.text()
+                    if (spoken != null) {
+                        announcement = spoken
+                        if (selfVoiced) speech.speak(spoken)
+                    }
                     val onSite = (stack.last() as? Screen.Location)?.name
                     val focused = selectedSlot ?: focusedSlot
                     if (focused != null && onSite == focused.first && r.slots.contains(focused)) {
                         sound.play("production_finished")
                     }
-                    if (selfVoiced) speech.speak(spoken)
                 }
             } else if (stack.last() is Screen.Location) {
                 revision++
@@ -244,21 +276,46 @@ fun App(speech: Speech, sound: Sound) {
 
     val screen = stack.last()
 
-    val items: List<Item> = remember(revision, screen, questCategory) {
+    val items: List<Item> = remember(revision, screen, questCategory, ascendRevision, importRevision) {
         buildItems(
             state, screen, questCategory, ctx, ::act,
+            ascendArmed = ascendGuard.armed,
+            ascendTap = {
+                if (ascendGuard.tap()) act(Engine.ascend(state))
+                ascendRevision++
+            },
+            ascendCancel = {
+                ascendGuard.cancel()
+                ascendRevision++
+            },
+            importArmed = importGuard.armed,
+            importTap = {
+                if (importGuard.tap()) act(importSave())
+                importRevision++
+            },
+            importCancel = {
+                importGuard.cancel()
+                importRevision++
+            },
             selectCategory = { c -> questCategory = c; revision++ },
             exportSave = ::exportSave,
             importSave = ::importSave,
             applyVolumes = { sound.applyVolumes() },
             previewSound = { sound.play("click") },
-            navigate = { s -> sound.play("popup_open"); stack = stack + s }
+            navigate = { s -> sound.play("popup_open"); stack = stack + s },
+            amount = { TypedAmount.value },
+            setAmount = { TypedAmount.value = it }
         )
     }
 
     LaunchedEffect(screen) {
         focusIndex = 0
         if (screen !is Screen.Location) selectedSlot = null
+        // walking away from the castle cancels a half pressed ascend, and from options a half
+        // pressed load
+        ascendGuard.cancel()
+        importGuard.cancel()
+        ascendRevision++
     }
 
     LaunchedEffect(focusIndex, items.size, screen) {
@@ -389,6 +446,29 @@ fun App(speech: Speech, sound: Sound) {
                         )
                     }
                 }
+            } else if (item.textInput != null) {
+                val t = item.textInput
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .semantics(mergeDescendants = true) { }
+                ) {
+                    Text(text = label, fontSize = 20.sp)
+                    BasicTextField(
+                        value = t.value(),
+                        onValueChange = t.onChange,
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            fontSize = 24.sp,
+                            color = MaterialTheme.colorScheme.onBackground
+                        ),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                    )
+                }
             } else if (item.action != null) {
                 TextButton(
                     onClick = {
@@ -440,75 +520,137 @@ fun categoryName(category: String): String = when (category) {
     else -> category
 }
 
+/** The map screen: one list of spoken rows, built without a Context so it can be tested. */
+fun mapRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) -> Unit): List<Item> {
+    val items = mutableListOf<Item>()
+    items.add(
+        Item(
+            Texts.s(
+                R.string.map_header,
+                Engine.fmt(s.gold),
+                Engine.fmt(s.storageUsed().toLong()),
+                Engine.fmt(s.storageCap.toLong()),
+                s.ascensions + 1
+            ),
+            isHeading = true
+        )
+    )
+
+    // Options is the first thing at the top of the screen, ahead of City
+    items.add(Item(Texts.s(R.string.nav_options)) { navigate(Screen.Options) })
+
+    // his map order, exactly as he gave it at 12:10 PM
+    items.add(Item(Texts.s(R.string.nav_city)) { navigate(Screen.City) })
+    items.add(Item(Texts.s(R.string.nav_castle)) { navigate(Screen.Castle) })
+    items.add(
+        Item(
+            Texts.s(
+                R.string.nav_boosts,
+                s.boostSlots.count { it.active },
+                s.boostSlots.size
+            )
+        ) { navigate(Screen.Boosts) }
+    )
+    items.add(Item(Texts.s(R.string.nav_princess, s.princessFavour)) { navigate(Screen.Princess) })
+    items.add(Item(Texts.s(R.string.nav_estate, s.estateLevelsBuilt)) { navigate(Screen.Estate) })
+
+    if (Engine.chestAvailable(s, now)) {
+        // never above the heading or the Options row, so Options stays first
+        val at = s.chestIndex.coerceIn(2, items.size)
+        items.add(at, Item(Texts.s(R.string.nav_chest, Engine.fmt(Engine.chestValue(s)))) { act(Engine.openChest(s, now)) })
+    }
+
+    for (name in mapOrder()) {
+        val loc = Data.location(name) ?: continue
+        val st = s.loc(name)
+        if (st.owned) {
+            val producing = st.slots.count { it.producing }
+            items.add(
+                Item(Texts.s(R.string.loc_yours, Data.siteName(name), st.slots.size, producing)) {
+                    navigate(Screen.Location(name))
+                }
+            )
+        } else {
+            items.add(Item(Texts.s(R.string.loc_price, Data.siteName(name), Engine.fmt(loc.unlock))) {
+                act(Engine.openLocation(s, name))
+            })
+        }
+    }
+
+    return items
+}
+
+/** The boosts screen, built without a Context so what each row is can be tested. */
+fun boostRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) -> Unit): List<Item> {
+    val items = mutableListOf<Item>()
+    items.add(
+        Item(
+            Texts.s(
+                R.string.boosts_header,
+                s.boostSlots.count { it.active },
+                s.boostSlots.size,
+                Engine.fmt(Engine.boostCost(s)),
+                Engine.boostDurationMinutes(s)
+            ),
+            isHeading = true
+        )
+    )
+    s.boostSlots.forEachIndexed { index, slot ->
+        if (slot.active) {
+            items.add(Item(BoostLine.active(s, index + 1, slot, now)))
+        } else {
+            // no action: it is information, not a button that does nothing
+            items.add(Item(Texts.s(R.string.boost_slot_empty, index + 1)))
+        }
+    }
+    for (b in Data.boosts) {
+        val unlocked = Engine.boostUnlocked(s, b)
+        val text = if (unlocked) {
+            Texts.s(R.string.boost_line, boostName(b.id), boostEffectText(s, b))
+        } else {
+            Texts.s(R.string.boost_line_locked, boostName(b.id), boostEffectText(s, b))
+        }
+        items.add(Item(text) {
+            if (!unlocked) {
+                act(Msg(R.string.boost_is_locked, listOf(boostName(b.id)), "error"))
+            } else {
+                val free = s.boostSlots.indexOfFirst { !it.active }
+                if (free < 0) act(Msg(R.string.all_boost_slots_busy, sound = "error"))
+                else act(Engine.activateBoost(s, free, b.id, System.currentTimeMillis()))
+            }
+        })
+    }
+    items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
+
+    return items
+}
+
 fun buildItems(
     s: GameState,
     screen: Screen,
     questCategory: String,
     ctx: Context,
     act: (Msg) -> Unit,
+    ascendArmed: Boolean,
+    ascendTap: () -> Unit,
+    ascendCancel: () -> Unit,
+    importArmed: Boolean,
+    importTap: () -> Unit,
+    importCancel: () -> Unit,
     selectCategory: (String) -> Unit,
     exportSave: () -> Msg,
     importSave: () -> Msg,
     applyVolumes: () -> Unit,
     previewSound: () -> Unit,
-    navigate: (Screen) -> Unit
+    navigate: (Screen) -> Unit,
+    amount: () -> String,
+    setAmount: (String) -> Unit
 ): List<Item> {
     val items = mutableListOf<Item>()
     val now = System.currentTimeMillis()
 
     when (screen) {
-        is Screen.Map -> {
-            items.add(
-                Item(
-                    Texts.s(
-                        R.string.map_header,
-                        Engine.fmt(s.gold),
-                        Engine.fmt(s.storageUsed().toLong()),
-                        Engine.fmt(s.storageCap.toLong()),
-                        s.ascensions + 1
-                    ),
-                    isHeading = true
-                )
-            )
-
-            // his map order, exactly as he gave it at 12:10 PM
-            items.add(Item(Texts.s(R.string.nav_city)) { navigate(Screen.City) })
-            items.add(Item(Texts.s(R.string.nav_castle)) { navigate(Screen.Castle) })
-            items.add(
-                Item(
-                    Texts.s(
-                        R.string.nav_boosts,
-                        s.boostSlots.count { it.active },
-                        s.boostSlots.size
-                    )
-                ) { navigate(Screen.Boosts) }
-            )
-            items.add(Item(Texts.s(R.string.nav_princess, s.princessFavour)) { navigate(Screen.Princess) })
-            items.add(Item(Texts.s(R.string.nav_estate, s.estateLevelsBuilt)) { navigate(Screen.Estate) })
-
-            if (Engine.chestAvailable(s, now)) {
-                val at = s.chestIndex.coerceIn(0, items.size)
-                items.add(at, Item(Texts.s(R.string.nav_chest)) { act(Engine.openChest(s, now)) })
-            }
-
-            for (name in mapOrder()) {
-                val loc = Data.location(name) ?: continue
-                val st = s.loc(name)
-                if (st.owned) {
-                    val producing = st.slots.count { it.producing }
-                    items.add(
-                        Item(Texts.s(R.string.loc_yours, Data.siteName(name), st.slots.size, producing)) {
-                            navigate(Screen.Location(name))
-                        }
-                    )
-                } else {
-                    items.add(Item(Texts.s(R.string.loc_price, Data.siteName(name), Engine.fmt(loc.unlock))) {
-                        act(Engine.openLocation(s, name))
-                    })
-                }
-            }
-            items.add(Item(Texts.s(R.string.nav_options)) { navigate(Screen.Options) })
-        }
+        is Screen.Map -> items.addAll(mapRows(s, now, act, navigate))
 
         is Screen.Location -> {
             val st = s.loc(screen.name)
@@ -528,11 +670,22 @@ fun buildItems(
                     val automated = slot.autoUntil > now
                     val line = if (slot.producing) {
                         val left = ((slot.start + slot.durSec * 1000L - now) / 1000L).coerceAtLeast(0L)
-                        if (automated) Texts.s(R.string.slot_producing_automated, index + 1, product.display, left, minutesLeft)
-                        else Texts.s(R.string.slot_producing, index + 1, product.display, left)
+                        SlotLine.producing(
+                            index + 1,
+                            product,
+                            left,
+                            s.unitsPerCycle(product),
+                            if (automated) minutesLeft else null
+                        )
                     } else {
-                        if (automated) Texts.s(R.string.slot_idle_automated, index + 1, minutesLeft)
-                        else Texts.s(R.string.slot_idle, index + 1)
+                        // a stopped slot says which product it is for, and why it stopped, so he
+                        // does not have to press it and be told
+                        val why = SlotStatus.idleReason(s, product)
+                        when {
+                            automated -> Texts.s(R.string.slot_idle_automated, index + 1, product.display, minutesLeft)
+                            why != null -> Texts.s(why, index + 1, product.display)
+                            else -> Texts.s(R.string.slot_idle, index + 1, product.display)
+                        }
                     }
                     items.add(Item(line, slotIndex = index, locationName = screen.name) {
                         act(Engine.startProduction(s, screen.name, index, System.currentTimeMillis()))
@@ -544,15 +697,7 @@ fun buildItems(
                             locationName = screen.name
                         ) { navigate(Screen.Picker(screen.name, index)) }
                     )
-                    val autoLabel = if (slot.automationOwned) {
-                        Texts.s(R.string.automation_restart_free, index + 1)
-                    } else {
-                        Texts.s(
-                            R.string.automation_buy,
-                            index + 1,
-                            Engine.fmt(s.automationPrice(screen.name, index))
-                        )
-                    }
+                    val autoLabel = AutomationLabel.of(s, index + 1, screen.name, index)
                     items.add(Item(autoLabel, slotIndex = index, locationName = screen.name) {
                         act(Engine.automate(s, screen.name, index, System.currentTimeMillis()))
                     })
@@ -569,12 +714,12 @@ fun buildItems(
             for (p in Data.productsFor(screen.location)) {
                 val unlocked = !p.needsRecipe || s.recipes.contains(p.id)
                 if (unlocked) {
-                    items.add(Item(Texts.s(R.string.product_line, p.display, Engine.fmt(p.sale), p.timeSec)) {
+                    items.add(Item(ProductLine.of(p)) {
                         act(Engine.selectProduct(s, screen.location, screen.slot, p.id))
                         navigate(Screen.Location(screen.location))
                     })
                 } else {
-                    items.add(Item(Texts.s(R.string.product_locked_line, p.display, Engine.fmt(s.recipePrice(p)))) {
+                    items.add(Item(ProductLine.locked(p)) {
                         act(Engine.unlockRecipe(s, screen.location, p.id))
                     })
                 }
@@ -582,39 +727,56 @@ fun buildItems(
             items.add(Item(Texts.s(R.string.back)) { navigate(Screen.Location(screen.location)) })
         }
 
-        is Screen.City -> {
-            items.add(
-                Item(
-                    Texts.s(
-                        R.string.city_header,
-                        Engine.fmt(s.storageUsed().toLong()),
-                        Engine.fmt(s.storageCap.toLong()),
-                        Engine.fmt(s.gold)
-                    ),
-                    isHeading = true
-                )
-            )
-            val stocked = s.storage.filter { it.value > 0 }
+        is Screen.City -> items.addAll(cityRows(s, act, navigate, setAmount))
+
+        is Screen.SellPick -> {
+            items.add(Item(Texts.s(R.string.sell_pick_header), isHeading = true))
+            val stocked = stockedGoods(s)
             if (stocked.isEmpty()) {
                 items.add(Item(Texts.s(R.string.storage_empty)))
             } else {
                 for ((id, have) in stocked) {
                     val p = Data.product(id) ?: continue
-                    val unit = s.salePrice(p)
-                    items.add(
-                        Item(Texts.s(R.string.city_line, p.display, have, Engine.fmt(unit), have)) {
-                            act(Engine.sell(s, id, have))
-                        }
-                    )
+                    items.add(Item(Texts.s(R.string.sell_pick_line, p.display, have)) {
+                        setAmount("")
+                        navigate(Screen.SellAmount(id))
+                    })
                 }
-                items.add(Item(Texts.s(R.string.sell_everything)) { act(Engine.sellAll(s)) })
             }
-            items.add(
-                Item(Texts.s(R.string.extend_storage, s.storageExtensionSize(), Engine.fmt(s.storageExtensionPrice()))) {
-                    act(Engine.extendStorage(s))
-                }
-            )
-            items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
+            items.add(Item(Texts.s(R.string.back)) { navigate(Screen.City) })
+        }
+
+        is Screen.SellAmount -> {
+            val p = Data.product(screen.productId)
+            if (p == null) {
+                items.add(Item(Texts.s(R.string.unknown_product), isHeading = true))
+            } else {
+                val have = s.storage[screen.productId] ?: 0
+                items.add(
+                    Item(
+                        Texts.s(
+                            R.string.sell_amount_header,
+                            p.display,
+                            have,
+                            Engine.fmt(s.salePrice(p))
+                        ),
+                        isHeading = true
+                    )
+                )
+                items.add(
+                    Item(
+                        Texts.s(R.string.sell_amount_ask, p.display),
+                        textInput = TextInput(value = amount, onChange = setAmount)
+                    )
+                )
+                items.add(Item(Texts.s(R.string.sell_amount_do)) {
+                    val before = s.storage[screen.productId] ?: 0
+                    val result = Selling.byAmount(s, screen.productId, amount())
+                    if ((s.storage[screen.productId] ?: 0) < before) setAmount("")
+                    act(result)
+                })
+            }
+            items.add(Item(Texts.s(R.string.back)) { navigate(Screen.SellPick) })
         }
 
         is Screen.Princess -> {
@@ -629,124 +791,28 @@ fun buildItems(
                     act(Engine.princessVisit(s, System.currentTimeMillis()))
                 })
             } else {
-                items.add(Item(Texts.s(R.string.princess_taken)))
+                val wait = Engine.princessNextGiftAt(now) - now
+                items.add(Item(Texts.s(R.string.princess_taken, Durations.until(wait))))
             }
-            items.add(Item(Texts.s(R.string.princess_favour_note, s.princessFavour)))
+            items.add(Item(Texts.s(R.string.princess_favour_note)))
             items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
         }
 
-        is Screen.Estate -> {
-            val req = Engine.estateRequirements(s)
-            items.add(
-                Item(
-                    Texts.s(R.string.estate_header, s.estateLevelsBuilt, s.storageExtensionSize()),
-                    isHeading = true
-                )
-            )
-            if (req == null) {
-                items.add(Item(Texts.s(R.string.estate_done)))
-            } else {
-                val needs = req.first
-                val goldCost = req.second
-                val needText = needs.joinToString(Texts.s(R.string.list_separator)) {
-                    Texts.s(R.string.count_then_name, it.second, it.first)
-                }
-                items.add(Item(Texts.s(R.string.estate_needs, Engine.estateLevel(s), needText)))
-                items.add(Item(Texts.s(R.string.estate_build_goods)) { act(Engine.buildEstateWithProducts(s)) })
-                items.add(Item(Texts.s(R.string.estate_build_gold, Engine.fmt(goldCost))) {
-                    act(Engine.buildEstateWithGold(s))
-                })
-            }
-            items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
-        }
+        is Screen.Estate -> items.addAll(estateRows(s, act, navigate))
+        is Screen.Boosts -> items.addAll(boostRows(s, now, act, navigate))
 
-        is Screen.Boosts -> {
-            items.add(
-                Item(
-                    Texts.s(
-                        R.string.boosts_header,
-                        s.boostSlots.count { it.active },
-                        s.boostSlots.size,
-                        Engine.fmt(Engine.boostCost(s))
-                    ),
-                    isHeading = true
-                )
+        is Screen.Castle -> items.addAll(
+            castleRows(
+                s = s,
+                questCategory = questCategory,
+                ascendArmed = ascendArmed,
+                act = act,
+                navigate = navigate,
+                selectCategory = { selectCategory(it) },
+                ascendTap = { ascendTap() },
+                ascendCancel = { ascendCancel() }
             )
-            s.boostSlots.forEachIndexed { index, slot ->
-                if (slot.active) {
-                    val mins = ((slot.expiresAt - now) / 60000L).coerceAtLeast(0L)
-                    items.add(Item(Texts.s(R.string.boost_slot_active, index + 1, boostName(slot.boostId), mins)))
-                } else {
-                    items.add(Item(Texts.s(R.string.boost_slot_empty, index + 1)) { })
-                }
-            }
-            for (b in Data.boosts) {
-                val unlocked = Engine.boostUnlocked(s, b)
-                val text = if (unlocked) {
-                    Texts.s(R.string.boost_line, boostName(b.id), boostEffectText(b))
-                } else {
-                    Texts.s(R.string.boost_line_locked, boostName(b.id), boostEffectText(b))
-                }
-                items.add(Item(text) {
-                    if (!unlocked) {
-                        act(Msg(R.string.boost_is_locked, listOf(boostName(b.id)), "error"))
-                    } else {
-                        val free = s.boostSlots.indexOfFirst { !it.active }
-                        if (free < 0) act(Msg(R.string.all_boost_slots_busy, sound = "error"))
-                        else act(Engine.activateBoost(s, free, b.id, System.currentTimeMillis()))
-                    }
-                })
-            }
-            items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
-        }
-
-        is Screen.Castle -> {
-            items.add(
-                Item(
-                    Texts.s(R.string.castle_header, categoryName(questCategory)),
-                    isHeading = true
-                )
-            )
-            for (cat in listOf("All", "Selling", "Boosts", "Gold", "Chests", "Storage", "Automations", "Slots")) {
-                items.add(
-                    Item(
-                        if (cat == questCategory) Texts.s(R.string.quest_category_selected, categoryName(cat))
-                        else Texts.s(R.string.quest_category_show, categoryName(cat))
-                    ) { selectCategory(cat) }
-                )
-            }
-            val board = Engine.questBoard(s, questCategory)
-            items.add(Item(Texts.s(R.string.quests_in_category, board.size)))
-            for ((q, claimed) in board) {
-                if (claimed) {
-                    // a finished step stays on the ladder so he can see where he is
-                    items.add(Item(Texts.s(R.string.quest_completed, Engine.describeQuest(state, q))))
-                } else {
-                    val progress = Engine.questProgress(s, q)
-                    val done = progress >= q.taskValue
-                    val desc = Engine.describeQuest(state, q)
-                    if (done) {
-                        items.add(
-                            Item(
-                                Texts.s(
-                                    R.string.quest_progress_claim,
-                                    desc,
-                                    Engine.fmt(progress),
-                                    Engine.fmt(q.taskValue)
-                                )
-                            ) { act(Engine.claim(s, q.id)) }
-                        )
-                    } else {
-                        items.add(Item(Texts.s(R.string.quest_progress, desc, Engine.fmt(progress), Engine.fmt(q.taskValue))))
-                    }
-                    items.add(Item(Texts.s(R.string.quest_reroll, Engine.fmt(s.rerollCost()))) {
-                        act(Engine.reroll(s, q.id))
-                    })
-                }
-            }
-            items.add(Item(Texts.s(R.string.ascend)) { act(Engine.ascend(s)) })
-            items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
-        }
+        )
 
         is Screen.Options -> {
             val music = Settings.musicVolume(ctx)
@@ -846,10 +912,22 @@ fun buildItems(
                 }
             )
             items.add(Item(Texts.s(R.string.export_save)) { act(exportSave()) })
-            items.add(Item(Texts.s(R.string.import_save)) { act(importSave()) })
+            // loading a save replaces the whole round, so it takes two taps like ascending does
+            if (importArmed) {
+                items.add(Item(Texts.s(R.string.import_save_ask)) { importTap() })
+                items.add(Item(Texts.s(R.string.import_save_cancel)) { importCancel() })
+            } else {
+                items.add(Item(Texts.s(R.string.import_save)) { importTap() })
+            }
+            // which build he is running, so he never has to guess when reporting something
+            val version = runCatching {
+                ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+            }.getOrNull().orEmpty()
+            if (version.isNotEmpty()) items.add(Item(Texts.s(R.string.version_row, version)))
             items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
         }
     }
+    MenuOrder.backFirst(items)
     return items
 }
 
@@ -857,12 +935,12 @@ fun mapOrder(): List<String> = listOf(
     "Lumberyard", "Farm", "Quarry", "Blacksmith", "Furnace", "Workshop", "Mine", "Jeweler"
 )
 
-fun boostEffectText(b: BoostDef): String = when (b.rewardType) {
+fun boostEffectText(s: GameState, b: BoostDef): String = when (b.rewardType) {
     "SalesPrice" -> Texts.s(R.string.boost_effect_sales, b.value)
     "ProductionOutput" -> Texts.s(R.string.boost_effect_output, b.value, Data.displayOf(b.affectedProduct))
-    "ProductionSpeed" -> Texts.s(R.string.boost_effect_speed, -b.value, Data.siteName(b.affectedLocation))
+    "ProductionSpeed" -> Texts.s(R.string.boost_effect_speed, -b.value, Engine.siteOrEvery(b.affectedLocation))
     "BuildingCosts" -> Texts.s(R.string.boost_effect_slots, -b.value)
     "RecipeCost" -> Texts.s(R.string.boost_effect_unlocks, b.value)
-    "InstantMoney" -> Texts.s(R.string.boost_effect_gold, b.value)
+    "InstantMoney" -> Texts.s(R.string.boost_effect_gold, Engine.fmt(Engine.boostGoldRate(s, b)))
     else -> b.rewardType
 }

@@ -34,7 +34,7 @@ string ck_boost_effect(int bpos) {
 	if (type == "ProductionSpeed") return "" + (-v) + " percent faster production at " + ck_boosts[bpos].affected_location;
 	if (type == "BuildingCosts" or type == "ExpansionAndAutomationCosts") return "" + (-v) + " percent cheaper slots";
 	if (type == "RecipeCost") return "" + (-v) + " percent cheaper unlocks";
-	if (type == "InstantMoney") return "" + v + " gold every minute";
+	if (type == "InstantMoney") return ck_fmt(ck_boost_rate(game, bpos)) + " gold every minute";
 	return type;
 }
 

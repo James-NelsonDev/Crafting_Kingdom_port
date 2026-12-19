@@ -1,0 +1,9 @@
+# Build output and anything the game writes beside the executable.
+crafting_kingdom.zip
+crafting_kingdom
+crafting_kingdom.exe
+crafting_kingdom_save.txt
+crafting_kingdom_settings.txt
+crafting_kingdom_export.txt
+crafting_kingdom_startup.log
+requests.log

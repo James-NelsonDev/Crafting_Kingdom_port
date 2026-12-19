@@ -17,6 +17,12 @@ object Tuning {
     const val START_STORAGE = 100
     const val STORAGE_PER_EXTENSION = 100          // plus 10 per estate level
     const val STORAGE_EXTENSION_BASE_PRICE = 300L  // then x1.5 each time (PLACEHOLDER curve)
+    /**
+     * The extension price stops here instead of running past what a 64 bit number holds. A
+     * quadrillion is far past anything he can earn, and it leaves room for the percentage applied on
+     * top of it without overflowing.
+     */
+    const val MAX_STORAGE_PRICE = 1_000_000_000_000_000L
     const val AUTOMATION_MINUTES = 10
     const val AUTOMATION_MINUTES_PER_QUEST = 5
     const val UNITS_PER_CYCLE = 1
@@ -44,7 +50,14 @@ data class Slot(
     val producing: Boolean get() = product >= 0 && start > 0L
 }
 
-data class TickResult(val message: Msg, val slots: List<Pair<String, Int>>)
+data class TickResult(
+    /** what to say, or null when the only finishes were ones automation restarted by itself */
+    val message: Msg?,
+    /** slots that finished and stopped by themselves, so the site screen can play its sound */
+    val slots: List<Pair<String, Int>>,
+    /** the store is full and a slot is waiting for room */
+    val full: Boolean
+)
 
 data class BoostSlot(
     var boostId: String = "",
@@ -66,6 +79,10 @@ class GameState {
     var gold: Long = Tuning.START_GOLD
     var storageCap: Int = Tuning.START_STORAGE
     var storageExtensions: Int = 0
+    /** set once the store filling up has been said, so it is not said again every second */
+    var storageFullNoted: Boolean = false
+    /** the number of claims the quest baseline scan last ran for, so it does not run every second */
+    var baselinesScannedFor: Int = -1
     var estateLevel: Int = 0
     var ascensions: Int = 0
     var nextStoragePrice: Long = Tuning.STORAGE_EXTENSION_BASE_PRICE
@@ -132,6 +149,16 @@ class GameState {
 
     private fun applyPct(base: Long, percent: Long): Long = max(1L, base * (100L + percent) / 100L)
 
+    /**
+     * A percentage on money he receives, rounded up. Rounding down is what made about 150 of the
+     * quests pay nothing at all: one percent on a good that sells for 5 gold came to 5 again, so the
+     * reward did not exist until the good got expensive.
+     */
+    private fun applyPctUp(base: Long, percent: Long): Long {
+        val scaled = base * (100L + percent)
+        return max(1L, (scaled + 99L) / 100L)
+    }
+
     fun salesPct(location: String): Long = sumFor("SalesPrice", location = location).coerceIn(-90L, 900L)
     fun speedPct(location: String): Long = sumFor("ProductionSpeed", location = location).coerceIn(-90L, 900L)
     fun slotCostPct(location: String): Long =
@@ -147,7 +174,7 @@ class GameState {
         claimsOf("AutomationDuration").sumOf { it.rewardValue.toInt() }
 
     fun salePrice(p: Prod): Long =
-        applyPct(p.sale, salesPct(p.location) + princessFavour.toLong())
+        applyPctUp(p.sale, salesPct(p.location) + princessFavour.toLong())
 
     fun productionTimeSec(p: Prod): Int =
         max(1L, p.timeSec.toLong() * (100L + speedPct(p.location)) / 100L).toInt()
@@ -161,6 +188,7 @@ class GameState {
     fun chestBonusPct(): Long = sumFor("TreasureChestValue").coerceIn(0L, 900L)
 
     fun applyPctPublic(base: Long, percent: Long): Long = applyPct(base, percent)
+    fun applyPctUpPublic(base: Long, percent: Long): Long = applyPctUp(base, percent)
 
     // ---- prices ---------------------------------------------------------------------------
 
@@ -253,7 +281,9 @@ class GameState {
             s.storageExtensions = o.optInt("storageExtensions", 0)
             s.estateLevel = o.optInt("estateLevel", 0)
             s.ascensions = o.optInt("ascensions", 0)
+            // a save written before the price was capped can hold a wrapped negative price
             s.nextStoragePrice = o.optLong("nextStoragePrice", Tuning.STORAGE_EXTENSION_BASE_PRICE)
+                .coerceIn(1L, Tuning.MAX_STORAGE_PRICE)
             o.optJSONObject("storage")?.let { st -> st.keys().forEach { k -> s.storage[k.toInt()] = st.getInt(k) } }
             o.optJSONObject("sold")?.let { st -> st.keys().forEach { k -> s.sold[k.toInt()] = st.getLong(k) } }
             o.optJSONObject("produced")?.let { st -> st.keys().forEach { k -> s.produced[k.toInt()] = st.getLong(k) } }
@@ -313,15 +343,52 @@ class GameState {
 object Engine {
 
     private fun saveFile(ctx: Context) = File(ctx.filesDir, "game.json")
+    private fun saveTemp(ctx: Context) = File(ctx.filesDir, "game.json.tmp")
+    private fun saveBackup(ctx: Context) = File(ctx.filesDir, "game.json.bak")
 
-    fun load(ctx: Context): GameState {
-        val f = saveFile(ctx)
-        if (!f.exists()) return GameState()
-        return runCatching { GameState.fromJson(JSONObject(f.readText())) }.getOrElse { GameState() }
+    /** the state he plays, and what to tell him if the save had to be recovered or was lost */
+    data class Loaded(val state: GameState, val note: Msg?)
+
+    /**
+     * Reads the save. The last good copy is kept beside it, because a round that cannot be read is
+     * not the same thing as a round that was never started: it used to be replaced with a fresh
+     * game without a word, and the fresh game was then written over the top of it.
+     */
+    fun load(ctx: Context): Loaded =
+        loadFrom(saveFile(ctx), saveBackup(ctx)) { save(ctx, it) }
+
+    fun loadFrom(main: File, backup: File, restore: (GameState) -> Unit): Loaded {
+        read(main)?.let { return Loaded(it, null) }
+        read(backup)?.let {
+            // put the good copy back in place before anything else can be written over it
+            restore(it)
+            return Loaded(it, Msg(R.string.save_restored))
+        }
+        return Loaded(GameState(), if (main.exists()) Msg(R.string.save_unreadable) else null)
     }
 
-    fun save(ctx: Context, s: GameState) {
-        runCatching { saveFile(ctx).writeText(s.toJson().toString()) }
+    private fun read(f: File): GameState? {
+        if (!f.exists()) return null
+        return runCatching { GameState.fromJson(JSONObject(f.readText())) }.getOrNull()
+    }
+
+    /**
+     * Writes the save so a kill mid write cannot leave a half written file: the new state goes to a
+     * temporary file first and is then moved into place in one step, and the file it replaces is
+     * kept as the backup.
+     */
+    fun save(ctx: Context, s: GameState) = saveTo(saveFile(ctx), saveTemp(ctx), saveBackup(ctx), s)
+
+    fun saveTo(main: File, temp: File, backup: File, s: GameState) {
+        runCatching {
+            val json = s.toJson().toString()
+            temp.writeText(json)
+            if (main.exists() && read(main) != null) main.copyTo(backup, overwrite = true)
+            if (!temp.renameTo(main)) {
+                main.writeText(json)
+                temp.delete()
+            }
+        }
     }
 
     // ---- locations ------------------------------------------------------------------------
@@ -378,7 +445,7 @@ object Engine {
 
     // ---- production -----------------------------------------------------------------------
 
-    private fun hasIngredients(s: GameState, p: Prod): Boolean =
+    fun hasIngredients(s: GameState, p: Prod): Boolean =
         p.ingredients.all { (ingName, need) ->
             val ing = Data.productNamed(ingName)
             ing != null && (s.storage[ing.id] ?: 0) >= need
@@ -397,7 +464,9 @@ object Engine {
         if (slot.product < 0) return Msg(R.string.choose_product_first, sound = "error")
         val p = Data.product(slot.product) ?: return Msg(R.string.unknown_product, sound = "error")
         if (slot.producing) return Msg(R.string.already_producing, listOf(p.display), "error")
-        if (s.storageUsed() >= s.storageCap) return Msg(R.string.storage_full, sound = "error")
+        if (s.storageUsed() >= s.storageCap) {
+            return Msg(R.string.storage_full, listOf(storageContents(s)), "error")
+        }
         if (!hasIngredients(s, p)) return Msg(R.string.not_enough_ingredients, listOf(p.display), "error")
         takeIngredients(s, p)
         slot.start = now
@@ -410,42 +479,81 @@ object Engine {
         var finished = 0
         val names = mutableListOf<String>()
         val done = mutableListOf<Pair<String, Int>>()
+        var full = false
         for ((locName, st) in s.locations) {
             if (!st.owned) continue
             for ((slotIndex, slot) in st.slots.withIndex()) {
-                if (!slot.producing) continue
                 val p = Data.product(slot.product) ?: continue
+
+                // Automation that a full store stopped carries on by itself as soon as there is
+                // room again. It restarts from now, so the stalled time earns nothing and is not
+                // counted twice, and autoUntil is left alone, so the ten minutes he bought are
+                // not restarted either.
+                if (!slot.producing) {
+                    if (slot.autoUntil in 1..now) {
+                        slot.autoUntil = 0L
+                    } else if (slot.autoUntil > now) {
+                        if (s.storageUsed() + s.unitsPerCycle(p) <= s.storageCap && hasIngredients(s, p)) {
+                            takeIngredients(s, p)
+                            slot.start = now
+                            slot.durSec = s.productionTimeSec(p)
+                            slot.count = s.unitsPerCycle(p)
+                        } else if (s.storageUsed() + s.unitsPerCycle(p) > s.storageCap) {
+                            // waiting for room: this is the moment worth telling him about
+                            full = true
+                        }
+                    }
+                }
+                if (!slot.producing) continue
+                // Automation keeps producing until the minutes he paid for run out, so catching up
+                // after the app was closed has to stop there rather than at the first cycle it
+                // missed, or the rest of the automation is lost.
+                val catchUpTo = if (slot.autoUntil > 0L) min(now, slot.autoUntil) else now
                 var guard = 0
                 while (slot.producing && guard < 500) {
                     guard++
                     val doneAt = slot.start + slot.durSec * 1000L
-                    if (now < doneAt) break
+                    if (catchUpTo < doneAt) break
                     if (s.storageUsed() + slot.count > s.storageCap) {
                         slot.start = 0L
+                        full = true
                         break
                     }
                     s.storage[p.id] = (s.storage[p.id] ?: 0) + slot.count
                     s.produced[p.id] = (s.produced[p.id] ?: 0L) + slot.count
                     finished++
-                    names.add(p.display)
-                    done.add(locName to slotIndex)
-                    if (slot.autoUntil > now && hasIngredients(s, p)) {
+                    if (slot.autoUntil > doneAt && hasIngredients(s, p)) {
+                        // automation restarted it by itself, which is not worth a word
                         takeIngredients(s, p)
                         slot.start = doneAt
                     } else {
+                        // he started this one and it is done
+                        names.add(p.display)
+                        done.add(locName to slotIndex)
                         slot.start = 0L
                         break
                     }
                 }
-                if (slot.producing && slot.autoUntil in 1..now) {
+                // the minutes he paid for are gone: stop the cycle if one is running, and clear the
+                // timer either way, so an expired automation is not counted as an automation
+                if (slot.autoUntil in 1..now) {
                     slot.start = 0L
                     slot.autoUntil = 0L
                 }
             }
         }
+        // the store filling up is the one thing he wants to hear about, said once, and it says
+        // what is in there so he knows what to sell
+        val justFilled = full && !s.storageFullNoted
+        s.storageFullNoted = full
+        if (justFilled) {
+            return TickResult(Msg(R.string.storage_full, listOf(storageContents(s))), emptyList(), true)
+        }
         if (finished == 0) return null
+        // only automation finished: quiet, so a three second cycle does not talk every three seconds
+        if (names.isEmpty()) return TickResult(null, emptyList(), false)
         val summary = names.groupingBy { it }.eachCount().entries.joinToString(", ") { "${it.value} ${it.key}" }
-        return TickResult(Msg(R.string.production_finished, listOf(summary)), done)
+        return TickResult(Msg(R.string.production_finished, listOf(summary)), done, false)
     }
 
     fun automate(s: GameState, name: String, slotIndex: Int, now: Long): Msg {
@@ -491,6 +599,17 @@ object Engine {
         return Msg(R.string.sold, listOf(n, p.display, fmt(unit * n)), "selling_goods")
     }
 
+    /** what selling the whole storage would fetch right now, so the city can say it before he commits */
+    fun sellAllValue(s: GameState): Long {
+        var total = 0L
+        for ((id, have) in s.storage) {
+            if (have <= 0) continue
+            val p = Data.product(id) ?: continue
+            total += s.salePrice(p) * have
+        }
+        return total
+    }
+
     fun sellAll(s: GameState): Msg {
         var total = 0L
         val lines = mutableListOf<String>()
@@ -515,6 +634,7 @@ object Engine {
         s.storageExtensions++
         s.storageCap += s.storageExtensionSize()
         s.nextStoragePrice = max(s.nextStoragePrice + 1, s.nextStoragePrice * 3 / 2)
+            .coerceAtMost(Tuning.MAX_STORAGE_PRICE)
         return Msg(R.string.storage_now, listOf(fmt(s.storageCap.toLong()), s.storageExtensionSize()), "storage_up")
     }
 
@@ -527,6 +647,10 @@ object Engine {
 
     /** called whenever the board changes: a step that has just opened starts counting from zero */
     fun ensureBaselines(s: GameState) {
+        // only a claim can open a step, so the scan only has to run when one is added, and this
+        // runs once a second for the whole time the app is open
+        if (s.baselinesScannedFor == s.claims.size) return
+        s.baselinesScannedFor = s.claims.size
         for (q in Data.quests) {
             if (s.claims.contains(q.id)) continue
             if (!accumulating(q.taskType)) continue
@@ -558,7 +682,7 @@ object Engine {
         "MinResetCount" -> s.ascensions.toLong()
         "QuestCompleted" -> s.claims.size.toLong()
         "HaveRecipe" -> {
-            val p = Data.productNamed(q.taskProduct)
+            val p = Data.productNamed(questProduct(s, q))
             if (p != null && s.recipes.contains(p.id)) 1L else 0L
         }
         "HaveDepartment" -> {
@@ -567,9 +691,6 @@ object Engine {
         }
         else -> 0L
     }
-
-    /** the product a quest is really about: after a reroll it is the new one, not the original */
-    fun questProduct(s: GameState, q: QuestDef): String = s.rerolled[q.id] ?: q.taskProduct
 
     fun questProgress(s: GameState, q: QuestDef): Long {
         var raw = rawProgress(s, q)
@@ -583,9 +704,9 @@ object Engine {
 
     fun chainUnlocked(s: GameState, q: QuestDef): Boolean {
         if (q.index <= 0) return true
-        return Data.quests
-            .filter { it.group == q.group && it.index < q.index }
-            .all { s.claims.contains(it.id) }
+        // only the steps below it in its own chain matter, and there are a dozen of those, not all of them
+        val chain = Data.questsByGroup[q.group] ?: return true
+        return chain.all { it.index >= q.index || s.claims.contains(it.id) }
     }
 
     /** Every quest that is currently the next one in its chain and has not been claimed. */
@@ -670,12 +791,20 @@ object Engine {
         s.claims.add(questId)
         ensureBaselines(s)
         var extra = ""
-        if (q.rewardType == "InstantMoney") {
+        val doublesBagOfGold = q.taskType == "MinMoneyInBank" && q.rewardType == "InstantMoney"
+        if (q.rewardType == "InstantMoney" && !doublesBagOfGold) {
             s.gold += q.rewardValue
             extra = fmt(q.rewardValue.toLong())
         }
-        return if (extra.isEmpty()) Msg(R.string.quest_claimed, listOf(describeQuest(s, q)), "boost_activated")
-        else Msg(R.string.quest_claimed_gold, listOf(describeQuest(s, q), extra), "boost_activated")
+        return when {
+            doublesBagOfGold -> Msg(
+                R.string.quest_claimed_bag_of_gold,
+                listOf(describeQuest(s, q), fmt(bagOfGoldRate(s))),
+                "boost_activated"
+            )
+            extra.isEmpty() -> Msg(R.string.quest_claimed, listOf(describeQuest(s, q)), "boost_activated")
+            else -> Msg(R.string.quest_claimed_gold, listOf(describeQuest(s, q), extra), "boost_activated")
+        }
     }
 
     fun isComplete(s: GameState, q: QuestDef): Boolean = questProgress(s, q) >= q.taskValue
@@ -688,18 +817,40 @@ object Engine {
         val q = Data.quest(questId) ?: return Msg(R.string.unknown_quest, sound = "error")
         val cost = s.rerollCost()
         if (s.gold < cost) return Msg(R.string.reroll_costs, listOf(fmt(cost), fmt(s.gold)), "error")
-        val pool = Data.quests.filter {
-            it.group != q.group && it.index == q.index && it.taskType == q.taskType &&
-                !s.claims.contains(it.id) && chainUnlocked(s, it)
-        }
+        val pool = rerollPool(s, q)
         if (pool.isEmpty()) return Msg(R.string.reroll_none, sound = "error")
         s.gold -= cost
         val next = pool[Random.nextInt(pool.size)]
         s.rerolled[questId] = next.taskProduct
-        // the new product starts from zero, so what he hears and what is counted are the same thing
+        // the count starts again on the new product, the same way a freshly opened step does
         if (accumulating(q.taskType)) s.questBaseline[questId] = rawProgress(s, q)
         return Msg(R.string.rerolled, listOf(describeQuest(next), fmt(cost)))
     }
+
+    /** what a reroll could move this quest to: another group, same step, same kind of task */
+    fun rerollPool(s: GameState, q: QuestDef): List<QuestDef> = Data.quests.filter {
+        it.group != q.group && it.index == q.index && it.taskType == q.taskType &&
+            !s.claims.contains(it.id) && chainUnlocked(s, it)
+    }
+
+    /** a reroll row is only offered where there is somewhere to reroll to */
+    fun canReroll(s: GameState, q: QuestDef): Boolean = rerollPool(s, q).isNotEmpty()
+
+    /** the product a quest is really about: after a reroll it is the new one, not the original */
+    fun questProduct(s: GameState, q: QuestDef): String = s.rerolled[q.id] ?: q.taskProduct
+
+    /**
+     * What is in the store, in the order the city lists it, so a full store says what to sell
+     * rather than only that it is full.
+     */
+    fun storageContents(s: GameState): String =
+        stockedGoods(s).mapNotNull { (id, have) ->
+            Data.product(id)?.let { Texts.s(R.string.count_then_name, have, it.display) }
+        }.joinToString(Texts.s(R.string.list_separator))
+
+    /** a site's name, or "every site" when a reward is not tied to one: the data says "None" */
+    fun siteOrEvery(name: String): String =
+        if (name.isEmpty() || name == "None") Texts.s(R.string.every_site) else Data.siteName(name)
 
     fun describeQuest(q: QuestDef): String = describeQuest(null, q)
 
@@ -716,20 +867,24 @@ object Engine {
             else -> q.taskType
         }
         val reward = when (q.rewardType) {
-            "SalesPrice" -> Texts.s(R.string.quest_reward_sales, q.rewardValue, Data.siteName(q.affectedLocation))
+            "SalesPrice" -> Texts.s(R.string.quest_reward_sales, q.rewardValue, siteOrEvery(q.affectedLocation))
             "ProductionOutput" -> Texts.s(R.string.quest_reward_output, Data.displayOf(q.affectedProduct))
-            "ProductionSpeed" -> Texts.s(R.string.quest_reward_speed, -q.rewardValue, Data.siteName(q.affectedLocation))
+            "ProductionSpeed" -> Texts.s(R.string.quest_reward_speed, -q.rewardValue, siteOrEvery(q.affectedLocation))
             "AutomationDuration" -> Texts.s(R.string.quest_reward_automation_duration, q.rewardValue)
-            "AutomationCosts" -> Texts.s(R.string.quest_reward_automation_cost, -q.rewardValue, Data.siteName(q.affectedLocation))
-            "BuildingCosts" -> Texts.s(R.string.quest_reward_slot_cost, -q.rewardValue, Data.siteName(q.affectedLocation))
-            "ExpansionAndAutomationCosts" -> Texts.s(R.string.quest_reward_slot_and_automation_cost, -q.rewardValue, Data.siteName(q.affectedLocation))
+            "AutomationCosts" -> Texts.s(R.string.quest_reward_automation_cost, -q.rewardValue, siteOrEvery(q.affectedLocation))
+            "BuildingCosts" -> Texts.s(R.string.quest_reward_slot_cost, -q.rewardValue, siteOrEvery(q.affectedLocation))
+            "ExpansionAndAutomationCosts" -> Texts.s(R.string.quest_reward_slot_and_automation_cost, -q.rewardValue, siteOrEvery(q.affectedLocation))
             "RecipeCost" -> Texts.s(R.string.quest_reward_recipe_cost, q.rewardValue, Data.displayOf(q.affectedProduct))
             "StoragePrices" -> Texts.s(R.string.quest_reward_storage_cost, -q.rewardValue)
-            "InstantMoney" -> Texts.s(R.string.quest_reward_gold, q.rewardValue)
+            "InstantMoney" -> if (q.taskType == "MinMoneyInBank") {
+                Texts.s(R.string.quest_reward_gold)
+            } else {
+                Texts.s(R.string.quest_reward_gold, q.rewardValue)
+            }
             "QuickBoostSlots" -> Texts.s(R.string.quest_reward_boost_slot)
             "QuickBoostDuration" -> Texts.s(R.string.quest_reward_boost_duration, q.rewardValue)
             "TreasureChestValue" -> Texts.s(R.string.quest_reward_chest, q.rewardValue)
-            "RefreshAll" -> Texts.s(R.string.quest_reward_refresh, Data.siteName(q.affectedLocation))
+            "RefreshAll" -> Texts.s(R.string.quest_reward_refresh, siteOrEvery(q.affectedLocation))
             else -> q.rewardType
         }
         return Texts.s(R.string.quest_line, task, reward)
@@ -743,15 +898,20 @@ object Engine {
 
     fun princessCanClaim(s: GameState, now: Long): Boolean = utcDay(now) > s.princessLastGiftDay
 
+    /** when the next princess gift opens: the first moment of the next UTC day */
+    fun princessNextGiftAt(now: Long): Long = (utcDay(now) + 1) * 86_400_000L
+
     fun princessVisit(s: GameState, now: Long): Msg {
         val today = utcDay(now)
         if (today <= s.princessLastGiftDay) return Msg(R.string.princess_already, sound = "error")
         val missed = s.princessLastGiftDay != 0L && today - s.princessLastGiftDay > 1
         if (missed) s.princessFavour = 0
+        // the amount is worked out from the gifts he has taken so far, so the first one is the
+        // base and each day adds another step: 100, then 200, then 300
+        val gift = princessGift(s)
         s.princessStamp++
         s.princessFavour = min(Tuning.PRINCESS_FAVOUR_MAX, s.princessFavour + Tuning.PRINCESS_FAVOUR_PER_GIFT)
         s.princessLastGiftDay = today
-        val gift = princessGift(s)
         s.gold += gift
         return Msg(R.string.princess_gift, listOf(fmt(gift), s.princessFavour), "gem")
     }
@@ -770,6 +930,15 @@ object Engine {
             worth += p.sale * count
         }
         return needs to worth * Tuning.ESTATE_GOLD_MULTIPLIER
+    }
+
+    /** how much of each required good he already has, in the same order as estateRequirements */
+    fun estateHeld(s: GameState): List<Int> {
+        val req = estateRequirements(s) ?: return emptyList()
+        return req.first.map { (name, _) ->
+            val p = Data.productNamed(name)
+            if (p == null) 0 else s.storage[p.id] ?: 0
+        }
     }
 
     fun buildEstateWithProducts(s: GameState): Msg {
@@ -802,6 +971,21 @@ object Engine {
 
     // ---- boosts ---------------------------------------------------------------------------
 
+    /**
+     * How many have-X-gold quests he has claimed. Each one doubles what Bag of Gold pays, so the
+     * count of them is the number of doublings. Read from the quest data rather than a list of
+     * thresholds, so a changed threshold stays right.
+     */
+    fun bagOfGoldRungs(s: GameState): Int = s.claims.mapNotNull { Data.quest(it) }
+        .count { it.taskType == "MinMoneyInBank" && it.rewardType == "InstantMoney" }
+
+    /** what a gold-a-minute boost pays now: its own rate, doubled once per rung he has claimed */
+    fun boostGoldRate(s: GameState, b: BoostDef): Long =
+        if (b.rewardType == "InstantMoney") b.value.toLong() shl bagOfGoldRungs(s) else b.value.toLong()
+
+    fun bagOfGoldRate(s: GameState): Long =
+        Data.boosts.firstOrNull { it.rewardType == "InstantMoney" }?.let { boostGoldRate(s, it) } ?: 0L
+
     fun boostCost(s: GameState): Long {
         val progress = 1 + s.locations.values.count { it.owned } + (s.recipes.size / 8)
         return Tuning.BOOST_BASE_COST * progress * (1 + s.ascensions)
@@ -813,11 +997,7 @@ object Engine {
         if (!b.lockedAtStart) return true
         return when (b.requirement) {
             "HaveDepartment" -> s.locations[b.requiredLocation]?.owned == true
-            "MinProduced" -> {
-                val p = Data.productNamed(b.requiredProduct)
-                p != null && (s.produced[p.id] ?: 0L) >= 12
-            }
-            "MinSold" -> {
+            "MinProduced", "MinSold" -> {
                 val p = Data.productNamed(b.requiredProduct)
                 p != null && (s.sold[p.id] ?: 0L) >= 12
             }
@@ -854,7 +1034,7 @@ object Engine {
             if (elapsedMs <= 0) continue
             val seconds = (elapsedMs / 1000L)
             // per-minute rate spread over seconds, remainder carried so a minute pays its rate exactly
-            val owed = (b.value.toLong() * seconds) / 60L - slot.paid
+            val owed = (boostGoldRate(s, b) * seconds) / 60L - slot.paid
             if (owed > 0) {
                 slot.paid += owed
                 slot.remainder += owed
@@ -887,10 +1067,12 @@ object Engine {
 
     fun chestAvailable(s: GameState, now: Long): Boolean = s.chestAt in 1..now
 
+    /** what the waiting chest holds, so the map can say it before he opens it */
+    fun chestValue(s: GameState): Long = s.applyPctUpPublic(s.chestGold, s.chestBonusPct())
+
     fun openChest(s: GameState, now: Long): Msg {
         if (!chestAvailable(s, now)) return Msg(R.string.no_chest, sound = "error")
-        val bonusPct = s.chestBonusPct()
-        val gold = s.applyPctPublic(s.chestGold, bonusPct)
+        val gold = chestValue(s)
         s.gold += gold
         s.chestsOpened++
         scheduleChest(s, now)
@@ -915,20 +1097,42 @@ object Engine {
         s.claims.clear()
         s.claims.addAll(kept)
         s.questBaseline.clear()
+        // the ladder starts again, so the baselines have to be taken again
+        s.baselinesScannedFor = -1
         return Msg(R.string.ascended, listOf(s.ascensions + 1, kept.size))
     }
 
     /** numbers are written out in full: million, billion, trillion, never M, B or T */
     fun fmt(v: Long): String {
-        if (v >= 1_000_000_000_000L) {
-            return Texts.s(R.string.number_trillion, String.format("%.2f", v / 1_000_000_000_000.0))
+        if (v < 0L) {
+            val minus = "-"
+            return minus + fmt(-v)
         }
-        if (v >= 1_000_000_000L) {
-            return Texts.s(R.string.number_billion, String.format("%.2f", v / 1_000_000_000.0))
+        return when {
+            v >= 1_000_000_000_000L -> Texts.s(R.string.number_trillion, scaled(v, 1_000_000_000_000L, 2))
+            v >= 1_000_000_000L -> Texts.s(R.string.number_billion, scaled(v, 1_000_000_000L, 2))
+            v >= 1_000_000L -> Texts.s(R.string.number_million, scaled(v, 1_000_000L, 1))
+            else -> v.toString()
         }
-        if (v >= 1_000_000L) {
-            return Texts.s(R.string.number_million, String.format("%.1f", v / 1_000_000.0))
+    }
+
+    /**
+     * The same numbers as before, worked out with whole numbers only: money never goes near a
+     * floating point value, so nothing can round silently at the top of the ladder, and the decimal
+     * point stays a point whatever language the phone is set to.
+     */
+    private fun scaled(v: Long, unit: Long, decimals: Int): String {
+        val scale = if (decimals == 2) 100L else 10L
+        var whole = v / unit
+        var frac = ((v % unit) * scale + unit / 2) / unit
+        if (frac >= scale) {
+            whole += 1
+            frac -= scale
         }
-        return v.toString()
+        val fracText = if (decimals == 2) frac.toString().padStart(2, '0') else frac.toString()
+        val point = '.'
+        val out = StringBuilder()
+        out.append(whole).append(point).append(fracText)
+        return out.toString()
     }
 }

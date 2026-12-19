@@ -37,11 +37,11 @@ void check_text(const string &in got, const string &in want, const string &in wh
 }
 
 void test_tables() {
-	check_eq(ck_products.length(), 48, "48 products in the tables");
+	check_eq(ck_products.length(), 52, "52 products in the tables");
 	check_eq(ck_sites.length(), 8, "8 sites in the tables");
-	check_eq(ck_quests.length(), 725, "725 quests in the tables");
+	check_eq(ck_quests.length(), 789, "789 quests in the tables");
 	check_eq(ck_boosts.length(), 20, "20 boosts in the tables");
-	check_eq(ck_estates.length(), 14, "14 estate levels in the tables");
+	check_eq(ck_estates.length(), 20, "20 estate levels in the tables");
 	check_eq(ck_product_pos("Logs"), 10, "Logs is product 10 in table order");
 	check_eq(ck_product_by_id(13), 0, "Coal has id 13 and sits first");
 	check_eq(ck_site_pos("Lumberyard"), 5, "Lumberyard is site 5 in table order");
@@ -51,6 +51,15 @@ void test_tables() {
 	check_eq(ck_products[ladder].ing_name.length(), 2, "a ladder takes two ingredients");
 	check_text(ck_products[ladder].ing_name[0], "Timber", "the ladder's first ingredient is Timber");
 	check_eq(ck_products[ladder].ing_count[0], 2, "and two of them");
+	// The four goods above the Crown came in with the Android port's 0.9.22 tables.
+	for (uint i = 0; i < 4; i++) {
+		string name = i == 0 ? "Regalia" : i == 1 ? "Sceptre" : i == 2 ? "Throne" : "Reliquary";
+		check(ck_product_pos(name) >= 0, "the table has " + name);
+	}
+	// A bank rung's target is past what a 32 bit number holds, so it has to be read as 64 bit.
+	int bank = ck_quest_pos("Bank20");
+	check(bank >= 0, "the last bank rung is in the tables");
+	check_eq(ck_quests[bank].task_value, 192000000000, "and its target is 192 billion, not a wrapped number");
 }
 
 void test_new_game() {
@@ -427,6 +436,62 @@ void test_online_rules() {
 	check(!ck_rank_can_set_motd(99), "a rank the server never gave may not either");
 }
 
+void test_zero_point_nine_twenty_two() {
+	// Percentage rewards round up, so a one percent quest on a cheap good pays something.
+	check_eq(ck_apply_pct(5, 1), 5, "rounding down leaves a one percent reward on 5 gold at 5");
+	check_eq(ck_apply_pct_up(5, 1), 6, "rounding up makes it 6");
+	CkState s;
+	ck_state_init(s);
+	int logs = ck_product_pos("Logs");
+	int64 base = ck_products[logs].sale;
+	s.princess_favour = 1;
+	check_eq(ck_sale_price(s, logs), ck_apply_pct_up(base, 1), "a sale price uses the rounding up version");
+	s.princess_favour = 0;
+
+	// The storage price stops at the cap instead of wrapping past what the number holds.
+	s.gold = 10000000000000000;
+	s.next_storage_price = CK_MAX_STORAGE_PRICE - 10;
+	ck_extend_storage(s);
+	check_eq(s.next_storage_price, CK_MAX_STORAGE_PRICE, "the extension price stops at the cap");
+	ck_extend_storage(s);
+	check_eq(s.next_storage_price, CK_MAX_STORAGE_PRICE, "and stays there however many he buys");
+	check(ck_storage_extension_price(s) > 0, "so the price he is asked for never goes to nothing");
+
+	// Bag of Gold doubles once for every bank rung claimed.
+	CkState b;
+	ck_state_init(b);
+	check_eq(ck_bag_rate(b), 200, "Bag of Gold starts at 200 gold a minute");
+	int rung = ck_quest_pos("Bank1");
+	check(rung >= 0, "the first bank rung is in the tables");
+	b.gold = 100000;
+	CkMsg@ m = ck_claim(b, rung);
+	check_eq(b.gold, 100000, "claiming a bank rung pays no gold of its own");
+	check(m.text.find("Bag of Gold now pays") >= 0, "it says what Bag of Gold pays now instead");
+	check(ck_describe_quest(b, rung).find("double your Bag of Gold rate") >= 0, "and the quest reads as a doubling, not as 100 gold");
+	check_eq(ck_bag_rate(b), 400, "and one rung doubles the rate to 400");
+	for (uint i = 0; i < ck_quests.length(); i++) {
+		if (ck_quests[i].task_type != "MinMoneyInBank") continue;
+		if (ck_quests[i].reward_type != "InstantMoney") continue;
+		b.claims[i] = true;
+	}
+	check_eq(ck_bag_rungs(b), 20, "there are twenty rungs to claim");
+	check_eq(ck_bag_rate(b), 209715200, "twenty of them make it 209,715,200 a minute");
+
+	// And the boost actually pays at the doubled rate.
+	CkState p;
+	ck_state_init(p);
+	int bag = -1;
+	for (uint i = 0; i < ck_boosts.length(); i++) if (ck_boosts[i].reward_type == "InstantMoney") bag = int(i);
+	check(bag >= 0, "the bag of gold boost is in the tables");
+	p.claims[rung] = true;
+	int64 now = 1000000000000;
+	p.boost_slots[0].id = ck_boosts[bag].id;
+	p.boost_slots[0].started_at = now - 60000;
+	p.boost_slots[0].expires_at = now + 60000;
+	int64 gained = ck_tick_boosts(p, now);
+	check_eq(gained, 400, "a minute of the doubled bag of gold pays 400, not 200");
+}
+
 void main() {
 	ck_data_init();
 	println("tables loaded: " + ck_products.length() + " products, " + ck_quests.length() + " quests");
@@ -444,6 +509,7 @@ void main() {
 	test_buffers();
 	test_leaderboard_rules();
 	test_online_rules();
+	test_zero_point_nine_twenty_two();
 	if (failed) {
 		println("CRAFTING KINGDOM FAILED after " + checks_run + " checks");
 	} else {

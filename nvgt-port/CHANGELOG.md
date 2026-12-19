@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.0, December 2026
+
+The Android port's 0.9.22 tables, and the three fixes that change what a player earns.
+
+- **The tables are 0.9.22's**: 52 products, 789 quests, 20 estate levels. That brings the four goods
+  above the Crown (Regalia, Sceptre, Throne, Reliquary) with their chains, the eight gold rungs up to
+  192 billion, and the gentler quest scaling that goes with them. `gamedata.json` is now that port's
+  file, and `gen_data.py` reads the big quest targets as 64 bit numbers, which the last gold rungs
+  need.
+- **Percentage rewards round up.** Rounding down meant a one percent reward on a cheap good came to
+  the same price again, so about 150 quests paid nothing at all. A sale price is worked out with
+  rounding up now, as it is in the Android game.
+- **The storage extension price stops at a quadrillion** instead of growing by half for ever and
+  eventually running past what a 64 bit number holds.
+- **Bag of Gold doubles.** Every "have this much gold in the bank" quest claimed doubles what it
+  pays a minute, from 200 up, twenty times over to 209,715,200. Those quests no longer pay flat
+  gold; they say what the rate is now instead. The doubling is worked out from the quests already
+  claimed, so an older save picks it up as it loads.
+- The selftest and the tests check the new counts, that the four goods are in the tables, that a
+  bank rung's 192 billion target is read as a 64 bit number, the rounding, the cap, the twenty
+  doublings and the doubled payment.
+
 ## 1.9, December 2026
 
 More to look at, none of it changing the game underneath.
