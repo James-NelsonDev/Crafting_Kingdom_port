@@ -698,7 +698,7 @@ fun buildItems(
                         navigate(Screen.Location(screen.location))
                     })
                 } else {
-                    items.add(Item(Texts.s(R.string.product_locked_line, p.display, Engine.fmt(s.recipePrice(p)))) {
+                    items.add(Item(ProductLine.locked(p)) {
                         act(Engine.unlockRecipe(s, screen.location, p.id))
                     })
                 }

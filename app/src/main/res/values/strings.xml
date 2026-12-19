@@ -127,6 +127,9 @@
     <string name="product_line">%1$s, %2$s gold each, %3$s</string>
     <string name="product_line_needs">%1$s, %2$s gold each, %3$s. Needs %4$s</string>
     <string name="product_locked_line">%1$s, locked, unlock for %2$s gold</string>
+    <string name="product_line_desc">%1$s, %2$s. %3$s gold each, %4$s</string>
+    <string name="product_line_desc_needs">%1$s, %2$s. %3$s gold each, %4$s. Needs %5$s</string>
+    <string name="product_locked_line_desc">%1$s, %2$s. Locked, unlock for %3$s gold</string>
     <string name="picker_header">Choose a product for slot %1$d.</string>
 
     <!-- ===== the city, where goods are sold ===== -->
@@ -332,4 +335,53 @@
     <string name="sell_amount_letters">That has letters or symbols in it. Type digits only, for example 250.</string>
     <string name="sell_amount_zero">Zero sells nothing. Type at least one.</string>
     <string name="sell_amount_too_many">You only have %1$s %2$s. Type %1$s or less.</string>
+    <!-- ===== what each product is, one short line each ===== -->
+    <string name="product_desc_Logs">Wood cut from trees</string>
+    <string name="product_desc_Timber">Logs sawn into beams</string>
+    <string name="product_desc_Ladder">Two rails and rungs, for reaching higher shelves</string>
+    <string name="product_desc_FishingRod">A rod and line for catching fish</string>
+    <string name="product_desc_Grain">Wheat from the field</string>
+    <string name="product_desc_Meat">Fresh meat from farm animals</string>
+    <string name="product_desc_Leather">Animal hide, tanned until it is soft</string>
+    <string name="product_desc_Wool">Fleece sheared from sheep</string>
+    <string name="product_desc_Salt">Rock salt from the mine</string>
+    <string name="product_desc_SilverOre">Rock with silver in it, before the furnace</string>
+    <string name="product_desc_GoldOre">Rock with gold in it, before the furnace</string>
+    <string name="product_desc_RawDiamonds">Rough diamonds, still uncut</string>
+    <string name="product_desc_Coal">Black rock that burns hot, used to smelt ore</string>
+    <string name="product_desc_Stone">Blocks of stone from the quarry</string>
+    <string name="product_desc_IronOre">Rock with iron in it, before the furnace</string>
+    <string name="product_desc_CopperOre">Rock with copper in it, before the furnace</string>
+    <string name="product_desc_MetalParts">Small metal pieces: nails, hinges and brackets</string>
+    <string name="product_desc_Tools">Hammers, saws and chisels</string>
+    <string name="product_desc_Armor">Layered metal and leather armor</string>
+    <string name="product_desc_Weapon">A blade and a hilt, ready to fight with</string>
+    <string name="product_desc_Pot">A copper cooking pot</string>
+    <string name="product_desc_SilverNecklace">A silver chain to wear around the neck</string>
+    <string name="product_desc_Diamonds">Diamonds cut and polished</string>
+    <string name="product_desc_DiamondRing">A gold ring set with a diamond</string>
+    <string name="product_desc_Metal">Iron smelted into metal</string>
+    <string name="product_desc_Copper">Copper smelted from its ore</string>
+    <string name="product_desc_Silver">Silver smelted from its ore</string>
+    <string name="product_desc_Gold">Gold smelted from its ore, the richest metal here</string>
+    <string name="product_desc_Fabric">Woven cloth, ready to be sewn</string>
+    <string name="product_desc_Clothes">Finished clothes to wear</string>
+    <string name="product_desc_Food">A meal made from meat and salt</string>
+    <string name="product_desc_Belt">A leather belt with a metal buckle</string>
+    <string name="product_desc_Barrel">Wooden staves and metal hoops, for storing things</string>
+    <string name="product_desc_Cart">A wooden cart on wheels, for hauling loads</string>
+    <string name="product_desc_Cheese">A hard cheese made at the farm</string>
+    <string name="product_desc_Stew">A hot stew of meat and cheese</string>
+    <string name="product_desc_CutStone">Stone cut square and smooth for building</string>
+    <string name="product_desc_MarbleBlock">A polished block of marble</string>
+    <string name="product_desc_Quartz">Clear quartz crystal from the mine</string>
+    <string name="product_desc_PlatinumOre">Ore with platinum in it, the rarest metal</string>
+    <string name="product_desc_Steel">Iron and copper hardened into steel</string>
+    <string name="product_desc_Alloy">Steel, silver and gold melted into one strong metal</string>
+    <string name="product_desc_Horseshoe">A metal shoe for a horse</string>
+    <string name="product_desc_Sword">A long steel blade with a leather grip</string>
+    <string name="product_desc_Tiara">A silver tiara set with diamonds</string>
+    <string name="product_desc_Crown">The crown, of gold, silver and diamonds</string>
+    <string name="product_desc_Rug">A woven rug for the floor</string>
+    <string name="product_desc_Gown">A long gown of cloth and silver</string>
 </resources>

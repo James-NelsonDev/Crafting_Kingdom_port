@@ -36,7 +36,11 @@ class ProductLineTest {
         val plain = Data.products.first { it.ingredients.isEmpty() }
         val line = ProductLine.of(plain)
         assertFalse("it promised needs it does not have: $line", line.contains("Needs"))
-        assertEquals(Texts.s(R.string.product_line, plain.display, Engine.fmt(plain.sale), Durations.spoken(plain.timeSec.toLong())), line)
+        val description = ProductDescriptions.of(plain)!!
+        assertEquals(
+            Texts.s(R.string.product_line_desc, plain.display, description, Engine.fmt(plain.sale), Durations.spoken(plain.timeSec.toLong())),
+            line
+        )
     }
 
     @Test
