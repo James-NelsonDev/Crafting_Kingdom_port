@@ -120,6 +120,7 @@
     <string name="estate_gold_paid">Kamu membayar %1$s emas. Perkebunanmu sekarang tingkat %2$d.</string>
     <string name="boosts_header">Peningkatan. %1$d aktif dari %2$d. Aktivasi berharga %3$s emas.</string>
     <string name="boost_slot_active">Slot %1$d, %2$s, %3$s menit lagi</string>
+    <string name="boost_slot_active_effect">Slot %1$d, %2$s, %3$s menit lagi, %4$s</string>
     <string name="boost_slot_empty">Slot %1$d, kosong. Pilih Peningkatan</string>
     <string name="boost_line">%1$s, %2$s</string>
     <string name="boost_line_locked">%1$s, %2$s, terkunci</string>

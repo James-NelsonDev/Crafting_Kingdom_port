@@ -781,8 +781,7 @@ fun buildItems(
             )
             s.boostSlots.forEachIndexed { index, slot ->
                 if (slot.active) {
-                    val mins = ((slot.expiresAt - now) / 60000L).coerceAtLeast(0L)
-                    items.add(Item(Texts.s(R.string.boost_slot_active, index + 1, boostName(slot.boostId), mins)))
+                    items.add(Item(BoostLine.active(index + 1, slot, now)))
                 } else {
                     items.add(Item(Texts.s(R.string.boost_slot_empty, index + 1)) { })
                 }
