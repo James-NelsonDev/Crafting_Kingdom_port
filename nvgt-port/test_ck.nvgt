@@ -6,8 +6,10 @@
 #include "ck_save.nvgt"
 
 bool failed = false;
+int checks_run = 0;
 
 void check(bool ok, const string &in what) {
+	checks_run++;
 	if (!ok) {
 		println("FAIL " + what);
 		failed = true;
@@ -15,6 +17,7 @@ void check(bool ok, const string &in what) {
 }
 
 void check_eq(int64 got, int64 want, const string &in what) {
+	checks_run++;
 	if (got != want) {
 		println("FAIL " + what + ": got " + got + ", wanted " + want);
 		failed = true;
@@ -22,6 +25,7 @@ void check_eq(int64 got, int64 want, const string &in what) {
 }
 
 void check_text(const string &in got, const string &in want, const string &in what) {
+	checks_run++;
 	if (got != want) {
 		println("FAIL " + what + ": got [" + got + "], wanted [" + want + "]");
 		failed = true;
@@ -310,8 +314,8 @@ void main() {
 	test_ascend();
 	test_ascend_keeps_what_the_source_keeps();
 	if (failed) {
-		println("CRAFTING KINGDOM FAILED");
+		println("CRAFTING KINGDOM FAILED after " + checks_run + " checks");
 	} else {
-		println("CRAFTING KINGDOM OK");
+		println("CRAFTING KINGDOM OK: " + checks_run + " checks passed");
 	}
 }
