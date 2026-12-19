@@ -38,6 +38,7 @@
     <string name="quest_already_claimed">That reward is already yours. Reroll it for a new quest.</string>
     <string name="quest_claimed">Claimed %1$s.</string>
     <string name="quest_claimed_gold">Claimed %1$s. You also get %2$s gold.</string>
+    <string name="quest_claimed_bag_of_gold">Quest complete: %1$s. Bag of Gold now pays %2$s gold a minute.</string>
     <string name="reroll_costs">A reroll costs %1$s gold. You have %2$s.</string>
     <string name="reroll_none">There is no other quest of that step to reroll into.</string>
     <string name="rerolled">Rerolled into %1$s for %2$s gold.</string>
@@ -59,7 +60,7 @@
     <string name="quest_reward_slot_and_automation_cost">%1$d percent cheaper slots and automation at %2$s</string>
     <string name="quest_reward_recipe_cost">%1$d percent cheaper unlocking %2$s</string>
     <string name="quest_reward_storage_cost">%1$d percent cheaper storage</string>
-    <string name="quest_reward_gold">%1$d gold</string>
+    <string name="quest_reward_gold">double your Bag of Gold rate</string>
     <string name="quest_reward_boost_slot">one more boost slot</string>
     <string name="quest_reward_boost_duration">%1$d minutes longer boosts</string>
     <string name="quest_reward_chest">%1$d percent more gold in chests</string>
@@ -172,7 +173,7 @@
     <string name="boost_effect_speed">%1$d percent faster production at %2$s</string>
     <string name="boost_effect_slots">%1$d percent cheaper slots</string>
     <string name="boost_effect_unlocks">%1$d percent cheaper unlocks</string>
-    <string name="boost_effect_gold">%1$d gold a minute</string>
+    <string name="boost_effect_gold">%1$s gold a minute</string>
 
     <!-- ===== the castle, where quests are ===== -->
     <string name="castle_header">Castle. Quests. Showing %1$s. %2$d ready to claim.</string>

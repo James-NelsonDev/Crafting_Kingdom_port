@@ -579,7 +579,7 @@ fun boostRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) ->
     )
     s.boostSlots.forEachIndexed { index, slot ->
         if (slot.active) {
-            items.add(Item(BoostLine.active(index + 1, slot, now)))
+            items.add(Item(BoostLine.active(s, index + 1, slot, now)))
         } else {
             // no action: it is information, not a button that does nothing
             items.add(Item(Texts.s(R.string.boost_slot_empty, index + 1)))
@@ -588,9 +588,9 @@ fun boostRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) ->
     for (b in Data.boosts) {
         val unlocked = Engine.boostUnlocked(s, b)
         val text = if (unlocked) {
-            Texts.s(R.string.boost_line, boostName(b.id), boostEffectText(b))
+            Texts.s(R.string.boost_line, boostName(b.id), boostEffectText(s, b))
         } else {
-            Texts.s(R.string.boost_line_locked, boostName(b.id), boostEffectText(b))
+            Texts.s(R.string.boost_line_locked, boostName(b.id), boostEffectText(s, b))
         }
         items.add(Item(text) {
             if (!unlocked) {
@@ -980,12 +980,12 @@ fun mapOrder(): List<String> = listOf(
     "Lumberyard", "Farm", "Quarry", "Blacksmith", "Furnace", "Workshop", "Mine", "Jeweler"
 )
 
-fun boostEffectText(b: BoostDef): String = when (b.rewardType) {
+fun boostEffectText(s: GameState, b: BoostDef): String = when (b.rewardType) {
     "SalesPrice" -> Texts.s(R.string.boost_effect_sales, b.value)
     "ProductionOutput" -> Texts.s(R.string.boost_effect_output, b.value, Data.displayOf(b.affectedProduct))
     "ProductionSpeed" -> Texts.s(R.string.boost_effect_speed, -b.value, Data.siteName(b.affectedLocation))
     "BuildingCosts" -> Texts.s(R.string.boost_effect_slots, -b.value)
     "RecipeCost" -> Texts.s(R.string.boost_effect_unlocks, b.value)
-    "InstantMoney" -> Texts.s(R.string.boost_effect_gold, b.value)
+    "InstantMoney" -> Texts.s(R.string.boost_effect_gold, Engine.fmt(Engine.boostGoldRate(s, b)))
     else -> b.rewardType
 }

@@ -6,7 +6,7 @@ package com.instinct.craftingkingdom
  */
 object BoostLine {
 
-    fun active(number: Int, slot: BoostSlot, now: Long): String {
+    fun active(s: GameState, number: Int, slot: BoostSlot, now: Long): String {
         val minutesLeft = ((slot.expiresAt - now) / 60000L).coerceAtLeast(0L)
         val boost = Data.boost(slot.boostId)
             ?: return Texts.s(R.string.boost_slot_active, number, boostName(slot.boostId), minutesLeft)
@@ -15,7 +15,7 @@ object BoostLine {
             number,
             boostName(slot.boostId),
             minutesLeft,
-            boostEffectText(boost)
+            boostEffectText(s, boost)
         )
     }
 }

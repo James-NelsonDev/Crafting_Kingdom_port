@@ -36,6 +36,7 @@
     <string name="quest_already_claimed">Hadiahnya sudah kamu ambil. Reroll untuk quest baru.</string>
     <string name="quest_claimed">%1$s diambil.</string>
     <string name="quest_claimed_gold">%1$s diambil. Kamu juga dapat %2$s emas.</string>
+    <string name="quest_claimed_bag_of_gold">Quest selesai: %1$s. Bag of Gold sekarang membayar %2$s emas per menit.</string>
     <string name="reroll_costs">Reroll berharga %1$s emas. Kamu punya %2$s.</string>
     <string name="reroll_none">Tidak ada quest lain di langkah itu untuk di-reroll.</string>
     <string name="rerolled">Di-reroll menjadi %1$s seharga %2$s emas.</string>
@@ -55,7 +56,7 @@
     <string name="quest_reward_slot_and_automation_cost">slot dan otomasi di %2$s %1$d persen lebih murah</string>
     <string name="quest_reward_recipe_cost">membuka %2$s %1$d persen lebih murah</string>
     <string name="quest_reward_storage_cost">penyimpanan %1$d persen lebih murah</string>
-    <string name="quest_reward_gold">%1$d emas</string>
+    <string name="quest_reward_gold">menggandakan tarif Bag of Gold kamu</string>
     <string name="quest_reward_boost_slot">satu slot Peningkatan lagi</string>
     <string name="quest_reward_boost_duration">Peningkatan %1$d menit lebih lama</string>
     <string name="quest_reward_chest">emas di peti %1$d persen lebih banyak</string>
@@ -143,7 +144,7 @@
     <string name="boost_effect_speed">produksi di %2$s %1$d persen lebih cepat</string>
     <string name="boost_effect_slots">slot %1$d persen lebih murah</string>
     <string name="boost_effect_unlocks">pembukaan %1$d persen lebih murah</string>
-    <string name="boost_effect_gold">%1$d emas per menit</string>
+    <string name="boost_effect_gold">%1$s emas per menit</string>
     <string name="no_chest">Belum ada peti harta karun di peta.</string>
     <string name="chest_found">Kamu menemukan %1$s emas di peti harta karun.</string>
     <string name="ascended">Naik. Putaran %1$d. Kamu menyimpan %2$d hadiah quest.</string>
