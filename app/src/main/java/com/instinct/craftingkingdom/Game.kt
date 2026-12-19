@@ -491,6 +491,17 @@ object Engine {
         return Msg(R.string.sold, listOf(n, p.display, fmt(unit * n)), "selling_goods")
     }
 
+    /** what selling the whole storage would fetch right now, so the city can say it before he commits */
+    fun sellAllValue(s: GameState): Long {
+        var total = 0L
+        for ((id, have) in s.storage) {
+            if (have <= 0) continue
+            val p = Data.product(id) ?: continue
+            total += s.salePrice(p) * have
+        }
+        return total
+    }
+
     fun sellAll(s: GameState): Msg {
         var total = 0L
         val lines = mutableListOf<String>()

@@ -91,7 +91,7 @@
     <string name="picker_header">Pilih produk untuk slot %1$d.</string>
     <string name="city_header">Kota. %1$s dari %2$s penyimpanan terpakai. %3$s emas.</string>
     <string name="city_line">%1$s, %2$d di penyimpanan, %3$s emas per buah. Jual semua %4$d</string>
-    <string name="sell_everything">Jual semua</string>
+    <string name="sell_everything">Jual semua seharga %1$s emas</string>
     <string name="extend_storage">Perluas penyimpanan %1$d seharga %2$s emas</string>
     <string name="princess_header">Putri. Kemurahan %1$d persen untuk semua harga jual. Stempel %2$d.</string>
     <string name="princess_take">Ambil hadiah hari ini, %1$s emas</string>
@@ -265,4 +265,18 @@
     <string name="music_on_now">Musik aktif %1$d persen.</string>
     <string name="sfx_muted_now">Efek dimatikan.</string>
     <string name="sfx_on_now">Efek aktif %1$d persen.</string>
+    <!-- ===== menjual sejumlah yang dia ketik sendiri ===== -->
+    <string name="sell_an_amount">Jual sejumlah</string>
+    <string name="sell_pick_header">Jual sejumlah. Pilih barang.</string>
+    <string name="sell_pick_line">%1$s, %2$d di penyimpanan.</string>
+    <string name="sell_amount_header">Jual sejumlah. %1$s, %2$d di penyimpanan, %3$s emas per buah.</string>
+    <string name="sell_amount_ask">Berapa %1$s? Ketik angka, lalu tekan Jual.</string>
+    <string name="sell_amount_do">Jual</string>
+    <string name="sell_amount_blank">Ketik berapa yang ingin dijual, lalu tekan Jual.</string>
+    <string name="sell_amount_negative">Itu angka negatif. Ketik berapa yang ingin dijual, misalnya 250.</string>
+    <string name="sell_amount_decimal">Itu ada titiknya. Hanya angka bulat, misalnya 250.</string>
+    <string name="sell_amount_comma">Itu ada komanya. Hanya angka bulat, misalnya 250.</string>
+    <string name="sell_amount_letters">Itu ada huruf atau lambangnya. Ketik angka saja, misalnya 250.</string>
+    <string name="sell_amount_zero">Nol tidak menjual apa pun. Ketik paling sedikit satu.</string>
+    <string name="sell_amount_too_many">Kamu hanya punya %1$s %2$s. Ketik %1$s atau kurang.</string>
 </resources>
