@@ -919,6 +919,11 @@ fun buildItems(
             } else {
                 items.add(Item(Texts.s(R.string.import_save)) { importTap() })
             }
+            // which build he is running, so he never has to guess when reporting something
+            val version = runCatching {
+                ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+            }.getOrNull().orEmpty()
+            if (version.isNotEmpty()) items.add(Item(Texts.s(R.string.version_row, version)))
             items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
         }
     }

@@ -90,6 +90,7 @@
     <string name="automation_restart_free">Mulai lagi otomatis untuk slot %1$d, gratis, %2$d menit</string>
     <string name="automation_buy">Beli otomatis untuk slot %1$d seharga %2$s emas, %3$d menit</string>
     <string name="buy_slot">Beli slot lain seharga %1$s emas</string>
+    <string name="version_row">Versi %1$s</string>
     <string name="back_to_map">Kembali ke peta</string>
     <string name="back">Kembali</string>
     <string name="product_line">%1$s, %2$s emas per buah, %3$s</string>
