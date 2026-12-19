@@ -649,8 +649,13 @@ fun buildItems(
                     val automated = slot.autoUntil > now
                     val line = if (slot.producing) {
                         val left = ((slot.start + slot.durSec * 1000L - now) / 1000L).coerceAtLeast(0L)
-                        if (automated) Texts.s(R.string.slot_producing_automated, index + 1, product.display, left, minutesLeft)
-                        else Texts.s(R.string.slot_producing, index + 1, product.display, left)
+                        SlotLine.producing(
+                            index + 1,
+                            product,
+                            left,
+                            s.unitsPerCycle(product),
+                            if (automated) minutesLeft else null
+                        )
                     } else {
                         // a stopped slot says which product it is for, and why it stopped, so he
                         // does not have to press it and be told
