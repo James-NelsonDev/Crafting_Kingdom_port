@@ -50,6 +50,6 @@ class MapOrderTest {
         s.chestIndex = -1
         val items = rows(s)
         assertEquals(Texts.s(R.string.nav_options), items[1].text)
-        assertEquals(Texts.s(R.string.nav_chest), items[2].text)
+        assertEquals(Texts.s(R.string.nav_chest, Engine.fmt(Engine.chestValue(s))), items[2].text)
     }
 }

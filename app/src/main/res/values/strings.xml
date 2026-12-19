@@ -100,7 +100,7 @@
     <string name="nav_boosts">Boosts, %1$d active of %2$d</string>
     <string name="nav_princess">Princess, daily gift, favour %1$d percent</string>
     <string name="nav_estate">Estate, level %1$d</string>
-    <string name="nav_chest">Treasure chest on the map. Open it</string>
+    <string name="nav_chest">Treasure chest on the map, holding %1$s gold. Open it</string>
     <string name="nav_options">Options, volume, notifications and save</string>
     <string name="loc_yours">%1$s, yours, %2$d slots, %3$d producing</string>
     <string name="loc_price">%1$s, %2$s gold</string>

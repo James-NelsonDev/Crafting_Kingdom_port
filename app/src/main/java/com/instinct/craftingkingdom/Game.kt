@@ -915,10 +915,12 @@ object Engine {
 
     fun chestAvailable(s: GameState, now: Long): Boolean = s.chestAt in 1..now
 
+    /** what the waiting chest holds, so the map can say it before he opens it */
+    fun chestValue(s: GameState): Long = s.applyPctPublic(s.chestGold, s.chestBonusPct())
+
     fun openChest(s: GameState, now: Long): Msg {
         if (!chestAvailable(s, now)) return Msg(R.string.no_chest, sound = "error")
-        val bonusPct = s.chestBonusPct()
-        val gold = s.applyPctPublic(s.chestGold, bonusPct)
+        val gold = chestValue(s)
         s.gold += gold
         s.chestsOpened++
         scheduleChest(s, now)
