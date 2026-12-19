@@ -84,8 +84,41 @@ starts counting from zero at the moment of the reroll. The reward and the step a
 What this port does not have, compared with the Android one: the game speaks and reads English
 only (the Android port also translates its product, site and boost names into Indonesian); it has
 no background service, so finished production is announced while the game is running rather than
-by a notification when it is closed; its sounds are its own, so there is no per-site production
-loop; and the save is a plain text file rather than JSON.
+by a notification when it is closed; and the save is a plain text file rather than JSON.
+
+## Sound
+
+Every sound is the original game's, taken from the Android port's `res/raw` folder and used for the
+same events it uses them for:
+
+| Event in this port | Original file |
+| --- | --- |
+| Moving between rows | `focus_leave.wav` |
+| Enter on a row | `button_tap.wav` |
+| Changing a volume | `click.wav` |
+| Anything refused | `error.wav` |
+| A slot starts producing at the Lumberyard, Farm or Quarry | `production_lumberyard.wav`, `production_farm.wav`, `production_quarry.wav` |
+| A slot starts producing anywhere else | `production.wav` |
+| Goods are ready | `production_finished.wav` |
+| Selling in the city | `selling_goods.wav` |
+| A site, slot, recipe or automation is bought | `new_building.wav` |
+| A boost starts | `boost_activated.wav` |
+| Storage is extended | `storage_up.wav` |
+| A chest is opened | `open_chest.wav` |
+| A chest appears on the map | `treasurechest_accessible.wav` |
+| The princess's gift | `gem.wav` |
+| Automation bought or restarted | `automate_building.wav` |
+| A screen opens, a screen closes | `popup_open.wav`, `popup_close.wav` |
+| A quest reward is claimed | `interact.wav` |
+| Background music | `bg_music.ogg` |
+
+Not used, because the port has no moment that matches them: `bounds_reached.wav` (the Android list
+stops at the ends, this one wraps), `chargeup_sale.wav` (the Android city charges a sale up over
+several taps, this port sells in one press), `whoosh.wav` and `focus_enter.wav` (the port plays
+`focus_leave` while moving and `popup_open` on entering, which is what those two do there).
+
+The sounds are MetalPop's, from the original game. The Android port carries them and credits them,
+and this port does the same; see `SOURCES.txt`.
 
 ## Files
 
@@ -101,7 +134,7 @@ loop; and the save is a plain text file rather than JSON.
 | `ck_data.nvgt` | The game tables, generated, do not edit by hand |
 | `gamedata.json` | The tables as the Android port ships them: the source of truth |
 | `gen_data.py` | Turns `gamedata.json` into `ck_data.nvgt` |
-| `make_sounds.py` | Generates every sound in `sounds/` |
+| `sounds/` | The original game's sound effects and music, unchanged from the Android port's `res/raw` |
 | `test_ck.nvgt` | Headless tests of the rules |
 | `run_test.sh` | Runs the tests and fails on any assertion or compiler error |
 
@@ -117,8 +150,14 @@ The tests load all 725 quests and 48 products and check the rules against the nu
 site and slot prices, production timing, ingredients and recipes, storage limits and extensions,
 selling, quest baselines and rewards, the save round trip, and ascension. `--selftest` additionally
 walks the real interface rows: it buys the lumberyard from the map, picks Logs from the product
-list, starts production and checks it runs, then builds every screen once so a broken row cannot
-reach a player.
+list, starts production and checks it runs, checks every sound file is beside the executable, and
+builds every screen once so a broken row cannot reach a player.
+
+`crafting_kingdom.exe --autoplay 30` runs the game itself with no keyboard: a scripted player buys
+a site, starts production, sells in the city, reads a quest, opens the boosts, takes the princess's
+gift, tries the estate, changes the volumes, exports and imports the save and ascends, while the
+real main loop ticks production, boosts and chests, redraws and autosaves. It writes every step to
+the startup log and exits when the time is up. That is the bug test used before each build.
 
 What has not been verified by us: how it sounds on real hardware with a screen reader attached.
 That needs ears, and that is the next step.

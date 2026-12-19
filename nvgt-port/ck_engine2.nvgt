@@ -179,9 +179,9 @@ CkMsg@ ck_claim(CkState@ s, int qpos) {
 	ck_ensure_baselines(s);
 	if (ck_quests[qpos].reward_type == "InstantMoney") {
 		s.gold += ck_quests[qpos].reward_value;
-		return ck_msg("Claimed " + ck_describe_quest(s, qpos) + ". You also get " + ck_fmt(ck_quests[qpos].reward_value) + " gold.", "boost_activated");
+		return ck_msg("Claimed " + ck_describe_quest(s, qpos) + ". You also get " + ck_fmt(ck_quests[qpos].reward_value) + " gold.", "claim");
 	}
-	return ck_msg("Claimed " + ck_describe_quest(s, qpos) + ".", "boost_activated");
+	return ck_msg("Claimed " + ck_describe_quest(s, qpos) + ".", "claim");
 }
 
 // The quest keeps its reward and its step, and gets a different product to work on. It starts

@@ -720,11 +720,11 @@ fun buildItems(
             for ((q, claimed) in board) {
                 if (claimed) {
                     // a finished step stays on the ladder so he can see where he is
-                    items.add(Item(Texts.s(R.string.quest_completed, Engine.describeQuest(q))))
+                    items.add(Item(Texts.s(R.string.quest_completed, Engine.describeQuest(state, q))))
                 } else {
                     val progress = Engine.questProgress(s, q)
                     val done = progress >= q.taskValue
-                    val desc = Engine.describeQuest(q)
+                    val desc = Engine.describeQuest(state, q)
                     if (done) {
                         items.add(
                             Item(

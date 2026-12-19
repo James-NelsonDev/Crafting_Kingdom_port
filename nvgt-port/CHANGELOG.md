@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2, December 2026
+
+- Sound is now the original game's: the effects and the music are the files the Android port
+  carries in `res/raw`, wired to the same events, and the port no longer generates any audio of
+  its own. `make_sounds.py` is gone. The mapping is in the README and the credit in `SOURCES.txt`.
+- `--autoplay <seconds>` runs the real game loop with a scripted player, for the bug test.
+- Escape from a workshop now goes back to the map; it used to stay on the workshop.
+- The selftest checks that every sound file and the music are beside the executable.
+- Android fixes on this branch, not on main: a boost that unlocks on production was checking
+  lifetime sales instead of lifetime production, and a rerolled quest now really asks for its new
+  product and starts counting from zero, so what it says and what it counts are the same thing.
+
 ## 1.1, December 2026
 
 Checked against the Android port's main branch and brought in line with it where it differed.

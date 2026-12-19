@@ -281,7 +281,7 @@ void ck_activate_other(int kind, int a, int b) {
 		settings.sfx_muted = !settings.sfx_muted;
 		ck_settings_save();
 		ck_say(settings.sfx_muted ? "Effects muted." : "Effects on at " + settings.sfx + " percent.");
-		if (!settings.sfx_muted and cues !is null) cues.cue(cues.select);
+		if (!settings.sfx_muted and cues !is null) cues.cue(cues.tap);
 		ck_need_redraw = true;
 		return;
 	}
@@ -321,7 +321,7 @@ void ck_change_volume(bool music, int delta) {
 		if (settings.sfx < 0) settings.sfx = 0;
 		if (settings.sfx > 100) settings.sfx = 100;
 		ck_settings_save();
-		if (cues !is null) cues.cue(cues.select);
+		if (cues !is null) cues.cue(cues.click);
 		ck_say("Effects " + settings.sfx + " percent.");
 	}
 	ck_need_redraw = true;
