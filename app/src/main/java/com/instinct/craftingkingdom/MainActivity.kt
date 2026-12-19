@@ -774,7 +774,7 @@ fun buildItems(
                 val wait = Engine.princessNextGiftAt(now) - now
                 items.add(Item(Texts.s(R.string.princess_taken, Durations.until(wait))))
             }
-            items.add(Item(Texts.s(R.string.princess_favour_note, s.princessFavour)))
+            items.add(Item(Texts.s(R.string.princess_favour_note)))
             items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
         }
 

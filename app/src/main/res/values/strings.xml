@@ -141,7 +141,7 @@
     <string name="extend_storage">Extend storage by %1$d for %2$s gold</string>
 
     <!-- ===== the princess ===== -->
-    <string name="princess_header">Princess. Favour %1$d percent on every sale price. Stamp %2$d.</string>
+    <string name="princess_header">Princess. Favour %1$d percent on every sale price. Gifts taken so far: %2$d.</string>
     <string name="princess_take">Take today\'s gift, %1$s gold</string>
     <string name="princess_taken">Today\'s gift is already taken. The next one is in %1$s.</string>
     <string name="duration_seconds">%1$d seconds</string>
@@ -150,7 +150,7 @@
     <string name="duration_minutes">%1$d minutes</string>
     <string name="duration_hours">%1$d hours</string>
     <string name="duration_hours_minutes">%1$d hours %2$d minutes</string>
-    <string name="princess_favour_note">Favour adds %1$d percent to every sale price, and resets if you miss a day.</string>
+    <string name="princess_favour_note">Favour drops back to zero if you miss a day.</string>
 
     <!-- ===== the estate ===== -->
     <string name="estate_header">Estate, level %1$d of %2$d. Storage extensions add %3$d each.</string>
