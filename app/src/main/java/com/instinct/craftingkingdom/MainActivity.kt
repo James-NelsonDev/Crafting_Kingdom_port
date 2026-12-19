@@ -531,8 +531,14 @@ fun buildItems(
                         if (automated) Texts.s(R.string.slot_producing_automated, index + 1, product.display, left, minutesLeft)
                         else Texts.s(R.string.slot_producing, index + 1, product.display, left)
                     } else {
-                        if (automated) Texts.s(R.string.slot_idle_automated, index + 1, minutesLeft)
-                        else Texts.s(R.string.slot_idle, index + 1)
+                        // a stopped slot says which product it is for, and why it stopped, so he
+                        // does not have to press it and be told
+                        val why = SlotStatus.idleReason(s, product)
+                        when {
+                            automated -> Texts.s(R.string.slot_idle_automated, index + 1, product.display, minutesLeft)
+                            why != null -> Texts.s(why, index + 1, product.display)
+                            else -> Texts.s(R.string.slot_idle, index + 1, product.display)
+                        }
                     }
                     items.add(Item(line, slotIndex = index, locationName = screen.name) {
                         act(Engine.startProduction(s, screen.name, index, System.currentTimeMillis()))
