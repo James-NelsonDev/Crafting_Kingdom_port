@@ -572,7 +572,8 @@ fun boostRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) ->
                 R.string.boosts_header,
                 s.boostSlots.count { it.active },
                 s.boostSlots.size,
-                Engine.fmt(Engine.boostCost(s))
+                Engine.fmt(Engine.boostCost(s)),
+                Engine.boostDurationMinutes(s)
             ),
             isHeading = true
         )
