@@ -75,6 +75,9 @@ object Data {
     var products: List<Prod> = emptyList()
     var priceTables: Map<String, PriceTable> = emptyMap()
     var quests: List<QuestDef> = emptyList()
+
+    /** the quests of each chain, so asking whether a step is open does not walk all 725 of them */
+    var questsByGroup: Map<String, List<QuestDef>> = emptyMap()
     var boosts: List<BoostDef> = emptyList()
     var homesteadLevels: List<EstateLevel> = emptyList()
 
@@ -147,6 +150,7 @@ object Data {
                 affectedLocation = o.optString("affectedLocation", "None")
             )
         }
+        questsByGroup = quests.groupBy { it.group }
         loadBoosts(root)
         val hl = root.optJSONArray("homesteadLevels")
         if (hl != null) {

@@ -75,6 +75,8 @@ class GameState {
     var storageExtensions: Int = 0
     /** set once the store filling up has been said, so it is not said again every second */
     var storageFullNoted: Boolean = false
+    /** the number of claims the quest baseline scan last ran for, so it does not run every second */
+    var baselinesScannedFor: Int = -1
     var estateLevel: Int = 0
     var ascensions: Int = 0
     var nextStoragePrice: Long = Tuning.STORAGE_EXTENSION_BASE_PRICE
@@ -625,6 +627,10 @@ object Engine {
 
     /** called whenever the board changes: a step that has just opened starts counting from zero */
     fun ensureBaselines(s: GameState) {
+        // only a claim can open a step, so the scan only has to run when one is added, and this
+        // runs once a second for the whole time the app is open
+        if (s.baselinesScannedFor == s.claims.size) return
+        s.baselinesScannedFor = s.claims.size
         for (q in Data.quests) {
             if (s.claims.contains(q.id)) continue
             if (!accumulating(q.taskType)) continue
@@ -678,9 +684,9 @@ object Engine {
 
     fun chainUnlocked(s: GameState, q: QuestDef): Boolean {
         if (q.index <= 0) return true
-        return Data.quests
-            .filter { it.group == q.group && it.index < q.index }
-            .all { s.claims.contains(it.id) }
+        // only the steps below it in its own chain matter, and there are a dozen of those, not 725
+        val chain = Data.questsByGroup[q.group] ?: return true
+        return chain.all { it.index >= q.index || s.claims.contains(it.id) }
     }
 
     /** Every quest that is currently the next one in its chain and has not been claimed. */
@@ -1071,6 +1077,8 @@ object Engine {
         s.claims.clear()
         s.claims.addAll(kept)
         s.questBaseline.clear()
+        // the ladder starts again, so the baselines have to be taken again
+        s.baselinesScannedFor = -1
         return Msg(R.string.ascended, listOf(s.ascensions + 1, kept.size))
     }
 
