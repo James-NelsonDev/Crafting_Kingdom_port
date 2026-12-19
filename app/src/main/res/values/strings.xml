@@ -302,4 +302,18 @@
     <string name="product_Tools">Tools</string>
     <string name="product_Weapon">Weapons</string>
     <string name="product_Wool">Wool</string>
+    <!-- ===== selling an amount he types himself ===== -->
+    <string name="sell_an_amount">Sell an amount</string>
+    <string name="sell_pick_header">Sell an amount. Choose a good.</string>
+    <string name="sell_pick_line">%1$s, %2$d in storage.</string>
+    <string name="sell_amount_header">Sell an amount. %1$s, %2$d in storage, %3$s gold each.</string>
+    <string name="sell_amount_ask">How many %1$s? Type a number, then press Sell.</string>
+    <string name="sell_amount_do">Sell</string>
+    <string name="sell_amount_blank">Type how many you want to sell, then press Sell.</string>
+    <string name="sell_amount_negative">That is a negative number. Type how many you want to sell, for example 250.</string>
+    <string name="sell_amount_decimal">That has a full stop in it. Whole numbers only, for example 250.</string>
+    <string name="sell_amount_comma">That has a comma in it. Whole numbers only, for example 250.</string>
+    <string name="sell_amount_letters">That has letters or symbols in it. Type digits only, for example 250.</string>
+    <string name="sell_amount_zero">Zero sells nothing. Type at least one.</string>
+    <string name="sell_amount_too_many">You only have %1$s %2$s. Type %1$s or less.</string>
 </resources>
