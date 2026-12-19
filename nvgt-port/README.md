@@ -51,6 +51,9 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
 | / | Start a chat line: type, Enter sends, Escape leaves. /who lists the players, /motd and some text sets the message of the day, /help lists the commands |
 | F1 | Who is online |
 | Application (menu) key | On the player list: the staff menu for the highlighted player, for staff only |
+| X | The codex: every product, site, boost and estate level written out |
+| 1 to 4 | In the codex: products, sites, boosts, estate |
+| Y | Your statistics: gold and your best, rounds, quests, goods made and sold, time played |
 | F2 | The server's ping |
 | F3 | The server's uptime |
 | F4 | The message of the day |
@@ -133,6 +136,23 @@ no server never sees any of it; F1 to F4 and the slash key simply say that no se
 - `tests/leaderboard_stub.py` also serves the chat, the server status and the message of the day, so
   the whole layer is proven without a host. `--onlinetest <url>` drives it end to end. Nothing is
   deployed.
+
+## The codex and the statistics
+
+Two screens that are only for reading, so a player can look things up without leaving the game or
+guessing.
+
+- **X opens the codex**, with every entry in the game written out in words: every product with where
+  it is made, how long it takes, what it sells for, what it is made of and what it is used in; every
+  site with what it makes, what it costs to open, and what the next slot and automation cost; every
+  boost with what it does, what it costs and what unlocks it; and every estate level with what it
+  wants and what it can be built with instead. The number keys **1 to 4** change the section, and X
+  again closes it.
+- **Y opens the statistics**: the gold you have and the most you have ever held, the round and the
+  ascensions, quests completed out of 725, products you can make and recipes unlocked, sites open,
+  the estate, storage, goods made and sold, chests opened, boosts used, the princess's favour, and
+  the time you have played across every round.
+- Both are read only: nothing in either screen spends, changes or unlocks anything.
 
 ## Staff on the server
 

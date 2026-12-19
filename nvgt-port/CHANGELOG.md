@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.9, December 2026
+
+More to look at, none of it changing the game underneath.
+
+- **X opens the codex**, a written-out reference to everything in the game. Products: where each one
+  is made, how many per cycle and how long that takes, what it sells for, what it is made of and what
+  it is used in. Sites: what each one makes, what it costs to open, what the next slot and automation
+  cost, and a line about the place itself. Boosts: what each does, what it costs, how long it lasts,
+  and what unlocks it while it is still locked. Estate: every level with the goods it wants and the
+  gold it can be built with instead. The number keys 1 to 4 change the section.
+- **Y opens the statistics**: gold now and the best ever held, the round and ascensions, quests
+  completed, products and recipes unlocked, sites open, estate level, storage, goods made and sold,
+  chests opened, boosts used, the princess's favour, and the time played across every round.
+- The save now keeps the time played, so the figure carries over rather than starting again each
+  time the game is opened.
+- Both keys work from anywhere, and the same key closes the screen again. Nothing in either screen
+  changes the game: no gold moves, nothing unlocks, and the balance is exactly the Android source's.
+
 ## 1.8, December 2026
 
 The staff tools, on the player list, proven against the local stub.

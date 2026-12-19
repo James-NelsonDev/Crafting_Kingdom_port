@@ -296,6 +296,12 @@ void ck_refresh_other(bool speak) {
 	} else if (ck_screen == SC_STAFF_FEATURE) {
 		ck_build_staff_feature();
 		header = (ck_staff_feature_mode_enable ? "Choose the feature to give back to " : "Choose the feature to take away from ") + ck_staff_target + ".";
+	} else if (ck_screen == SC_CODEX) {
+		ck_build_codex();
+		header = ck_codex_header();
+	} else if (ck_screen == SC_STATS) {
+		ck_build_stats();
+		header = ck_stats_header();
 	} else if (ck_screen == SC_PLAYERS) {
 		ck_build_players();
 		header = ck_players_header();
@@ -310,6 +316,15 @@ void ck_refresh_other(bool speak) {
 
 void ck_activate_other(int kind, int a, int b) {
 	int64 now = ck_now_ms();
+	if (kind == RK_CODEX) {
+		ck_codex_section = 0;
+		ck_enter_screen(SC_CODEX, 0);
+		return;
+	}
+	if (kind == RK_STATS) {
+		ck_enter_screen(SC_STATS, 0);
+		return;
+	}
 	if (kind == RK_SELL_PRODUCT) {
 		int amount = ck_sell_amount_for(a);
 		CkMsg@ sold = ck_sell(game, a, amount);
@@ -597,6 +612,31 @@ bool ck_key_other(int key) {
 		ck_site = pos;
 		ck_enter_screen(SC_SITE, 0);
 		ck_need_redraw = true;
+		return true;
+	}
+	if (key == KEY_X or key == KEY_Y) {
+		// the codex and the statistics open from anywhere, and the same key closes them again
+		if (key == KEY_X) {
+			if (ck_screen == SC_CODEX) {
+				ck_enter_screen(SC_MAP, 0);
+				return true;
+			}
+			ck_codex_section = 0;
+			ck_enter_screen(SC_CODEX, 0);
+		} else {
+			if (ck_screen == SC_STATS) {
+				ck_enter_screen(SC_MAP, 0);
+				return true;
+			}
+			ck_enter_screen(SC_STATS, 0);
+		}
+		return true;
+	}
+	if (ck_screen == SC_CODEX and key >= KEY_1 and key <= KEY_4) {
+		ck_codex_section = key - KEY_1;
+		ck_cursor = 0;
+		ck_need_redraw = true;
+		ck_say(ck_codex_sections[ck_codex_section] + ".");
 		return true;
 	}
 	if (ck_screen == SC_MAP and key == KEY_P) {

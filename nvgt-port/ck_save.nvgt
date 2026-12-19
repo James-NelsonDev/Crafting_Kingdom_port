@@ -62,6 +62,7 @@ string ck_save_text(CkState@ s) {
 			+ s.boost_slots[i].expires_at + " " + s.boost_slots[i].paid + "\n";
 	}
 	buf += "ch " + s.chest_at + " " + s.chest_gold + " " + s.chest_index + " " + s.chests_opened + " " + s.boosts_used + "\n";
+	buf += "pt " + s.play_ms + "\n";
 	return buf;
 }
 
@@ -144,6 +145,8 @@ bool ck_load_text(CkState@ s, const string &in text) {
 				s.boost_slots[p].expires_at = ck_parse_int(f[4]);
 				s.boost_slots[p].paid = ck_parse_int(f[5]);
 			}
+		} else if (tag == "pt" and f.length() > 1) {
+			s.play_ms = ck_parse_int(f[1]);
 		} else if (tag == "best" and f.length() > 1) {
 			s.best_gold = ck_parse_int(f[1]);
 		} else if (tag == "ch" and f.length() > 5) {
