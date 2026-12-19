@@ -13,6 +13,7 @@
 #include "ck_engine2.nvgt"
 #include "ck_save.nvgt"
 #include "ck_options.nvgt"
+#include "ck_buffer.nvgt"
 
 const string CK_VERSION = "1.0";
 
@@ -45,7 +46,7 @@ void ck_log_start() {
 	ck_log("platform: " + PLATFORM_DISPLAY_NAME);
 }
 
-void ck_say(const string &in text, bool interrupt = true) {
+void ck_speak(const string &in text, bool interrupt = true) {
 	if (text.length() == 0) return;
 	ck_last = text;
 	bool spoken = false;
@@ -59,6 +60,16 @@ void ck_say(const string &in text, bool interrupt = true) {
 		ck_voice.speak(text, interrupt);
 		ck_log("speech: built in voice for " + text.substr(0, 40));
 	}
+}
+
+void ck_say(const string &in text, bool interrupt = true, const string &in category = "system") {
+	if (text.length() == 0) return;
+	ck_buffer_add(category, text, ck_now_ms());
+	if (ck_buffer_muted(category)) {
+		ck_log("speech: " + category + " buffer is muted, line kept but not spoken");
+		return;
+	}
+	ck_speak(text, interrupt);
 }
 
 void ck_say_again() {
@@ -211,10 +222,10 @@ enum CkRowKind {
 	RK_SLOT, RK_BUY_SLOT, RK_BACK, RK_PRODUCT, RK_SELL_PRODUCT, RK_SELL_ALL, RK_EXTEND,
 	RK_QUEST, RK_ASCEND, RK_BOOST_SLOT, RK_BOOST_ITEM, RK_TAKE_GIFT, RK_BUILD_GOODS,
 	RK_BUILD_GOLD, RK_OPTIONS, RK_MUSIC_VOL, RK_SFX_VOL, RK_MUSIC_MUTE, RK_SFX_MUTE, RK_NOTIF,
-	RK_EXPORT, RK_IMPORT
+	RK_EXPORT, RK_IMPORT, RK_BUFFER_LINE
 };
 
-enum CkScreen { SC_MAP, SC_SITE, SC_PICKER, SC_CITY, SC_CASTLE, SC_BOOSTS, SC_BOOST_PICKER, SC_PRINCESS, SC_ESTATE, SC_OPTIONS };
+enum CkScreen { SC_MAP, SC_SITE, SC_PICKER, SC_CITY, SC_CASTLE, SC_BOOSTS, SC_BOOST_PICKER, SC_PRINCESS, SC_ESTATE, SC_OPTIONS, SC_BUFFER };
 
 CkState@ game;
 int ck_screen = SC_MAP;
@@ -341,9 +352,16 @@ void ck_build_picker() {
 // Actions that every screen shares.
 // ---------------------------------------------------------------------------------------------
 
+string ck_category_for_cue(const string &in cue) {
+	if (cue == "production" or cue == "open_chest" or cue == "automate_building" or cue == "new_building") return "production";
+	if (cue == "selling_goods" or cue == "gem" or cue == "storage_up") return "money";
+	if (cue == "claim" or cue == "boost_activated") return "quests";
+	return "system";
+}
+
 void ck_say_message(CkMsg@ m) {
 	if (m is null) return;
-	ck_say(m.text);
+	ck_say(m.text, true, ck_category_for_cue(m.cue));
 	ck_play(m.cue);
 }
 
@@ -431,6 +449,18 @@ void ck_refresh(bool speak = true) {
 // The main loop.
 // ---------------------------------------------------------------------------------------------
 
+void ck_open_buffer(int which = -1) {
+	if (ck_screen != SC_BUFFER) ck_buffer_return = ck_screen;
+	if (which >= 0 and which < int(ck_buffers.length())) ck_buffer_shown = which;
+	CkBuffer@ b = ck_buffers[ck_buffer_shown];
+	ck_enter_screen(SC_BUFFER, int(b.lines.length()) - 1);
+	ck_need_redraw = true;
+}
+
+void ck_close_buffer() {
+	ck_enter_screen(ck_buffer_return, 0);
+}
+
 void ck_back() {
 	if (cues !is null) cues.cue(cues.popup_close);
 	if (ck_screen == SC_MAP) {
@@ -441,6 +471,10 @@ void ck_back() {
 	}
 	if (ck_screen == SC_PICKER) {
 		ck_enter_screen(SC_SITE, ck_slot < 0 ? 0 : ck_slot);
+		return;
+	}
+	if (ck_screen == SC_BUFFER) {
+		ck_close_buffer();
 		return;
 	}
 	ck_enter_screen(SC_MAP, ck_cursor);
@@ -534,7 +568,7 @@ void ck_activate() {
 	ck_need_redraw = true;
 }
 
-const string CK_HELP = "Crafting Kingdom keys. Up and down arrows move through the list, and the game reads each row as you pass it. Enter opens a place or does the thing on the row. Escape goes back, and on the world map it saves and quits. In a workshop, C chooses a different product for the slot and A buys or restarts its automation. In the city, enter sells everything of that product. S says a summary of everything: your gold, what each workshop is making and when the next thing is ready, what is worth selling, your boosts, the chest and the princess. Backspace repeats the last thing you did. On the map, the number keys one to eight jump straight to a workshop, P starts every slot that is ready, and E sells everything in the store. In the city, left and right change how much of each product Enter sells. On the map, the Options row holds the music and effects volumes, the mute switches, the notifications switch and the save export and import. Left and right arrows change a volume when the cursor is on it. In the castle, the number keys one to eight pick a quest category, R rerolls the quest under the cursor for a new one at the same step, and A ascends once you have confirmed it. H repeats this, F1 hears the introduction, F4 repeats the last thing said.";
+const string CK_HELP = "Crafting Kingdom keys. Up and down arrows move through the list, and the game reads each row as you pass it. Enter opens a place or does the thing on the row. Escape goes back, and on the world map it saves and quits. In a workshop, C chooses a different product for the slot and A buys or restarts its automation. In the city, enter sells everything of that product. B opens the message buffers: a history of what the game has said, kept per kind of news, with up and down to step through it, left and right to change buffer, Enter to hear a line again and M to mute that buffer. S says a summary of everything: your gold, what each workshop is making and when the next thing is ready, what is worth selling, your boosts, the chest and the princess. Backspace repeats the last thing you did. On the map, the number keys one to eight jump straight to a workshop, P starts every slot that is ready, and E sells everything in the store. In the city, left and right change how much of each product Enter sells. On the map, the Options row holds the music and effects volumes, the mute switches, the notifications switch and the save export and import. Left and right arrows change a volume when the cursor is on it. In the castle, the number keys one to eight pick a quest category, R rerolls the quest under the cursor for a new one at the same step, and A ascends once you have confirmed it. H repeats this, F1 hears the introduction, F4 repeats the last thing said.";
 
 const string CK_INTRO = "Crafting Kingdom Access. You are rebuilding a kingdom one workshop at a time. You start with one thousand gold and storage for one hundred goods. Open the lumberyard, choose what a slot makes, and press enter to start it. When goods finish they go into your store, and the city buys them. Quests in the castle pay you in bonuses that make everything faster and worth more. The princess gives you gold once a day, boosts add extra for ten minutes, and the estate makes your storage bigger. Everything happens on one list: up and down to move, enter to act, escape to go back. Press enter now to begin.";
 
@@ -758,6 +792,32 @@ void ck_selftest() {
 	ck_log("selftest: idle reason with a full store: " + reason);
 	if (reason.find("storage is full") < 0) ok = false;
 	ck_screen = SC_MAP;
+
+	// The message buffers: what was said is in them, and the screen can be walked.
+	ck_buffers_init();
+	ck_say("selftest buffer line one");
+	ck_say("selftest buffer line two", true, "production");
+	int all_count = ck_buffers[ck_buffer_for("all") !is null ? 0 : 0].lines.length();
+	int prod_count = ck_buffer_for("production").lines.length();
+	ck_log("selftest: buffers hold " + all_count + " in all, " + prod_count + " in production");
+	if (all_count < 2 or prod_count < 1) ok = false;
+	ck_open_buffer();
+	ck_refresh(false);
+	int buffer_rows = ck_rows.length();
+	ck_log("selftest: buffer screen rows " + buffer_rows + ", header: " + ck_buffer_header().substr(0, 60));
+	if (buffer_rows < 2) ok = false;
+	ck_key_other(KEY_RIGHT);
+	ck_refresh(false);
+	ck_log("selftest: switched to " + ck_buffers[ck_buffer_shown].name);
+	ck_key_other(KEY_M);
+	bool muted_now = ck_buffers[ck_buffer_shown].muted;
+	ck_key_other(KEY_M);
+	ck_log("selftest: muting worked: " + (muted_now ? "yes" : "no"));
+	if (!muted_now) ok = false;
+	ck_cursor = 0;
+	ck_activate();   // repeat the line under the cursor
+	ck_close_buffer();
+	ck_log("selftest: back from the buffer on screen " + ck_screen);
 
 	// Every cue and the music must be beside the executable, or the game would start silent.
 	string[] wanted = {"focus_leave.wav", "button_tap.wav", "click.wav", "error.wav", "production.wav",
@@ -1034,7 +1094,36 @@ void ck_autoplay_step() {
 		ck_auto_say("map: started everything that was ready");
 		return;
 	}
-	if (ck_auto_step > 38) {
+	if (ck_auto_step == 38) {
+		ck_open_buffer();
+		ck_refresh(false);
+		ck_auto_say("buffers: opened " + ck_buffers[ck_buffer_shown].name + " with " + ck_rows.length() + " rows");
+		return;
+	}
+	if (ck_auto_step == 39) {
+		ck_move(-1);
+		ck_auto_say("buffers: moved to entry " + (ck_cursor + 1) + " of " + ck_rows.length());
+		return;
+	}
+	if (ck_auto_step == 40) {
+		ck_key_other(KEY_RIGHT);
+		ck_refresh(false);
+		ck_auto_say("buffers: switched to " + ck_buffers[ck_buffer_shown].name);
+		return;
+	}
+	if (ck_auto_step == 41) {
+		ck_key_other(KEY_M);
+		bool muted = ck_buffers[ck_buffer_shown].muted;
+		ck_key_other(KEY_M);
+		ck_auto_say("buffers: mute and unmute worked: " + (muted ? "yes" : "no"));
+		return;
+	}
+	if (ck_auto_step == 42) {
+		ck_close_buffer();
+		ck_auto_say("buffers: closed, back on screen " + ck_screen);
+		return;
+	}
+	if (ck_auto_step > 43) {
 		ck_log("autoplay: finished, " + ck_auto_actions + " actions, " + ck_auto_errors + " errors, gold " + game.gold + ", round " + (game.ascensions + 1));
 		ck_save_now();
 		exit();
@@ -1050,6 +1139,8 @@ void main() {
 	ck_log("stage: main entered");
 	ck_log("stage: loading the game tables");
 	ck_data_init();
+	ck_buffers_init();
+	ck_log("stage: buffers ready");
 	ck_log("stage: tables loaded: " + ck_products.length() + " products, " + ck_quests.length() + " quests");
 	ck_log("stage: detecting screen reader");
 	try { ck_sr_name = screen_reader_detect(); } catch { ck_log("stage: screen_reader_detect threw"); ck_sr_name = ""; }
@@ -1178,9 +1269,16 @@ void main() {
 		if (ck_fresh(KEY_LEFT)) ck_key_other(KEY_LEFT);
 		if (ck_fresh(KEY_RIGHT)) ck_key_other(KEY_RIGHT);
 		if (ck_fresh(KEY_BACK)) ck_repeat_last();
+		if (ck_fresh(KEY_B)) {
+			if (ck_screen == SC_BUFFER) ck_close_buffer();
+			else ck_open_buffer();
+		}
 		if (ck_fresh(KEY_S)) ck_say(ck_summary());
 		if (ck_fresh(KEY_P)) ck_key_other(KEY_P);
 		if (ck_fresh(KEY_E)) ck_key_other(KEY_E);
+		if (ck_fresh(KEY_M)) ck_key_other(KEY_M);
+		if (ck_fresh(KEY_HOME)) ck_key_other(KEY_HOME);
+		if (ck_fresh(KEY_END)) ck_key_other(KEY_END);
 		for (int k = KEY_1; k <= KEY_8; k++) if (ck_fresh(k)) ck_key_other(k);
 		if (ck_need_redraw) {
 			ck_refresh(ck_speak_on_redraw);

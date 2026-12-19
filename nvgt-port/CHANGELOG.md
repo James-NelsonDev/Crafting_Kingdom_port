@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4, December 2026
+
+Message buffers, the way Ultra World and Ultimate Life keep them.
+
+- **B opens the buffers.** Everything the game says is kept in a history sorted into All,
+  Production, Money, Quests and System, so a line that arrived while he was elsewhere can be heard
+  again. Up and down step through it, left and right change buffer, Enter hears a line again, Home
+  and End jump to the ends, and Escape or B closes it. Every line carries how long ago it happened
+  ("just now", "20 seconds ago", "5 minutes ago").
+- **M mutes the buffer he is in**: new lines are still kept but not spoken as they arrive, which is
+  what makes a busy Production buffer bearable while he is selling.
+- Each buffer keeps its last 200 lines and drops the oldest first.
+- The summary on S, the repeat on Backspace, the sell amount, produce-all and the idle reasons are
+  unchanged; no balance numbers were touched.
+
 ## 1.3, December 2026
 
 Four things to make it quicker to play by ear, and one to make it clearer. No balance changes.

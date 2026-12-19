@@ -4,6 +4,7 @@
 #include "ck_engine.nvgt"
 #include "ck_engine2.nvgt"
 #include "ck_save.nvgt"
+#include "ck_buffer.nvgt"
 
 bool failed = false;
 int checks_run = 0;
@@ -321,6 +322,37 @@ void test_new_spoken_state() {
 	check(held.find("Timber 5 of 100") >= 0, "and how much timber: got " + held);
 }
 
+// The message buffers: what is kept, where it goes, what happens when one is full or muted.
+void test_buffers() {
+	ck_buffers_init();
+	check_eq(ck_buffers.length(), 5, "there are five buffers");
+	check(ck_buffer_for("all") !is null, "the all buffer exists");
+	check(ck_buffer_for("production") !is null, "the production buffer exists");
+	int64 now = 1000000;
+	ck_buffer_add("production", "Finished producing 3 Logs.", now);
+	check_eq(ck_buffer_for("all").lines.length(), 1, "a line goes into all");
+	check_eq(ck_buffer_for("production").lines.length(), 1, "and into its own buffer");
+	check_eq(ck_buffer_for("money").lines.length(), 0, "and not into the others");
+	check_text(ck_buffer_for("production").lines[0], "Finished producing 3 Logs.", "the line is kept word for word");
+	// a muted buffer keeps the lines but is marked muted
+	ck_buffer_for("production").muted = true;
+	check(ck_buffer_muted("production"), "a muted buffer says it is muted");
+	check(!ck_buffer_muted("money"), "and the others are not");
+	ck_buffer_add("production", "Finished producing 1 Timber.", now + 1000);
+	check_eq(ck_buffer_for("production").lines.length(), 2, "a muted buffer still records");
+	ck_buffer_for("production").muted = false;
+	// the oldest line goes when a buffer is full
+	for (int i = 0; i < CK_BUFFER_MAX + 5; i++) ck_buffer_add("system", "line " + i, now);
+	check_eq(ck_buffer_for("system").lines.length(), CK_BUFFER_MAX, "a full buffer keeps only its maximum");
+	check(ck_buffer_for("system").lines[CK_BUFFER_MAX - 1].find("line " + (CK_BUFFER_MAX + 4)) >= 0, "and the newest line is the last one");
+	// how old a line is
+	check_text(ck_buffer_age(now, now + 1000), "just now", "a fresh line is just now");
+	check_text(ck_buffer_age(now, now + 20000), "20 seconds ago", "twenty seconds reads as such");
+	check_text(ck_buffer_age(now, now + 60000), "a minute ago", "one minute reads as such");
+	check_text(ck_buffer_age(now, now + 300000), "5 minutes ago", "five minutes reads as such");
+	check_text(ck_buffer_age(now, now + 7200000), "2 hours ago", "two hours reads as such");
+}
+
 void main() {
 	ck_data_init();
 	println("tables loaded: " + ck_products.length() + " products, " + ck_quests.length() + " quests");
@@ -335,6 +367,7 @@ void main() {
 	test_ascend();
 	test_ascend_keeps_what_the_source_keeps();
 	test_new_spoken_state();
+	test_buffers();
 	if (failed) {
 		println("CRAFTING KINGDOM FAILED after " + checks_run + " checks");
 	} else {

@@ -191,6 +191,23 @@ string ck_options_header() {
 		+ ", production announcements " + (settings.notifications ? "on" : "off") + ".";
 }
 
+void ck_build_buffer() {
+	ck_rows_clear();
+	CkBuffer@ b = ck_buffers[ck_buffer_shown];
+	int64 now = ck_now_ms();
+	for (uint i = 0; i < b.lines.length(); i++)
+		ck_add_row(b.lines[i] + ", " + ck_buffer_age(b.times[i], now), RK_BUFFER_LINE, int(i));
+	if (b.lines.length() == 0) ck_add_row("This buffer is empty.", RK_NONE);
+}
+
+string ck_buffer_header() {
+	CkBuffer@ b = ck_buffers[ck_buffer_shown];
+	string text = b.name + " buffer, " + b.lines.length() + (b.lines.length() == 1 ? " entry" : " entries");
+	if (b.muted) text += ", muted, so new lines are kept but not spoken";
+	text += ". Left and right change buffer, up and down move, enter hears a line again, M mutes it, B or escape closes.";
+	return text;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Screens the main file does not know about.
 // ---------------------------------------------------------------------------------------------
@@ -218,6 +235,9 @@ void ck_refresh_other(bool speak) {
 	} else if (ck_screen == SC_OPTIONS) {
 		ck_build_options();
 		header = ck_options_header();
+	} else if (ck_screen == SC_BUFFER) {
+		ck_build_buffer();
+		header = ck_buffer_header();
 	}
 	if (ck_cursor >= int(ck_rows.length())) ck_cursor = int(ck_rows.length()) - 1;
 	if (ck_cursor < 0) ck_cursor = 0;
@@ -291,6 +311,11 @@ void ck_activate_other(int kind, int a, int b) {
 		ck_say_message(ck_build_estate_gold(game));
 		return;
 	}
+	if (kind == RK_BUFFER_LINE) {
+		CkBuffer@ b = ck_buffers[ck_buffer_shown];
+		if (a >= 0 and a < int(b.lines.length())) ck_speak(b.lines[a]);
+		return;
+	}
 	if (kind == RK_MUSIC_MUTE) {
 		settings.music_muted = !settings.music_muted;
 		ck_settings_save();
@@ -350,6 +375,36 @@ void ck_change_volume(bool music, int delta) {
 }
 
 bool ck_key_other(int key) {
+	if (ck_screen == SC_BUFFER) {
+		if (key == KEY_LEFT or key == KEY_RIGHT) {
+			int count = int(ck_buffers.length());
+			if (count > 0) {
+				if (key == KEY_RIGHT) ck_buffer_shown = (ck_buffer_shown + 1) % count;
+				else ck_buffer_shown = (ck_buffer_shown + count - 1) % count;
+				ck_enter_screen(SC_BUFFER, int(ck_buffers[ck_buffer_shown].lines.length()) - 1);
+				ck_need_redraw = true;
+			}
+			return true;
+		}
+		if (key == KEY_M) {
+			CkBuffer@ b = ck_buffers[ck_buffer_shown];
+			b.muted = !b.muted;
+			ck_say(b.name + (b.muted ? " muted. New lines are kept but not spoken." : " unmuted."));
+			ck_need_redraw = true;
+			return true;
+		}
+		if (key == KEY_HOME) {
+			ck_cursor = 0;
+			ck_say(ck_row_at(0));
+			return true;
+		}
+		if (key == KEY_END) {
+			ck_cursor = int(ck_rows.length()) - 1;
+			ck_say(ck_row_at(ck_cursor));
+			return true;
+		}
+		return false;
+	}
 	if (ck_screen == SC_MAP and key >= KEY_1 and key <= KEY_8) {
 		int pos = key - KEY_1;
 		if (pos >= int(ck_sites.length())) return true;

@@ -40,6 +40,8 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
 | 1 to 8 | On the map: jump straight to a workshop. In the castle: pick a quest category |
 | P | Start every slot that is ready, on the map for every workshop or on a workshop for its own |
 | E | On the map: sell everything in the store |
+| B | Open the message buffers, or close them again |
+| M, Home, End | In the buffers: mute or unmute the buffer, jump to the oldest or newest entry |
 | 1 to 8 | In the castle: pick a quest category (All, Selling, Boosts, Gold, Chests, Storage, Automations, Slots) |
 | H | Read the keys again |
 | F1 | Read the introduction again |
@@ -68,6 +70,10 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
   while the quest rewards you have claimed stay, and every gold price and reward scales with the
   round number. Your estate, the princess's favour, any boost still running and the chest on the
   map carry over, exactly as they do in the Android port.
+- **Message buffers on B**: everything the game says is kept in a history, sorted into All,
+  Production, Money, Quests and System. Up and down step through it, left and right change buffer,
+  Enter hears a line again, and M mutes a buffer, which keeps new lines without speaking them.
+  Each line carries how long ago it happened.
 - **A spoken summary on S**: one sentence with the gold, what each workshop is producing and when
   the next thing is ready, the three most valuable things in the store and what they are worth,
   the running boosts, whether a chest or the princess's gift is waiting, and the round.
