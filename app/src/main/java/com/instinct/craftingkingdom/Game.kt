@@ -566,11 +566,11 @@ object Engine {
 
     fun rawProgress(s: GameState, q: QuestDef): Long = when (q.taskType) {
         "MinSold" -> {
-            val p = Data.productNamed(q.taskProduct)
+            val p = Data.productNamed(questProduct(s, q))
             if (p == null) 0L else (s.sold[p.id] ?: 0L)
         }
         "MinProduced" -> {
-            val p = Data.productNamed(q.taskProduct)
+            val p = Data.productNamed(questProduct(s, q))
             if (p == null) 0L else (s.produced[p.id] ?: 0L)
         }
         "MinMoneyInBank" -> s.gold
@@ -586,7 +586,7 @@ object Engine {
         "MinResetCount" -> s.ascensions.toLong()
         "QuestCompleted" -> s.claims.size.toLong()
         "HaveRecipe" -> {
-            val p = Data.productNamed(q.taskProduct)
+            val p = Data.productNamed(questProduct(s, q))
             if (p != null && s.recipes.contains(p.id)) 1L else 0L
         }
         "HaveDepartment" -> {
@@ -635,7 +635,7 @@ object Engine {
 
     private fun actionable(s: GameState, q: QuestDef): Boolean = when (q.taskType) {
         "MinSold" -> {
-            val p = Data.productNamed(q.taskProduct)
+            val p = Data.productNamed(questProduct(s, q))
             p != null && s.locations[p.location]?.owned == true &&
                 (!p.needsRecipe || s.recipes.contains(p.id))
         }
@@ -675,7 +675,7 @@ object Engine {
             // only what he can actually act on: owned sites, unlocked products
             when (q.taskType) {
                 "MinSold" -> {
-                    val p = Data.productNamed(q.taskProduct)
+                    val p = Data.productNamed(questProduct(s, q))
                     p != null && s.locations[p.location]?.owned == true &&
                         (!p.needsRecipe || s.recipes.contains(p.id))
                 }
@@ -703,11 +703,11 @@ object Engine {
         return when {
             doublesBagOfGold -> Msg(
                 R.string.quest_claimed_bag_of_gold,
-                listOf(describeQuest(q), fmt(bagOfGoldRate(s))),
+                listOf(describeQuest(s, q), fmt(bagOfGoldRate(s))),
                 "boost_activated"
             )
-            extra.isEmpty() -> Msg(R.string.quest_claimed, listOf(describeQuest(q)), "boost_activated")
-            else -> Msg(R.string.quest_claimed_gold, listOf(describeQuest(q), extra), "boost_activated")
+            extra.isEmpty() -> Msg(R.string.quest_claimed, listOf(describeQuest(s, q)), "boost_activated")
+            else -> Msg(R.string.quest_claimed_gold, listOf(describeQuest(s, q), extra), "boost_activated")
         }
     }
 
@@ -732,9 +732,15 @@ object Engine {
         return Msg(R.string.rerolled, listOf(describeQuest(next), fmt(cost)))
     }
 
-    fun describeQuest(q: QuestDef): String {
+    /** the product a quest is really about: after a reroll it is the new one, not the original */
+    fun questProduct(s: GameState, q: QuestDef): String = s.rerolled[q.id] ?: q.taskProduct
+
+    fun describeQuest(q: QuestDef): String = describeQuest(null, q)
+
+    fun describeQuest(s: GameState?, q: QuestDef): String {
+        val productName = if (s != null) questProduct(s, q) else q.taskProduct
         val task = when (q.taskType) {
-            "MinSold" -> Texts.s(R.string.quest_task_sell, fmt(q.taskValue), Data.displayOf(q.taskProduct))
+            "MinSold" -> Texts.s(R.string.quest_task_sell, fmt(q.taskValue), Data.displayOf(productName))
             "MinMoneyInBank" -> Texts.s(R.string.quest_task_gold, fmt(q.taskValue))
             "MinStorage" -> Texts.s(R.string.quest_task_storage, fmt(q.taskValue))
             "MinStationCount" -> Texts.s(R.string.quest_task_slots, fmt(q.taskValue))
