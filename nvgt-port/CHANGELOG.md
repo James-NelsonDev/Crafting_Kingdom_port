@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.6, December 2026
+
+The buffer keys Arvin asked for, laid out the way Ultra World and Ultimate Life do it.
+
+- **Comma and period** step back and forward through the entries of the buffer he is in.
+- **Shift with comma or period** jumps to the first or the last entry.
+- **Left and right brackets** change the buffer category.
+- Nothing was taken away: up and down still step through entries, left and right still change
+  category, Home and End still jump to the ends, Enter still hears a line again and M still mutes.
+- The buffer header and the help both name the new keys.
+
 ## 1.5, December 2026
 
 A leaderboard client, matching the mini games launcher's contract.

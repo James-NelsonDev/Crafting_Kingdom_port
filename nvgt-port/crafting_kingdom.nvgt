@@ -569,7 +569,7 @@ void ck_activate() {
 	ck_need_redraw = true;
 }
 
-const string CK_HELP = "Crafting Kingdom keys. Up and down arrows move through the list, and the game reads each row as you pass it. Enter opens a place or does the thing on the row. Escape goes back, and on the world map it saves and quits. In a workshop, C chooses a different product for the slot and A buys or restarts its automation. In the city, enter sells everything of that product. L opens the leaderboard: your best, the board itself if a server is set, and the row that sends your best, which always asks first. B opens the message buffers: a history of what the game has said, kept per kind of news, with up and down to step through it, left and right to change buffer, Enter to hear a line again and M to mute that buffer. S says a summary of everything: your gold, what each workshop is making and when the next thing is ready, what is worth selling, your boosts, the chest and the princess. Backspace repeats the last thing you did. On the map, the number keys one to eight jump straight to a workshop, P starts every slot that is ready, and E sells everything in the store. In the city, left and right change how much of each product Enter sells. On the map, the Options row holds the music and effects volumes, the mute switches, the notifications switch and the save export and import. Left and right arrows change a volume when the cursor is on it. In the castle, the number keys one to eight pick a quest category, R rerolls the quest under the cursor for a new one at the same step, and A ascends once you have confirmed it. H repeats this, F1 hears the introduction, F4 repeats the last thing said.";
+const string CK_HELP = "Crafting Kingdom keys. Up and down arrows move through the list, and the game reads each row as you pass it. Enter opens a place or does the thing on the row. Escape goes back, and on the world map it saves and quits. In a workshop, C chooses a different product for the slot and A buys or restarts its automation. In the city, enter sells everything of that product. L opens the leaderboard: your best, the board itself if a server is set, and the row that sends your best, which always asks first. B opens the message buffers: a history of what the game has said, kept per kind of news. Comma and period step through the entries, shift with either jumps to the first or the last, the left and right brackets change buffer, Enter hears a line again and M mutes that buffer. The arrow keys and Home and End do the same as they always did. S says a summary of everything: your gold, what each workshop is making and when the next thing is ready, what is worth selling, your boosts, the chest and the princess. Backspace repeats the last thing you did. On the map, the number keys one to eight jump straight to a workshop, P starts every slot that is ready, and E sells everything in the store. In the city, left and right change how much of each product Enter sells. On the map, the Options row holds the music and effects volumes, the mute switches, the notifications switch and the save export and import. Left and right arrows change a volume when the cursor is on it. In the castle, the number keys one to eight pick a quest category, R rerolls the quest under the cursor for a new one at the same step, and A ascends once you have confirmed it. H repeats this, F1 hears the introduction, F4 repeats the last thing said.";
 
 const string CK_INTRO = "Crafting Kingdom Access. You are rebuilding a kingdom one workshop at a time. You start with one thousand gold and storage for one hundred goods. Open the lumberyard, choose what a slot makes, and press enter to start it. When goods finish they go into your store, and the city buys them. Quests in the castle pay you in bonuses that make everything faster and worth more. The princess gives you gold once a day, boosts add extra for ten minutes, and the estate makes your storage bigger. Everything happens on one list: up and down to move, enter to act, escape to go back. Press enter now to begin.";
 
@@ -811,6 +811,29 @@ void ck_selftest() {
 	ck_key_other(KEY_RIGHT);
 	ck_refresh(false);
 	ck_log("selftest: switched to " + ck_buffers[ck_buffer_shown].name);
+	// the buffer keys he asked for: comma and period step, shift jumps, brackets change category.
+	// The All buffer holds both lines, so stepping has somewhere to go.
+	ck_buffer_shown = 0;
+	ck_enter_screen(SC_BUFFER, int(ck_buffers[0].lines.length()) - 1);
+	ck_refresh(false);
+	int rows_before = ck_rows.length();
+	int cursor_before = ck_cursor;
+	ck_key_other(KEY_COMMA);
+	bool moved_back = ck_cursor == cursor_before - 1;
+	ck_key_other(KEY_PERIOD);
+	bool moved_forward = ck_cursor == cursor_before;
+	ck_buffer_jump(true);
+	bool at_first = ck_cursor == 0;
+	ck_buffer_jump(false);
+	bool at_last = ck_cursor == rows_before - 1;
+	int shown_before = ck_buffer_shown;
+	ck_key_other(KEY_LEFTBRACKET);
+	bool switched = ck_buffer_shown != shown_before;
+	ck_key_other(KEY_RIGHTBRACKET);
+	ck_log("selftest: buffer keys comma back " + (moved_back ? "yes" : "no") + ", period forward " + (moved_forward ? "yes" : "no")
+		+ ", shift first " + (at_first ? "yes" : "no") + ", shift last " + (at_last ? "yes" : "no")
+		+ ", brackets switch " + (switched ? "yes" : "no"));
+	if (!moved_back or !moved_forward or !at_first or !at_last or !switched) ok = false;
 	ck_key_other(KEY_M);
 	bool muted_now = ck_buffers[ck_buffer_shown].muted;
 	ck_key_other(KEY_M);
@@ -1144,11 +1167,22 @@ void ck_autoplay_step() {
 		return;
 	}
 	if (ck_auto_step == 42) {
+		ck_key_other(KEY_COMMA);
+		int after_comma = ck_cursor;
+		ck_key_other(KEY_PERIOD);
+		int after_period = ck_cursor;
+		ck_key_other(KEY_RIGHTBRACKET);
+		int category = ck_buffer_shown;
+		ck_key_other(KEY_LEFTBRACKET);
+		ck_auto_say("buffers: comma to " + (after_comma + 1) + ", period to " + (after_period + 1) + ", brackets switched to " + category + " and back to " + ck_buffer_shown);
+		return;
+	}
+	if (ck_auto_step == 43) {
 		ck_close_buffer();
 		ck_auto_say("buffers: closed, back on screen " + ck_screen);
 		return;
 	}
-	if (ck_auto_step > 43) {
+	if (ck_auto_step > 44) {
 		ck_log("autoplay: finished, " + ck_auto_actions + " actions, " + ck_auto_errors + " errors, gold " + game.gold + ", round " + (game.ascensions + 1));
 		ck_save_now();
 		exit();
@@ -1340,6 +1374,10 @@ void main() {
 		if (ck_fresh(KEY_E)) ck_key_other(KEY_E);
 		if (ck_fresh(KEY_M)) ck_key_other(KEY_M);
 		if (ck_fresh(KEY_HOME)) ck_key_other(KEY_HOME);
+		if (ck_fresh(KEY_COMMA)) ck_key_other(KEY_COMMA);
+		if (ck_fresh(KEY_PERIOD)) ck_key_other(KEY_PERIOD);
+		if (ck_fresh(KEY_LEFTBRACKET)) ck_key_other(KEY_LEFTBRACKET);
+		if (ck_fresh(KEY_RIGHTBRACKET)) ck_key_other(KEY_RIGHTBRACKET);
 		if (ck_fresh(KEY_END)) ck_key_other(KEY_END);
 		for (int k = KEY_1; k <= KEY_8; k++) if (ck_fresh(k)) ck_key_other(k);
 		if (ck_need_redraw) {

@@ -42,7 +42,10 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
 | E | On the map: sell everything in the store |
 | B | Open the message buffers, or close them again |
 | L | Open the leaderboard: your best, the board, and the row that sends your score |
-| M, Home, End | In the buffers: mute or unmute the buffer, jump to the oldest or newest entry |
+| Comma and period | In the buffers: the previous and the next entry |
+| Shift with comma or period | In the buffers: jump to the first or the last entry |
+| Left and right brackets | In the buffers: change category |
+| M, Home, End | In the buffers: mute or unmute the buffer, jump to the oldest or newest entry. The arrows and Home and End still work as before |
 | 1 to 8 | In the castle: pick a quest category (All, Selling, Boosts, Gold, Chests, Storage, Automations, Slots) |
 | H | Read the keys again |
 | F1 | Read the introduction again |
@@ -72,9 +75,10 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
   round number. Your estate, the princess's favour, any boost still running and the chest on the
   map carry over, exactly as they do in the Android port.
 - **Message buffers on B**: everything the game says is kept in a history, sorted into All,
-  Production, Money, Quests and System. Up and down step through it, left and right change buffer,
-  Enter hears a line again, and M mutes a buffer, which keeps new lines without speaking them.
-  Each line carries how long ago it happened.
+  Production, Money, Quests and System. Comma and period step through the entries, shift with
+  either jumps to the first or last, the brackets change category, Enter hears a line again, and M
+  mutes a buffer, which keeps new lines without speaking them. Each line carries how long ago it
+  happened. The arrow keys, Home and End do the same things, so the older layout still works.
 - **A spoken summary on S**: one sentence with the gold, what each workshop is producing and when
   the next thing is ready, the three most valuable things in the store and what they are worth,
   the running boosts, whether a chest or the princess's gift is waiting, and the round.

@@ -204,7 +204,7 @@ string ck_buffer_header() {
 	CkBuffer@ b = ck_buffers[ck_buffer_shown];
 	string text = b.name + " buffer, " + b.lines.length() + (b.lines.length() == 1 ? " entry" : " entries");
 	if (b.muted) text += ", muted, so new lines are kept but not spoken";
-	text += ". Left and right change buffer, up and down move, enter hears a line again, M mutes it, B or escape closes.";
+	text += ". Comma and period move, shift with either jumps to the first or last entry, the brackets change buffer, enter hears a line again, M mutes it, B or escape closes.";
 	return text;
 }
 
@@ -443,8 +443,48 @@ void ck_change_volume(bool music, int delta) {
 	ck_need_redraw = true;
 }
 
+bool ck_shift_held() {
+	return key_down(KEY_LSHIFT) or key_down(KEY_RSHIFT);
+}
+
+void ck_buffer_jump(bool first) {
+	if (ck_rows.length() == 0) {
+		ck_say("This buffer is empty.");
+		return;
+	}
+	ck_cursor = first ? 0 : int(ck_rows.length()) - 1;
+	ck_say((first ? "First entry. " : "Last entry. ") + ck_row_at(ck_cursor));
+}
+
+void ck_buffer_switch(int delta) {
+	int count = int(ck_buffers.length());
+	if (count <= 0) return;
+	ck_buffer_shown = (ck_buffer_shown + count + delta) % count;
+	ck_enter_screen(SC_BUFFER, int(ck_buffers[ck_buffer_shown].lines.length()) - 1);
+	ck_need_redraw = true;
+}
+
 bool ck_key_other(int key) {
 	if (ck_screen == SC_BUFFER) {
+		// comma and period step through the entries, with shift jumping to the ends, and the
+		// brackets change category: the layout Ultra World and Ultimate Life use
+		if (key == KEY_COMMA or key == KEY_PERIOD) {
+			if (ck_rows.length() == 0) {
+				ck_say("This buffer is empty.");
+				return true;
+			}
+			bool shift = ck_shift_held();
+			if (shift) {
+				ck_buffer_jump(key == KEY_COMMA);
+			} else {
+				ck_move(key == KEY_COMMA ? -1 : 1);
+			}
+			return true;
+		}
+		if (key == KEY_LEFTBRACKET or key == KEY_RIGHTBRACKET) {
+			ck_buffer_switch(key == KEY_RIGHTBRACKET ? 1 : -1);
+			return true;
+		}
 		if (key == KEY_LEFT or key == KEY_RIGHT) {
 			int count = int(ck_buffers.length());
 			if (count > 0) {
