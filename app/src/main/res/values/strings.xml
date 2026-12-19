@@ -172,7 +172,7 @@
     <string name="boost_effect_speed">%1$d percent faster production at %2$s</string>
     <string name="boost_effect_slots">%1$d percent cheaper slots</string>
     <string name="boost_effect_unlocks">%1$d percent cheaper unlocks</string>
-    <string name="boost_effect_gold">%1$d gold every second</string>
+    <string name="boost_effect_gold">%1$d gold a minute</string>
 
     <!-- ===== the castle, where quests are ===== -->
     <string name="castle_header">Castle. Quests. Showing %1$s. %2$d ready to claim.</string>
