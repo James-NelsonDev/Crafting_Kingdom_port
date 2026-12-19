@@ -184,6 +184,8 @@
     <string name="save_write_failed">Gagal menulis simpanan: %1$s</string>
     <string name="clipboard_empty">Clipboard kosong.</string>
     <string name="save_loaded">Simpanan berhasil dimuat dari clipboard.</string>
+    <string name="save_restored">Simpananmu tidak bisa dibaca, jadi salinan terakhir yang bagus dimuat. Tidak ada yang hilang dari sebelum perubahan terakhirmu.</string>
+    <string name="save_unreadable">Simpananmu tidak bisa dibaca dan tidak ada salinan sebelumnya. Permainan dimulai dari awal.</string>
     <string name="clipboard_not_save">Teks di clipboard itu bukan file simpanan.</string>
     <string name="clipboard_label">Simpanan Crafting Kingdom</string>
     <string name="item_selected">%1$s, dipilih</string>

@@ -322,15 +322,52 @@ class GameState {
 object Engine {
 
     private fun saveFile(ctx: Context) = File(ctx.filesDir, "game.json")
+    private fun saveTemp(ctx: Context) = File(ctx.filesDir, "game.json.tmp")
+    private fun saveBackup(ctx: Context) = File(ctx.filesDir, "game.json.bak")
 
-    fun load(ctx: Context): GameState {
-        val f = saveFile(ctx)
-        if (!f.exists()) return GameState()
-        return runCatching { GameState.fromJson(JSONObject(f.readText())) }.getOrElse { GameState() }
+    /** the state he plays, and what to tell him if the save had to be recovered or was lost */
+    data class Loaded(val state: GameState, val note: Msg?)
+
+    /**
+     * Reads the save. The last good copy is kept beside it, because a round that cannot be read is
+     * not the same thing as a round that was never started: it used to be replaced with a fresh
+     * game without a word, and the fresh game was then written over the top of it.
+     */
+    fun load(ctx: Context): Loaded =
+        loadFrom(saveFile(ctx), saveBackup(ctx)) { save(ctx, it) }
+
+    fun loadFrom(main: File, backup: File, restore: (GameState) -> Unit): Loaded {
+        read(main)?.let { return Loaded(it, null) }
+        read(backup)?.let {
+            // put the good copy back in place before anything else can be written over it
+            restore(it)
+            return Loaded(it, Msg(R.string.save_restored))
+        }
+        return Loaded(GameState(), if (main.exists()) Msg(R.string.save_unreadable) else null)
     }
 
-    fun save(ctx: Context, s: GameState) {
-        runCatching { saveFile(ctx).writeText(s.toJson().toString()) }
+    private fun read(f: File): GameState? {
+        if (!f.exists()) return null
+        return runCatching { GameState.fromJson(JSONObject(f.readText())) }.getOrNull()
+    }
+
+    /**
+     * Writes the save so a kill mid write cannot leave a half written file: the new state goes to a
+     * temporary file first and is then moved into place in one step, and the file it replaces is
+     * kept as the backup.
+     */
+    fun save(ctx: Context, s: GameState) = saveTo(saveFile(ctx), saveTemp(ctx), saveBackup(ctx), s)
+
+    fun saveTo(main: File, temp: File, backup: File, s: GameState) {
+        runCatching {
+            val json = s.toJson().toString()
+            temp.writeText(json)
+            if (main.exists() && read(main) != null) main.copyTo(backup, overwrite = true)
+            if (!temp.renameTo(main)) {
+                main.writeText(json)
+                temp.delete()
+            }
+        }
     }
 
     // ---- locations ------------------------------------------------------------------------

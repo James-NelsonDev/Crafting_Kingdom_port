@@ -189,11 +189,12 @@ sealed class Screen {
 @Composable
 fun App(speech: Speech, sound: Sound) {
     val ctx = LocalContext.current
-    var state by remember { mutableStateOf(Engine.load(ctx)) }
+    val loaded = remember { Engine.load(ctx) }
+    var state by remember { mutableStateOf(loaded.state) }
     var stack by remember { mutableStateOf(listOf<Screen>(Screen.Map)) }
     var focusIndex by remember { mutableIntStateOf(0) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var announcement by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf<String?>(loaded.note?.text()) }
+    var announcement by remember { mutableStateOf(loaded.note?.text() ?: "") }
     var revision by remember { mutableIntStateOf(0) }
     var questCategory by remember { mutableStateOf("Selling") }
     val ascendGuard = remember { AscendGuard() }

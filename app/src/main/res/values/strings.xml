@@ -214,6 +214,8 @@
     <string name="save_write_failed">Could not write the save: %1$s</string>
     <string name="clipboard_empty">The clipboard is empty.</string>
     <string name="save_loaded">Save loaded from the clipboard.</string>
+    <string name="save_restored">Your save could not be read, so the last good copy was loaded. Nothing is lost from before your last change.</string>
+    <string name="save_unreadable">Your save could not be read and no earlier copy was found. The game is starting fresh.</string>
     <string name="clipboard_not_save">That clipboard text is not a save file.</string>
     <string name="clipboard_label">Crafting Kingdom save</string>
 
