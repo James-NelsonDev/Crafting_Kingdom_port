@@ -1,0 +1,249 @@
+// Headless test for the Crafting Kingdom rules. No window, no speech, no sound.
+// Run it with ./run_test.sh. Every check names what it expects, so a failure says what broke.
+
+#include "ck_engine.nvgt"
+#include "ck_engine2.nvgt"
+#include "ck_save.nvgt"
+
+bool failed = false;
+
+void check(bool ok, const string &in what) {
+	if (!ok) {
+		println("FAIL " + what);
+		failed = true;
+	}
+}
+
+void check_eq(int64 got, int64 want, const string &in what) {
+	if (got != want) {
+		println("FAIL " + what + ": got " + got + ", wanted " + want);
+		failed = true;
+	}
+}
+
+void check_text(const string &in got, const string &in want, const string &in what) {
+	if (got != want) {
+		println("FAIL " + what + ": got [" + got + "], wanted [" + want + "]");
+		failed = true;
+	}
+}
+
+void test_tables() {
+	check_eq(ck_products.length(), 48, "48 products in the tables");
+	check_eq(ck_sites.length(), 8, "8 sites in the tables");
+	check_eq(ck_quests.length(), 725, "725 quests in the tables");
+	check_eq(ck_boosts.length(), 20, "20 boosts in the tables");
+	check_eq(ck_estates.length(), 14, "14 estate levels in the tables");
+	check_eq(ck_product_pos("Logs"), 10, "Logs is product 10 in table order");
+	check_eq(ck_product_by_id(13), 0, "Coal has id 13 and sits first");
+	check_eq(ck_site_pos("Lumberyard"), 5, "Lumberyard is site 5 in table order");
+	check(ck_quest_pos("Sell_Logs_01") >= 0, "the quest index finds Sell_Logs_01");
+	// An ingredient list survives the conversion.
+	int ladder = ck_product_pos("Ladder");
+	check_eq(ck_products[ladder].ing_name.length(), 2, "a ladder takes two ingredients");
+	check_text(ck_products[ladder].ing_name[0], "Timber", "the ladder's first ingredient is Timber");
+	check_eq(ck_products[ladder].ing_count[0], 2, "and two of them");
+}
+
+void test_new_game() {
+	CkState s;
+	ck_state_init(s);
+	check_eq(s.gold, 1000, "a new game starts with 1000 gold");
+	check_eq(s.storage_cap, 100, "and storage for 100");
+	check_eq(ck_storage_used(s), 0, "and an empty store");
+	check_eq(ck_owned_sites(s), 0, "and no sites");
+	check_eq(s.ascensions, 0, "and round one");
+}
+
+void test_buying_sites_and_slots() {
+	CkState s;
+	ck_state_init(s);
+	CkMsg@ m = ck_open_location(s, "Lumberyard");
+	check_eq(s.gold, 0, "the lumberyard costs the whole starting thousand");
+	check(s.locs[5].owned, "the lumberyard is owned after buying it");
+	check_eq(s.locs[5].slots.length(), 1, "it comes with one slot");
+	check(m.text.find("bought") >= 0, "and the game says it was bought");
+	// No money left, so a slot is refused.
+	m = ck_buy_slot(s, "Lumberyard");
+	check(m.text.find("costs") >= 0, "a slot is refused when the gold is short");
+	check_eq(s.locs[5].slots.length(), 1, "and no slot is added");
+	s.gold = 1000;
+	m = ck_buy_slot(s, "Lumberyard");
+	check_eq(s.locs[5].slots.length(), 2, "a second slot is added when it is paid for");
+	check_eq(s.gold, 900, "and the price is the table's 100 gold for the second slot");
+}
+
+void test_production_and_selling() {
+	CkState s;
+	ck_state_init(s);
+	s.gold = 100000;
+	ck_open_location(s, "Lumberyard");
+	int logs = ck_product_pos("Logs");
+	check_eq(ck_sale_price(s, logs), 1, "logs sell for 1 gold each before any bonus");
+	check_eq(ck_production_time(s, logs), 3, "and take 3 seconds");
+	CkMsg@ m = ck_select_product(s, "Lumberyard", 0, logs);
+	check(m.text.find("Logs") >= 0, "choosing logs is spoken back");
+	m = ck_start_production(s, "Lumberyard", 0, 1000000);
+	check(m.text.find("Started") >= 0, "production starts");
+	check(ck_slot_producing(s.locs[5].slots[0]), "the slot says it is producing");
+	// Not finished yet.
+	check_text(ck_tick(s, 1001000), "", "nothing finishes early");
+	check_eq(ck_storage_used(s), 0, "and nothing is in the store yet");
+	// Finished.
+	string done = ck_tick(s, 1003001);
+	check_text(done, "Finished producing 1 Logs.", "the finished line names the goods");
+	check_eq(s.storage[logs], 1, "one log is in the store");
+	check_eq(s.produced[logs], 1, "and counted as produced");
+	check(!ck_slot_producing(s.locs[5].slots[0]), "the slot is idle again");
+	// Selling.
+	m = ck_sell(s, logs, 1);
+	check_eq(s.storage[logs], 0, "the log leaves the store when sold");
+	check_eq(s.gold, 99001, "and pays 1 gold");
+	check_eq(s.sold[logs], 1, "and counts as sold");
+	m = ck_sell(s, logs, 1);
+	check(m.text.find("no Logs") >= 0, "selling what is not there is refused");
+}
+
+void test_storage_limit() {
+	CkState s;
+	ck_state_init(s);
+	s.gold = 100000;
+	s.storage_cap = 5;
+	ck_open_location(s, "Lumberyard");
+	int logs = ck_product_pos("Logs");
+	s.storage[logs] = 5;
+	CkMsg@ m = ck_select_product(s, "Lumberyard", 0, logs);
+	m = ck_start_production(s, "Lumberyard", 0, 0);
+	check(m.text.find("storage is full") >= 0, "a full store stops production");
+	// Extending storage costs 300 and adds 100.
+	s.storage_cap = 100;
+	s.storage[logs] = 0;
+	int64 before = s.gold;
+	m = ck_extend_storage(s);
+	check_eq(s.storage_cap, 200, "one extension adds 100");
+	check_eq(s.gold, before - 300, "and costs 300 the first time");
+	check_eq(s.next_storage_price, 450, "the next one costs half again as much");
+}
+
+void test_ingredients() {
+	CkState s;
+	ck_state_init(s);
+	s.gold = 100000;
+	ck_open_location(s, "Lumberyard");
+	int ladder = ck_product_pos("Ladder");
+	int timber = ck_product_pos("Timber");
+	int leather = ck_product_pos("Leather");
+	CkMsg@ m = ck_select_product(s, "Lumberyard", 0, ladder);
+	check(m.text.find("locked") >= 0, "a recipe product cannot be chosen before it is unlocked");
+	s.gold = 100000;
+	m = ck_unlock_recipe(s, ladder);
+	check(s.recipes[ladder], "the recipe unlocks");
+	check_eq(s.gold, 100000 - 25000, "and costs its 25000 gold");
+	m = ck_select_product(s, "Lumberyard", 0, ladder);
+	m = ck_start_production(s, "Lumberyard", 0, 0);
+	check(m.text.find("Not enough ingredients") >= 0, "a ladder needs its timber and leather");
+	s.storage[timber] = 2;
+	s.storage[leather] = 2;
+	m = ck_start_production(s, "Lumberyard", 0, 1000000);
+	check(m.text.find("Started") >= 0, "with the ingredients it starts");
+	check_eq(s.storage[timber], 0, "and the timber is taken");
+	check_eq(s.storage[leather], 0, "and the leather is taken");
+}
+
+void test_quests() {
+	CkState s;
+	ck_state_init(s);
+	s.gold = 100000;
+	ck_open_location(s, "Lumberyard");
+	int logs = ck_product_pos("Logs");
+	ck_ensure_baselines(s);
+	int q = ck_quest_pos("Sell_Logs_01");
+	check(q >= 0, "the first logs quest is found");
+	check_eq(ck_quest_progress(s, q), 0, "a new quest starts at zero");
+	check(!ck_is_complete(s, q), "and is not complete");
+	// Selling 1000 logs completes it.
+	s.sold[logs] = 1000;
+	check(ck_is_complete(s, q), "selling a thousand logs completes it");
+	check_eq(ck_quest_progress(s, q), 1000, "and the progress reads the target, never more");
+	CkMsg@ m = ck_claim(s, q);
+	check(s.claims[q], "the reward is claimed");
+	check(m.text.find("Claimed") >= 0, "and spoken");
+	check_eq(ck_slot_cost_pct(s, "Lumberyard"), -15, "the reward makes lumberyard slots 15 percent cheaper");
+	check_eq(ck_slot_price(s, 5, 1), 85, "so the 100 gold slot now costs 85");
+	m = ck_claim(s, q);
+	check(m.text.find("already yours") >= 0, "claiming twice is refused");
+	// The next steps of the chain open and start counting from now, not from the whole history.
+	s.claims[ck_quest_pos("Sell_Logs_00")] = true;
+	ck_ensure_baselines(s);
+	int q2 = ck_quest_pos("Sell_Logs_02");
+	check(q2 >= 0, "the second logs quest exists");
+	check_eq(ck_quest_progress(s, q2), 0, "the next step starts counting from now");
+}
+
+void test_save_round_trip() {
+	CkState s;
+	ck_state_init(s);
+	s.gold = 4321;
+	ck_open_location(s, "Lumberyard");
+	int logs = ck_product_pos("Logs");
+	ck_select_product(s, "Lumberyard", 0, logs);
+	s.storage[logs] = 7;
+	s.sold[logs] = 99;
+	s.recipes[ck_product_pos("Ladder")] = true;
+	s.claims[ck_quest_pos("Sell_Logs_01")] = true;
+	s.princess_stamp = 3;
+	s.chest_at = 123456;
+	string text = ck_save_text(s);
+	CkState t;
+	bool ok = ck_load_text(t, text);
+	check(ok, "the save loads back");
+	check_eq(t.gold, s.gold, "gold survives the save");
+	check_eq(t.storage[logs], 7, "the store survives the save");
+	check_eq(t.sold[logs], 99, "lifetime sales survive the save");
+	check(t.recipes[ck_product_pos("Ladder")], "recipes survive the save");
+	check(t.claims[ck_quest_pos("Sell_Logs_01")], "claimed quests survive the save");
+	check_eq(t.princess_stamp, 3, "the princess stamp survives the save");
+	check_eq(t.chest_at, 123456, "the chest timer survives the save");
+	check(t.locs[5].owned, "the site survives the save");
+	check_eq(t.locs[5].slots[0].product, logs, "the slot's product survives the save");
+	CkState u;
+	check(!ck_load_text(u, "not a save"), "a text that is not a save is refused");
+	// A save with a product that is not in the tables must not leave a broken slot behind.
+	string broken = "crafting-kingdom-save 1\nloc 5 1\nslot 5 0 9999 0 0 0 0 0\n";
+	CkState v;
+	check(ck_load_text(v, broken), "a save with a bad product still loads");
+	check_eq(v.locs[5].slots[0].product, -1, "and the bad product is dropped to an empty slot");
+}
+
+void test_ascend() {
+	CkState s;
+	ck_state_init(s);
+	ck_open_location(s, "Lumberyard");
+	s.claims[ck_quest_pos("Sell_Logs_01")] = true;
+	s.gold = 5000;
+	CkMsg@ m = ck_ascend(s);
+	check_eq(s.gold, 1000, "ascending puts the gold back to the start");
+	check_eq(s.ascensions, 1, "and counts the round");
+	check_eq(ck_owned_sites(s), 0, "and gives up the sites");
+	check(s.claims[ck_quest_pos("Sell_Logs_01")], "and keeps the quest rewards");
+	check(m.text.find("Ascended") >= 0, "and says so");
+}
+
+void main() {
+	ck_data_init();
+	println("tables loaded: " + ck_products.length() + " products, " + ck_quests.length() + " quests");
+	test_tables();
+	test_new_game();
+	test_buying_sites_and_slots();
+	test_production_and_selling();
+	test_storage_limit();
+	test_ingredients();
+	test_quests();
+	test_save_round_trip();
+	test_ascend();
+	if (failed) {
+		println("CRAFTING KINGDOM FAILED");
+	} else {
+		println("CRAFTING KINGDOM OK");
+	}
+}

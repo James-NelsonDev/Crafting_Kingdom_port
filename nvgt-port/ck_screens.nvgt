@@ -1,0 +1,297 @@
+// ck_screens.nvgt - the city, the castle, boosts, the princess and the estate.
+// Included at the end of crafting_kingdom.nvgt, so it can use the speech and row helpers there.
+
+string ck_boost_name(int bpos) {
+	string id = ck_boosts[bpos].id;
+	if (id == "PrivateInvestor") return "Bag of Gold";
+	if (id == "FastLearner") return "Quick Study";
+	if (id == "Salesman") return "Salesman";
+	if (id == "RealEstateMogul") return "Real Estate Mogul";
+	if (id == "MasterJeweler") return "Master Jeweler";
+	if (id == "MasterLumberjack") return "Master Lumberjack";
+	if (id == "MasterFarmer") return "Master Farmer";
+	if (id == "MasterGrinder") return "Master of Stones";
+	if (id == "MasterSmelter") return "Master Smelter";
+	if (id == "MasterBlacksmith") return "Master Blacksmith";
+	if (id == "MasterMiner") return "Master Miner";
+	if (id == "MasterWorker") return "Master Worker";
+	if (id == "MiningCart") return "Mining Cart";
+	if (id == "GemCutter") return "Gem Cutter";
+	if (id == "SharpenedAxe") return "Sharpened Axe";
+	if (id == "IronTongues") return "Iron Tongues";
+	if (id == "AnimalWhisperer") return "Animal Whisperer";
+	if (id == "Loom") return "Loom";
+	if (id == "Pickaxe") return "Pickaxe";
+	if (id == "Anvil") return "Anvil";
+	return id;
+}
+
+string ck_boost_effect(int bpos) {
+	string type = ck_boosts[bpos].reward_type;
+	int v = ck_boosts[bpos].value;
+	if (type == "SalesPrice") return "" + v + " percent higher sale prices";
+	if (type == "ProductionOutput") return "" + v + " more " + ck_display(ck_product_pos(ck_boosts[bpos].affected_product)) + " per cycle";
+	if (type == "ProductionSpeed") return "" + (-v) + " percent faster production at " + ck_boosts[bpos].affected_location;
+	if (type == "BuildingCosts" or type == "ExpansionAndAutomationCosts") return "" + (-v) + " percent cheaper slots";
+	if (type == "RecipeCost") return "" + (-v) + " percent cheaper unlocks";
+	if (type == "InstantMoney") return "" + v + " gold every minute";
+	return type;
+}
+
+void ck_build_city() {
+	ck_rows_clear();
+	for (uint i = 0; i < game.storage.length(); i++) {
+		if (game.storage[i] <= 0) continue;
+		int64 unit = ck_sale_price(game, int(i));
+		ck_add_row(ck_products[i].display + ", " + game.storage[i] + " in storage, " + ck_fmt(unit)
+			+ " gold each. Sell all " + game.storage[i], RK_SELL_PRODUCT, int(i));
+	}
+	ck_add_row("Sell everything", RK_SELL_ALL);
+	ck_add_row("Extend storage by " + ck_storage_extension_size(game) + " for " + ck_fmt(ck_storage_extension_price(game)) + " gold", RK_EXTEND);
+	ck_add_row("Back to the map", RK_BACK);
+}
+
+string ck_city_header() {
+	return "City. " + ck_storage_used(game) + " of " + ck_fmt(game.storage_cap) + " storage used. " + ck_fmt(game.gold) + " gold.";
+}
+
+// The quest board: the step each chain is on, plus every step already claimed.
+void ck_build_castle() {
+	ck_rows_clear();
+	for (uint i = 0; i < ck_quests.length(); i++) {
+		if (!ck_in_category(int(i), ck_quest_category)) continue;
+		bool claimed = game.claims[i];
+		bool is_current = false;
+		if (!claimed and ck_chain_unlocked(game, int(i))) {
+			is_current = true;
+			// only the first unclaimed step of each chain is current
+			for (uint j = 0; j < ck_quests.length(); j++) {
+				if (j == i) continue;
+				if (ck_quests[j].group != ck_quests[i].group) continue;
+				if (ck_quests[j].index >= ck_quests[i].index) continue;
+				if (!game.claims[j]) {
+					is_current = false;
+					break;
+				}
+			}
+		}
+		if (claimed) {
+			ck_add_row(ck_describe_quest(game, int(i)) + ". Completed.", RK_QUEST, int(i));
+		} else if (is_current and ck_quest_actionable(game, int(i))) {
+			string line = ck_describe_quest(game, int(i)) + ". Progress " + ck_fmt(ck_quest_progress(game, int(i)))
+				+ " of " + ck_fmt(ck_quests[i].task_value) + ".";
+			if (ck_is_complete(game, int(i))) line += " Complete. Claim it.";
+			ck_add_row(line, RK_QUEST, int(i));
+		}
+	}
+	ck_add_row("Ascend and start a new round", RK_ASCEND);
+	ck_add_row("Back to the map", RK_BACK);
+}
+
+string ck_castle_header() {
+	int count = 0;
+	for (uint i = 0; i < ck_rows.length(); i++) if (ck_kind[i] == RK_QUEST) count++;
+	return "Castle. Quests, showing " + ck_quest_category + ". " + count + " on the board. Reroll a quest with R, ascend with A. Rerolling costs " + ck_fmt(ck_reroll_cost(game)) + " gold.";
+}
+
+void ck_build_boosts() {
+	ck_rows_clear();
+	int64 now = ck_now_ms();
+	for (uint i = 0; i < game.boost_slots.length(); i++) {
+		if (game.boost_slots[i].id != "" and game.boost_slots[i].expires_at > now) {
+			int bpos = ck_boost_pos(game.boost_slots[i].id);
+			string name = bpos >= 0 ? ck_boost_name(bpos) : game.boost_slots[i].id;
+			int64 minutes = (game.boost_slots[i].expires_at - now) / 60000;
+			ck_add_row("Slot " + (i + 1) + ", " + name + ", " + minutes + " minutes left", RK_NONE, int(i));
+		} else {
+			ck_add_row("Slot " + (i + 1) + ", empty. Choose a boost", RK_BOOST_SLOT, int(i));
+		}
+	}
+	ck_add_row("Back to the map", RK_BACK);
+}
+
+string ck_boosts_header() {
+	return "Boosts. " + ck_boosts_active(game) + " active of " + CK_BOOST_SLOTS + ". Activating one costs "
+		+ ck_fmt(ck_boost_cost(game)) + " gold and lasts " + ck_boost_duration_minutes(game) + " minutes.";
+}
+
+void ck_build_boost_picker() {
+	ck_rows_clear();
+	for (uint i = 0; i < ck_boosts.length(); i++) {
+		string line = ck_boost_name(int(i)) + ", " + ck_boost_effect(int(i));
+		if (!ck_boost_unlocked(game, int(i))) line += ", locked";
+		ck_add_row(line, RK_BOOST_ITEM, int(i));
+	}
+	ck_add_row("Back", RK_BACK);
+}
+
+void ck_build_princess() {
+	ck_rows_clear();
+	if (ck_princess_can_claim(game, ck_now_ms()))
+		ck_add_row("Take today's gift, " + ck_fmt(ck_princess_gift(game)) + " gold", RK_TAKE_GIFT);
+	else
+		ck_add_row("Today's gift is already taken. The next one is after midnight UTC.", RK_NONE);
+	ck_add_row("Favour adds " + game.princess_favour + " percent to every sale price, and resets if you miss a day.", RK_NONE);
+	ck_add_row("Back to the map", RK_BACK);
+}
+
+string ck_princess_header() {
+	return "Princess. Favour " + game.princess_favour + " percent on every sale price. Stamp " + game.princess_stamp + ".";
+}
+
+void ck_build_estate() {
+	ck_rows_clear();
+	int[] pos;
+	int[] count;
+	int64 gold = ck_estate_requirements(game, pos, count);
+	ck_add_row(ck_estate_needs_text(game), RK_NONE);
+	if (gold >= 0) {
+		ck_add_row("Build it with the goods", RK_BUILD_GOODS);
+		ck_add_row("Build it with gold, " + ck_fmt(gold), RK_BUILD_GOLD);
+	}
+	ck_add_row("Back to the map", RK_BACK);
+}
+
+string ck_estate_header() {
+	return "Estate, level " + ck_estate_level(game) + ". Storage extensions add " + ck_storage_extension_size(game) + " each.";
+}
+
+// ---------------------------------------------------------------------------------------------
+// Screens the main file does not know about.
+// ---------------------------------------------------------------------------------------------
+
+void ck_refresh_other(bool speak) {
+	string header = "";
+	if (ck_screen == SC_CITY) {
+		ck_build_city();
+		header = ck_city_header();
+	} else if (ck_screen == SC_CASTLE) {
+		ck_build_castle();
+		header = ck_castle_header();
+	} else if (ck_screen == SC_BOOSTS) {
+		ck_build_boosts();
+		header = ck_boosts_header();
+	} else if (ck_screen == SC_BOOST_PICKER) {
+		ck_build_boost_picker();
+		header = "Choose a boost for slot " + (ck_slot + 1) + ".";
+	} else if (ck_screen == SC_PRINCESS) {
+		ck_build_princess();
+		header = ck_princess_header();
+	} else if (ck_screen == SC_ESTATE) {
+		ck_build_estate();
+		header = ck_estate_header();
+	}
+	if (ck_cursor >= int(ck_rows.length())) ck_cursor = int(ck_rows.length()) - 1;
+	if (ck_cursor < 0) ck_cursor = 0;
+	if (speak) ck_say(header + " " + ck_row_at(ck_cursor));
+}
+
+void ck_activate_other(int kind, int a, int b) {
+	int64 now = ck_now_ms();
+	if (kind == RK_SELL_PRODUCT) {
+		ck_say_message(ck_sell(game, a, game.storage[a]));
+		return;
+	}
+	if (kind == RK_SELL_ALL) {
+		ck_say_message(ck_sell_all(game));
+		return;
+	}
+	if (kind == RK_EXTEND) {
+		ck_say_message(ck_extend_storage(game));
+		return;
+	}
+	if (kind == RK_QUEST) {
+		if (ck_is_complete(game, a) and !game.claims[a]) {
+			ck_say_message(ck_claim(game, a));
+		} else if (game.claims[a]) {
+			ck_say("That one is done. Reroll it with R for a new quest, or move on.");
+		} else {
+			ck_say("Progress " + ck_fmt(ck_quest_progress(game, a)) + " of " + ck_fmt(ck_quests[a].task_value) + ". " + ck_describe_quest(game, a) + ".");
+		}
+		return;
+	}
+	if (kind == RK_ASCEND) {
+		if (ck_ascend_armed) {
+			ck_say_message(ck_ascend(game));
+			ck_ascend_armed = false;
+			ck_ensure_baselines(game);
+			ck_save_now();
+		} else {
+			ck_ascend_armed = true;
+			ck_say("Ascending starts a new round: you lose your gold, sites, storage and goods, and keep every quest reward you have claimed. Press A to ascend, or move away to cancel.");
+		}
+		return;
+	}
+	if (kind == RK_BOOST_SLOT) {
+		ck_slot = a;
+		ck_enter_screen(SC_BOOST_PICKER, 0);
+		return;
+	}
+	if (kind == RK_BOOST_ITEM) {
+		ck_say_message(ck_activate_boost(game, ck_slot, a, now));
+		if (game.boost_slots[ck_slot].id != "") ck_enter_screen(SC_BOOSTS, 0);
+		return;
+	}
+	if (kind == RK_TAKE_GIFT) {
+		ck_say_message(ck_princess_visit(game, now));
+		return;
+	}
+	if (kind == RK_BUILD_GOODS) {
+		ck_say_message(ck_build_estate_products(game));
+		return;
+	}
+	if (kind == RK_BUILD_GOLD) {
+		ck_say_message(ck_build_estate_gold(game));
+		return;
+	}
+}
+
+bool ck_ascend_armed = false;
+
+// Keys that only make sense on one screen. Returns true when it used the key.
+bool ck_key_other(int key) {
+	if (ck_screen == SC_SITE) {
+		if (key == KEY_C) {
+			CkSlot@ slot = game.locs[ck_site].slots[ck_slot];
+			if (ck_slot_producing(slot)) {
+				ck_say("That slot is busy. Change its product when it is idle.");
+				return true;
+			}
+			ck_enter_screen(SC_PICKER, 0);
+			return true;
+		}
+		if (key == KEY_A) {
+			ck_say_message(ck_automate(game, ck_sites[ck_site].name, ck_slot, ck_now_ms()));
+			ck_need_redraw = true;
+			return true;
+		}
+	}
+	if (ck_screen == SC_CASTLE) {
+		if (key == KEY_R) {
+			if (ck_cursor >= 0 and ck_cursor < int(ck_rows.length()) and ck_kind[ck_cursor] == RK_QUEST) {
+				ck_say_message(ck_reroll(game, ck_a[ck_cursor]));
+				ck_need_redraw = true;
+			}
+			return true;
+		}
+		if (key == KEY_A) {
+			if (ck_cursor >= 0 and ck_cursor < int(ck_rows.length()) and ck_kind[ck_cursor] == RK_ASCEND) {
+				ck_activate_other(RK_ASCEND, -1, -1);
+				ck_need_redraw = true;
+			} else {
+				ck_say("Move to the ascend row and press A to start a new round.");
+			}
+			return true;
+		}
+		// The number keys pick a quest category.
+		if (key >= KEY_1 and key <= KEY_8) {
+			string[] names = {"All", "Selling", "Boosts", "Gold", "Chests", "Storage", "Automations", "Slots"};
+			ck_quest_category = names[key - KEY_1];
+			ck_cursor = 0;
+			ck_say(ck_quest_category + " quests.");
+			ck_need_redraw = true;
+			return true;
+		}
+	}
+	return false;
+}

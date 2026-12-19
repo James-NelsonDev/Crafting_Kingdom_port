@@ -1,0 +1,548 @@
+// ck_engine.nvgt - the rules of Crafting Kingdom, ported from the Android port's Game.kt.
+//
+// Every balance number here is the original's, except the ones Game.kt marks PLACEHOLDER, which
+// are kept as they are there. Each action returns a CkMsg: the sentence the game speaks and the
+// sound that goes with it.
+
+#include "ck_types.nvgt"
+#include "ck_data.nvgt"
+
+// ---- the tuning numbers, from Game.kt's Tuning object ------------------------------------------
+
+const int64 CK_START_GOLD = 1000;
+const int CK_START_STORAGE = 100;
+const int CK_STORAGE_PER_EXTENSION = 100;
+const int64 CK_STORAGE_EXTENSION_BASE_PRICE = 300;
+const int CK_AUTOMATION_MINUTES = 10;
+const int CK_UNITS_PER_CYCLE = 1;
+const int64 CK_REROLL_BASE_COST = 50;
+const int64 CK_BOOST_BASE_COST = 200;
+const int CK_BOOST_MINUTES = 10;
+const int CK_BOOST_SLOTS = 5;
+const int64 CK_PRINCESS_GIFT_BASE = 100;
+const int CK_PRINCESS_FAVOUR_PER_GIFT = 10;
+const int CK_PRINCESS_FAVOUR_MAX = 50;
+const int64 CK_ESTATE_GOLD_MULTIPLIER = 50;
+const int64 CK_CHEST_MIN_MS = 180000;
+const int64 CK_CHEST_MAX_MS = 480000;
+
+// ---- small helpers ----------------------------------------------------------------------------
+
+int64 ck_now_ms() {
+	return int64(timestamp()) / 1000;
+}
+
+string ck_dec(int64 v, int64 scale, int digits) {
+	int64 whole = v / scale;
+	int64 frac = (v % scale) * (digits == 2 ? 100 : 10) / scale;
+	if (frac == 0) return "" + whole;
+	string fs = "" + frac;
+	if (digits == 2 and frac < 10) fs = "0" + fs;
+	while (fs.length() > 1 and fs.substr(fs.length() - 1) == "0") fs = fs.substr(0, fs.length() - 1);
+	return "" + whole + "." + fs;
+}
+
+// Numbers are written out in full, never as M, B or T.
+string ck_fmt(int64 v) {
+	if (v >= 1000000000000) return ck_dec(v, 1000000000000, 2) + " trillion";
+	if (v >= 1000000000) return ck_dec(v, 1000000000, 2) + " billion";
+	if (v >= 1000000) return ck_dec(v, 1000000, 1) + " million";
+	return "" + v;
+}
+
+int ck_site_pos(const string &in name) {
+	int pos = -1;
+	if (ck_site_index.get(name, pos)) return pos;
+	return -1;
+}
+
+int ck_product_pos(const string &in name) {
+	int pos = -1;
+	if (ck_product_index.get(name, pos)) return pos;
+	return -1;
+}
+
+int ck_product_by_id(int id) {
+	for (uint i = 0; i < ck_products.length(); i++) if (ck_products[i].id == id) return int(i);
+	return -1;
+}
+
+int ck_quest_pos(const string &in id) {
+	int pos = -1;
+	if (ck_quest_index.get(id, pos)) return pos;
+	return -1;
+}
+
+int ck_boost_pos(const string &in id) {
+	int pos = -1;
+	if (ck_boost_index.get(id, pos)) return pos;
+	return -1;
+}
+
+int ck_price_pos(const string &in site) {
+	int pos = -1;
+	if (ck_price_index.get(site, pos)) return pos;
+	return -1;
+}
+
+string ck_site_name(int pos) {
+	if (pos < 0 or pos >= int(ck_sites.length())) return "";
+	return ck_sites[pos].name;
+}
+
+string ck_display(int product_pos) {
+	if (product_pos < 0 or product_pos >= int(ck_products.length())) return "";
+	return ck_products[product_pos].display;
+}
+
+CkMsg@ ck_msg(const string &in text) {
+	CkMsg m;
+	m.text = text;
+	m.cue = "";
+	return m;
+}
+
+CkMsg@ ck_msg(const string &in text, const string &in cue) {
+	CkMsg m;
+	m.text = text;
+	m.cue = cue;
+	return m;
+}
+
+// ---- state ------------------------------------------------------------------------------------
+
+void ck_state_init(CkState@ s) {
+	s.gold = CK_START_GOLD;
+	s.storage_cap = CK_START_STORAGE;
+	s.storage_extensions = 0;
+	s.estate_level = 0;
+	s.ascensions = 0;
+	s.next_storage_price = CK_STORAGE_EXTENSION_BASE_PRICE;
+	s.storage.resize(ck_products.length());
+	s.sold.resize(ck_products.length());
+	s.produced.resize(ck_products.length());
+	s.recipes.resize(ck_products.length());
+	for (uint i = 0; i < ck_products.length(); i++) {
+		s.storage[i] = 0;
+		s.sold[i] = 0;
+		s.produced[i] = 0;
+		s.recipes[i] = false;
+	}
+	s.locs.resize(ck_sites.length());
+	for (uint i = 0; i < ck_sites.length(); i++) {
+		s.locs[i].owned = false;
+		s.locs[i].expansions = 0;
+		s.locs[i].slots.resize(0);
+	}
+	s.claims.resize(ck_quests.length());
+	s.has_baseline.resize(ck_quests.length());
+	s.baseline.resize(ck_quests.length());
+	s.rerolled.resize(ck_quests.length());
+	for (uint i = 0; i < ck_quests.length(); i++) {
+		s.claims[i] = false;
+		s.has_baseline[i] = false;
+		s.baseline[i] = 0;
+		s.rerolled[i] = -1;
+	}
+	s.princess_stamp = 0;
+	s.princess_last_gift_day = 0;
+	s.princess_favour = 0;
+	s.estate_levels_built = 0;
+	s.boost_slots.resize(CK_BOOST_SLOTS);
+	for (uint i = 0; i < s.boost_slots.length(); i++) {
+		s.boost_slots[i].id = "";
+		s.boost_slots[i].started_at = 0;
+		s.boost_slots[i].expires_at = 0;
+		s.boost_slots[i].remainder = 0;
+		s.boost_slots[i].paid = 0;
+	}
+	s.chest_at = 0;
+	s.chest_gold = 0;
+	s.chest_index = -1;
+	s.chests_opened = 0;
+	s.boosts_used = 0;
+}
+
+int ck_storage_used(CkState@ s) {
+	int total = 0;
+	for (uint i = 0; i < s.storage.length(); i++) total += s.storage[i];
+	return total;
+}
+
+bool ck_slot_producing(CkSlot@ slot) {
+	return slot.product >= 0 and slot.start > 0;
+}
+
+// ---- scoped modifiers, integer percentages only -----------------------------------------------
+
+bool ck_accumulating(const string &in type) {
+	return type == "MinSold" or type == "MinProduced" or type == "MinQuickBoostsUsed"
+		or type == "MinTreasureChestsFound" or type == "MinResetCount" or type == "MinAutomationCount";
+}
+
+int64 ck_sum_for(CkState@ s, const string &in type, const string &in location, const string &in product) {
+	int64 total = 0;
+	for (uint i = 0; i < ck_quests.length(); i++) {
+		if (!s.claims[i]) continue;
+		if (ck_quests[i].reward_type != type) continue;
+		if (location != "" and ck_quests[i].affected_location != location) continue;
+		if (product != "" and ck_quests[i].affected_product != product) continue;
+		total += ck_quests[i].reward_value;
+	}
+	int64 now = ck_now_ms();
+	for (uint i = 0; i < s.boost_slots.length(); i++) {
+		if (s.boost_slots[i].id == "" or s.boost_slots[i].expires_at <= now) continue;
+		int bi = ck_boost_pos(s.boost_slots[i].id);
+		if (bi < 0) continue;
+		if (ck_boosts[bi].reward_type != type) continue;
+		if (ck_boosts[bi].affected_product != "None") {
+			if (product != ck_boosts[bi].affected_product) continue;
+		} else if (ck_boosts[bi].affected_location != "None") {
+			if (location != ck_boosts[bi].affected_location) continue;
+		}
+		total += ck_boosts[bi].value;
+	}
+	return total;
+}
+
+int64 ck_clamp_pct(int64 v) {
+	if (v < -90) return -90;
+	if (v > 900) return 900;
+	return v;
+}
+
+int64 ck_apply_pct(int64 base, int64 percent) {
+	int64 v = base * (100 + percent) / 100;
+	return v < 1 ? 1 : v;
+}
+
+int64 ck_sales_pct(CkState@ s, const string &in site) { return ck_clamp_pct(ck_sum_for(s, "SalesPrice", site, "")); }
+int64 ck_speed_pct(CkState@ s, const string &in site) { return ck_clamp_pct(ck_sum_for(s, "ProductionSpeed", site, "")); }
+int64 ck_slot_cost_pct(CkState@ s, const string &in site) {
+	return ck_clamp_pct(ck_sum_for(s, "BuildingCosts", site, "") + ck_sum_for(s, "ExpansionAndAutomationCosts", site, ""));
+}
+int64 ck_automation_cost_pct(CkState@ s, const string &in site) {
+	return ck_clamp_pct(ck_sum_for(s, "AutomationCosts", site, "") + ck_sum_for(s, "ExpansionAndAutomationCosts", site, ""));
+}
+int64 ck_recipe_cost_pct(CkState@ s, const string &in product) { return ck_clamp_pct(ck_sum_for(s, "RecipeCost", "", product)); }
+int64 ck_storage_cost_pct(CkState@ s) { return ck_clamp_pct(ck_sum_for(s, "StoragePrices", "", "")); }
+int ck_output_bonus(CkState@ s, const string &in product) { return int(ck_sum_for(s, "ProductionOutput", "", product)); }
+
+int ck_automation_bonus_minutes(CkState@ s) {
+	int total = 0;
+	for (uint i = 0; i < ck_quests.length(); i++) {
+		if (!s.claims[i]) continue;
+		if (ck_quests[i].reward_type == "AutomationDuration") total += ck_quests[i].reward_value;
+	}
+	return total;
+}
+
+int ck_boost_duration_bonus(CkState@ s) {
+	int total = 0;
+	for (uint i = 0; i < ck_quests.length(); i++) {
+		if (!s.claims[i]) continue;
+		if (ck_quests[i].reward_type == "QuickBoostDuration") total += ck_quests[i].reward_value;
+	}
+	return total;
+}
+
+int64 ck_chest_bonus_pct(CkState@ s) {
+	int64 v = ck_sum_for(s, "TreasureChestValue", "", "");
+	if (v < 0) return 0;
+	if (v > 900) return 900;
+	return v;
+}
+
+// ---- prices -----------------------------------------------------------------------------------
+
+int64 ck_sale_price(CkState@ s, int product_pos) {
+	if (product_pos < 0) return 0;
+	string site = ck_products[product_pos].location;
+	return ck_apply_pct(ck_products[product_pos].sale, ck_sales_pct(s, site) + s.princess_favour);
+}
+
+int ck_production_time(CkState@ s, int product_pos) {
+	if (product_pos < 0) return 1;
+	string site = ck_products[product_pos].location;
+	int64 v = ck_products[product_pos].time_sec * (100 + ck_speed_pct(s, site)) / 100;
+	return int(v < 1 ? 1 : v);
+}
+
+int ck_units_per_cycle(CkState@ s, int product_pos) {
+	return CK_UNITS_PER_CYCLE + ck_output_bonus(s, ck_products[product_pos].name);
+}
+
+int ck_automation_minutes(CkState@ s) { return CK_AUTOMATION_MINUTES + ck_automation_bonus_minutes(s); }
+int ck_boost_duration_minutes(CkState@ s) { return CK_BOOST_MINUTES + ck_boost_duration_bonus(s); }
+
+int64 ck_slot_price(CkState@ s, int site_pos, int slot_index) {
+	if (site_pos < 0) return 1;
+	int pi = ck_price_pos(ck_sites[site_pos].name);
+	if (pi < 0) return 1;
+	int64 base = 1;
+	if (slot_index < int(ck_price_tables[pi].building.length())) base = ck_price_tables[pi].building[slot_index];
+	else if (ck_price_tables[pi].building.length() > 0) base = ck_price_tables[pi].building[ck_price_tables[pi].building.length() - 1];
+	return ck_apply_pct(base, ck_slot_cost_pct(s, ck_sites[site_pos].name));
+}
+
+int64 ck_automation_price(CkState@ s, int site_pos, int slot_index) {
+	if (site_pos < 0) return 1;
+	int pi = ck_price_pos(ck_sites[site_pos].name);
+	if (pi < 0) return 1;
+	int64 base = 1;
+	if (slot_index < int(ck_price_tables[pi].automation.length())) base = ck_price_tables[pi].automation[slot_index];
+	else if (ck_price_tables[pi].automation.length() > 0) base = ck_price_tables[pi].automation[ck_price_tables[pi].automation.length() - 1];
+	return ck_apply_pct(base, ck_automation_cost_pct(s, ck_sites[site_pos].name));
+}
+
+int64 ck_recipe_price(CkState@ s, int product_pos) {
+	if (product_pos < 0) return 0;
+	int64 v = ck_products[product_pos].recipe_price * (100 - ck_recipe_cost_pct(s, ck_products[product_pos].name)) / 100;
+	return v < 0 ? 0 : v;
+}
+
+int ck_storage_extension_size(CkState@ s) { return CK_STORAGE_PER_EXTENSION + 10 * s.estate_level; }
+int64 ck_storage_extension_price(CkState@ s) { return ck_apply_pct(s.next_storage_price, ck_storage_cost_pct(s)); }
+
+int ck_owned_sites(CkState@ s) {
+	int n = 0;
+	for (uint i = 0; i < s.locs.length(); i++) if (s.locs[i].owned) n++;
+	return n;
+}
+
+int ck_recipe_count(CkState@ s) {
+	int n = 0;
+	for (uint i = 0; i < s.recipes.length(); i++) if (s.recipes[i]) n++;
+	return n;
+}
+
+int64 ck_reroll_cost(CkState@ s) {
+	int progress = 1 + ck_owned_sites(s) + (ck_recipe_count(s) / 8);
+	return CK_REROLL_BASE_COST * progress * (1 + s.ascensions);
+}
+
+int64 ck_boost_cost(CkState@ s) {
+	int progress = 1 + ck_owned_sites(s) + (ck_recipe_count(s) / 8);
+	return CK_BOOST_BASE_COST * progress * (1 + s.ascensions);
+}
+
+// ---- locations --------------------------------------------------------------------------------
+
+CkMsg@ ck_open_location(CkState@ s, const string &in name) {
+	int pos = ck_site_pos(name);
+	if (pos < 0) return ck_msg("Unknown place.", "error");
+	CkLocState@ st = s.locs[pos];
+	if (!st.owned) {
+		if (s.gold < ck_sites[pos].unlock)
+			return ck_msg(ck_sites[pos].name + " costs " + ck_fmt(ck_sites[pos].unlock) + " gold. You have " + ck_fmt(s.gold) + ".", "error");
+		s.gold -= ck_sites[pos].unlock;
+		st.owned = true;
+		int n = ck_sites[pos].default_buildings < 1 ? 1 : ck_sites[pos].default_buildings;
+		for (int i = 0; i < n; i++) {
+			CkSlot slot;
+			st.slots.insert_last(slot);
+			st.expansions++;
+		}
+		return ck_msg("You bought the " + ck_sites[pos].name + " for " + ck_fmt(ck_sites[pos].unlock) + " gold. It has " + st.slots.length() + " slots.", "new_building");
+	}
+	return ck_msg("You are at the " + ck_sites[pos].name + ". " + st.slots.length() + " slots.");
+}
+
+CkMsg@ ck_buy_slot(CkState@ s, const string &in name) {
+	int pos = ck_site_pos(name);
+	if (pos < 0) return ck_msg("Unknown place.", "error");
+	CkLocState@ st = s.locs[pos];
+	if (!st.owned) return ck_msg("You do not own the " + ck_sites[pos].name + ".", "error");
+	int64 price = ck_slot_price(s, pos, st.slots.length());
+	if (s.gold < price) return ck_msg("An extra slot costs " + ck_fmt(price) + " gold. You have " + ck_fmt(s.gold) + ".", "error");
+	s.gold -= price;
+	CkSlot slot;
+	st.slots.insert_last(slot);
+	st.expansions++;
+	return ck_msg("Bought slot " + st.slots.length() + " for " + ck_fmt(price) + " gold.", "new_building");
+}
+
+// ---- products ---------------------------------------------------------------------------------
+
+CkMsg@ ck_select_product(CkState@ s, const string &in name, int slot_index, int product_pos) {
+	int pos = ck_site_pos(name);
+	if (pos < 0) return ck_msg("Unknown place.", "error");
+	if (slot_index < 0 or slot_index >= int(s.locs[pos].slots.length())) return ck_msg("No such slot.", "error");
+	if (product_pos < 0 or product_pos >= int(ck_products.length())) return ck_msg("Unknown product.", "error");
+	if (ck_products[product_pos].needs_recipe and !s.recipes[product_pos])
+		return ck_msg(ck_products[product_pos].display + " is locked.", "error");
+	if (ck_slot_producing(s.locs[pos].slots[slot_index])) return ck_msg("That slot is busy producing.", "error");
+	s.locs[pos].slots[slot_index].product = product_pos;
+	s.locs[pos].slots[slot_index].count = 0;
+	return ck_msg("Slot " + (slot_index + 1) + " will now make " + ck_products[product_pos].display + ".");
+}
+
+CkMsg@ ck_unlock_recipe(CkState@ s, int product_pos) {
+	if (product_pos < 0 or product_pos >= int(ck_products.length())) return ck_msg("Unknown product.", "error");
+	if (s.recipes[product_pos]) return ck_msg(ck_products[product_pos].display + " is already unlocked.", "error");
+	int64 price = ck_recipe_price(s, product_pos);
+	if (s.gold < price)
+		return ck_msg("Unlocking " + ck_products[product_pos].display + " costs " + ck_fmt(price) + " gold. You have " + ck_fmt(s.gold) + ".", "error");
+	s.gold -= price;
+	s.recipes[product_pos] = true;
+	return ck_msg("Unlocked " + ck_products[product_pos].display + " for " + ck_fmt(price) + " gold.", "new_building");
+}
+
+// ---- production -------------------------------------------------------------------------------
+
+bool ck_has_ingredients(CkState@ s, int product_pos) {
+	for (uint i = 0; i < ck_products[product_pos].ing_name.length(); i++) {
+		int ip = ck_product_pos(ck_products[product_pos].ing_name[i]);
+		if (ip < 0) return false;
+		if (s.storage[ip] < ck_products[product_pos].ing_count[i]) return false;
+	}
+	return true;
+}
+
+void ck_take_ingredients(CkState@ s, int product_pos) {
+	for (uint i = 0; i < ck_products[product_pos].ing_name.length(); i++) {
+		int ip = ck_product_pos(ck_products[product_pos].ing_name[i]);
+		if (ip < 0) continue;
+		s.storage[ip] -= ck_products[product_pos].ing_count[i];
+	}
+}
+
+CkMsg@ ck_start_production(CkState@ s, const string &in name, int slot_index, int64 now) {
+	int pos = ck_site_pos(name);
+	if (pos < 0) return ck_msg("Unknown place.", "error");
+	if (slot_index < 0 or slot_index >= int(s.locs[pos].slots.length())) return ck_msg("No such slot.", "error");
+	CkSlot@ slot = s.locs[pos].slots[slot_index];
+	if (slot.product < 0) return ck_msg("Choose a product for that slot first.", "error");
+	int p = slot.product;
+	if (ck_slot_producing(slot)) return ck_msg("Already producing " + ck_products[p].display + ".", "error");
+	if (ck_storage_used(s) >= s.storage_cap) return ck_msg("Your storage is full. Sell something first.", "error");
+	if (!ck_has_ingredients(s, p)) return ck_msg("Not enough ingredients for " + ck_products[p].display + ".", "error");
+	ck_take_ingredients(s, p);
+	slot.start = now;
+	slot.dur_sec = ck_production_time(s, p);
+	slot.count = ck_units_per_cycle(s, p);
+	return ck_msg("Started " + ck_products[p].display + " at slot " + (slot_index + 1) + ", " + slot.dur_sec + " seconds.", "production");
+}
+
+// Returns "" when nothing finished, otherwise the sentence naming what did.
+string ck_tick(CkState@ s, int64 now) {
+	int[] finished;
+	finished.resize(ck_products.length());
+	for (uint i = 0; i < finished.length(); i++) finished[i] = 0;
+	int total = 0;
+	for (uint li = 0; li < s.locs.length(); li++) {
+		if (!s.locs[li].owned) continue;
+		for (uint si = 0; si < s.locs[li].slots.length(); si++) {
+			CkSlot@ slot = s.locs[li].slots[si];
+			if (!ck_slot_producing(slot)) continue;
+			int p = slot.product;
+			if (p < 0) continue;
+			int guard = 0;
+			while (ck_slot_producing(slot) and guard < 500) {
+				guard++;
+				int64 done_at = slot.start + int64(slot.dur_sec) * 1000;
+				if (now < done_at) break;
+				if (ck_storage_used(s) + slot.count > s.storage_cap) {
+					slot.start = 0;
+					break;
+				}
+				s.storage[p] += slot.count;
+				s.produced[p] += slot.count;
+				finished[p] += slot.count;
+				total += slot.count;
+				if (slot.auto_until > now and ck_has_ingredients(s, p)) {
+					ck_take_ingredients(s, p);
+					slot.start = done_at;
+				} else {
+					slot.start = 0;
+					break;
+				}
+			}
+			if (ck_slot_producing(slot) and slot.auto_until > 0 and slot.auto_until <= now) {
+				slot.start = 0;
+				slot.auto_until = 0;
+			}
+		}
+	}
+	if (total == 0) return "";
+	string summary = "";
+	for (uint i = 0; i < finished.length(); i++) {
+		if (finished[i] <= 0) continue;
+		if (summary != "") summary += ", ";
+		summary += "" + finished[i] + " " + ck_products[i].display;
+	}
+	return "Finished producing " + summary + ".";
+}
+
+CkMsg@ ck_automate(CkState@ s, const string &in name, int slot_index, int64 now) {
+	int pos = ck_site_pos(name);
+	if (pos < 0) return ck_msg("Unknown place.", "error");
+	if (slot_index < 0 or slot_index >= int(s.locs[pos].slots.length())) return ck_msg("No such slot.", "error");
+	CkSlot@ slot = s.locs[pos].slots[slot_index];
+	if (slot.product < 0) return ck_msg("Choose a product for that slot first.", "error");
+	int minutes = ck_automation_minutes(s);
+	int p = slot.product;
+	if (!slot.automation_owned) {
+		int64 price = ck_automation_price(s, pos, slot_index);
+		if (s.gold < price) return ck_msg("Automation costs " + ck_fmt(price) + " gold. You have " + ck_fmt(s.gold) + ".", "error");
+		s.gold -= price;
+		slot.automation_owned = true;
+		slot.auto_until = now + int64(minutes) * 60000;
+		if (!ck_slot_producing(slot)) {
+			slot.start = now;
+			slot.dur_sec = ck_production_time(s, p);
+			slot.count = ck_units_per_cycle(s, p);
+		}
+		return ck_msg("Automation bought for slot " + (slot_index + 1) + " for " + ck_fmt(price) + " gold. It runs for " + minutes + " minutes, and restarting it is free from now on.", "automate_building");
+	}
+	slot.auto_until = now + int64(minutes) * 60000;
+	if (!ck_slot_producing(slot)) {
+		slot.start = now;
+		slot.dur_sec = ck_production_time(s, p);
+		slot.count = ck_units_per_cycle(s, p);
+	}
+	return ck_msg("Slot " + (slot_index + 1) + " is automated for " + minutes + " minutes.", "automate_building");
+}
+
+// ---- selling and storage ----------------------------------------------------------------------
+
+CkMsg@ ck_sell(CkState@ s, int product_pos, int amount) {
+	if (product_pos < 0 or product_pos >= int(ck_products.length())) return ck_msg("Unknown product.", "error");
+	int have = s.storage[product_pos];
+	int n = amount < have ? amount : have;
+	if (n <= 0) return ck_msg("You have no " + ck_products[product_pos].display + " to sell.", "error");
+	int64 unit = ck_sale_price(s, product_pos);
+	s.storage[product_pos] = have - n;
+	s.gold += unit * n;
+	s.sold[product_pos] += n;
+	return ck_msg("Sold " + n + " " + ck_products[product_pos].display + " for " + ck_fmt(unit * n) + " gold.", "selling_goods");
+}
+
+CkMsg@ ck_sell_all(CkState@ s) {
+	int64 total = 0;
+	string lines = "";
+	for (uint i = 0; i < s.storage.length(); i++) {
+		int have = s.storage[i];
+		if (have <= 0) continue;
+		int64 unit = ck_sale_price(s, int(i));
+		s.storage[i] = 0;
+		s.gold += unit * have;
+		s.sold[i] += have;
+		total += unit * have;
+		if (lines != "") lines += ", ";
+		lines += "" + have + " " + ck_products[i].display;
+	}
+	if (lines == "") return ck_msg("Your storage is empty.", "error");
+	return ck_msg("Sold " + lines + " for " + ck_fmt(total) + " gold.", "selling_goods");
+}
+
+CkMsg@ ck_extend_storage(CkState@ s) {
+	int64 price = ck_storage_extension_price(s);
+	if (s.gold < price) return ck_msg("Storage extension costs " + ck_fmt(price) + " gold. You have " + ck_fmt(s.gold) + ".", "error");
+	s.gold -= price;
+	s.storage_extensions++;
+	s.storage_cap += ck_storage_extension_size(s);
+	int64 next = s.next_storage_price * 3 / 2;
+	s.next_storage_price = next > s.next_storage_price + 1 ? next : s.next_storage_price + 1;
+	return ck_msg("Storage is now " + ck_fmt(s.storage_cap) + ", adding " + ck_storage_extension_size(s) + " each time.", "storage_up");
+}

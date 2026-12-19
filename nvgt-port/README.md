@@ -1,0 +1,108 @@
+# Crafting Kingdom Access for Windows
+
+An idle crafting game played entirely by ear. Buy production sites, choose what each slot makes,
+sell the goods in the city, and spend the gold on more sites, more slots, automation, boosts and
+quest rewards. It runs on Windows as a single executable, needs no installation, and speaks through
+NVDA, JAWS, ZDSR or any other screen reader NVGT can see, with the built-in voice as a fallback.
+
+This is our own implementation in NVGT of the game James Nelson rebuilt for Android as
+[Crafting Kingdom Access](https://github.com/James-NelsonDev/Crafting_Kingdom_port). The original
+game is by MetalPop. No code and no audio from either is used: the rules and the data tables come
+from that open port, and every sound here is synthesised. See `SOURCES.txt`.
+
+## Running it
+
+Unzip and run `crafting_kingdom.exe`. The game reads its introduction and waits for Enter.
+
+Command line options, all optional:
+
+- `--selftest` runs the built-in checks, writes them to `crafting_kingdom_startup.log` beside the
+  executable, and exits. This is what the repository's Windows workflow runs.
+- `--nosound` runs without sound effects.
+- `--nosr` skips the screen reader and uses the built-in voice.
+
+`crafting_kingdom_startup.log` records every stage of startup, so if anything goes wrong the last
+line says how far it got. `crafting_kingdom_save.txt` beside the executable is the save.
+
+## Keys
+
+| Key | What it does |
+| --- | --- |
+| Up and down arrows | Move through the list; each row is read as you pass it |
+| Enter or Space | Open the row, or do what it says |
+| Escape | Go back one screen; on the world map it saves and quits |
+| C | In a workshop: choose a different product for the slot |
+| A | In a workshop: buy or restart that slot's automation. In the castle: ascend |
+| R | In the castle: reroll the quest under the cursor |
+| 1 to 8 | In the castle: pick a quest category (All, Selling, Boosts, Gold, Chests, Storage, Automations, Slots) |
+| H | Read the keys again |
+| F1 | Read the introduction again |
+| F4 | Repeat the last thing the game said |
+
+## What is in the game
+
+- **Eight sites**, each with slots you buy and expand: Lumberyard, Farm, Quarry, Blacksmith,
+  Furnace, Workshop, Mine and Jeweler.
+- **Forty-eight products**, some needing a recipe you unlock with gold, some needing ingredients
+  from other products.
+- **Production** runs in real time, with a spoken line when goods finish. Automation keeps a slot
+  going for a stretch of minutes and can be restarted for free.
+- **Storage** fills up; the city buys everything, and storage extensions get bigger with each
+  estate level.
+- **Quests**: 725 of them, in chains. Each pays a permanent bonus: higher sale prices, faster
+  production, cheaper slots, automation or recipes, longer boosts, more output, more gold. A quest
+  can be rerolled into a different product at the same step for gold, keeping the same reward.
+- **Boosts**: five slots, twenty boosts, each running on its own timer, including the Bag of Gold
+  that pays gold while it runs.
+- **The princess** gives a gift once a day (UTC) that grows with each visit, and her favour adds a
+  percentage to every sale price. Missing a day resets the favour.
+- **The estate** asks for goods, or gold instead, and each level makes storage extensions bigger.
+- **Treasure chests** appear on the map every few minutes with gold inside.
+- **Ascension** starts a new round: everything resets except the quest rewards you have claimed,
+  and every gold price and reward scales with the round number.
+
+## The balance
+
+The numbers are the Android port's, value for value. The values it marks PLACEHOLDER are kept as
+they are there: the storage extension price curve, the automation length, the boost cost and
+duration, the princess gift, favour and maximum, the estate gold multiplier, the chest timers, and
+the reroll and boost base costs.
+
+One deliberate change: rerolling a quest in the Android port changed the sentence it read out but
+progress still counted the original product. Here the rerolled quest asks for the new product and
+starts counting from zero at the moment of the reroll. The reward and the step are unchanged.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `crafting_kingdom.nvgt` | The game itself: startup, speech, sounds, keys, the map, the workshop screens and the main loop |
+| `ck_screens.nvgt` | The city, castle, boosts, princess and estate screens |
+| `ck_engine.nvgt` | The rules: modifiers, prices, production, selling, storage |
+| `ck_engine2.nvgt` | Quests, princess, estate, boosts, chests, ascension |
+| `ck_save.nvgt` | The plain text save |
+| `ck_types.nvgt` | The shapes of the tables and of a saved game |
+| `ck_data.nvgt` | The game tables, generated, do not edit by hand |
+| `gamedata.json` | The tables as the Android port ships them: the source of truth |
+| `gen_data.py` | Turns `gamedata.json` into `ck_data.nvgt` |
+| `make_sounds.py` | Generates every sound in `sounds/` |
+| `test_ck.nvgt` | Headless tests of the rules |
+| `run_test.sh` | Runs the tests and fails on any assertion or compiler error |
+
+To change the tables, edit `gamedata.json` and run:
+
+    python3 gen_data.py gamedata.json ck_data.nvgt
+
+## Testing
+
+    NVGT=/path/to/nvgt ./run_test.sh
+
+The tests load all 725 quests and 48 products and check the rules against the numbers in the data:
+site and slot prices, production timing, ingredients and recipes, storage limits and extensions,
+selling, quest baselines and rewards, the save round trip, and ascension. `--selftest` additionally
+walks the real interface rows: it buys the lumberyard from the map, picks Logs from the product
+list, starts production and checks it runs, then builds every screen once so a broken row cannot
+reach a player.
+
+What has not been verified by us: how it sounds on real hardware with a screen reader attached.
+That needs ears, and that is the next step.

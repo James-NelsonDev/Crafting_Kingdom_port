@@ -1,0 +1,719 @@
+// Crafting Kingdom Access for Windows, in NVGT. An idle crafting game played entirely by ear.
+//
+// Our own implementation of the game James Nelson ported to Android from MetalPop's Crafting
+// Kingdom, built from his open port's rules and data tables. No code and no audio from either is
+// used; see README.md and SOURCES.txt for the credits.
+//
+// Speech goes through the screen reader when one is running, and through the built in voice when
+// one is not. Sounds are optional: with no output device the game still says everything it needs.
+
+#pragma asset sounds
+
+#include "ck_engine.nvgt"
+#include "ck_engine2.nvgt"
+#include "ck_save.nvgt"
+
+const string CK_VERSION = "1.0";
+
+// ---------------------------------------------------------------------------------------------
+// Speech and the startup log, the same layer every game in this repository uses.
+// ---------------------------------------------------------------------------------------------
+
+bool ck_sr = false;
+string ck_sr_name = "";
+tts_voice@ ck_voice = null;
+string ck_last = "";
+bool ck_audio = false;
+string ck_log_path = "";
+
+void ck_log(const string &in text) {
+	if (ck_log_path.length() == 0) return;
+	file f;
+	if (f.open(ck_log_path, "a")) {
+		f.write(text + "\n");
+		f.close();
+	}
+}
+
+void ck_log_start() {
+	ck_log_path = SCRIPT_MAIN_PATH + "crafting_kingdom_startup.log";
+	ck_log("=== Crafting Kingdom Access " + CK_VERSION + " ===");
+	ck_log("executable: " + SCRIPT_EXECUTABLE);
+	ck_log("main path: " + SCRIPT_MAIN_PATH);
+	ck_log("command line: " + COMMAND_LINE);
+	ck_log("platform: " + PLATFORM_DISPLAY_NAME);
+}
+
+void ck_say(const string &in text, bool interrupt = true) {
+	if (text.length() == 0) return;
+	ck_last = text;
+	bool spoken = false;
+	if (ck_sr) {
+		spoken = screen_reader_output(text, interrupt);
+		ck_log("speech: screen reader returned " + spoken + " for " + text.substr(0, 40));
+	}
+	// The built in voice needs an output device: on a machine without one SAPI takes the whole
+	// game down with an access violation, so it is only ever started when one is there.
+	if (!spoken and ck_voice !is null and ck_audio) {
+		ck_voice.speak(text, interrupt);
+		ck_log("speech: built in voice for " + text.substr(0, 40));
+	}
+}
+
+void ck_say_again() {
+	if (ck_last.length() > 0) ck_say(ck_last, true);
+}
+
+void ck_probe_audio() {
+	try { ck_audio = (sound_output_devices.length() > 0); }
+	catch { ck_audio = false; }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The sounds. Synthesised by make_sounds.py, so nothing is borrowed from anyone.
+// ---------------------------------------------------------------------------------------------
+
+class CkCues {
+	sound@ move;
+	sound@ select;
+	sound@ error;
+	sound@ production;
+	sound@ finished;
+	sound@ selling;
+	sound@ building;
+	sound@ boost;
+	sound@ storage;
+	sound@ chest;
+	sound@ gem;
+	sound@ automate;
+
+	bool load_all() {
+		@move = sound();
+		@select = sound();
+		@error = sound();
+		@production = sound();
+		@finished = sound();
+		@selling = sound();
+		@building = sound();
+		@boost = sound();
+		@storage = sound();
+		@chest = sound();
+		@gem = sound();
+		@automate = sound();
+		if (!move.load("sounds/move.wav")) return false;
+		if (!select.load("sounds/select.wav")) return false;
+		if (!error.load("sounds/error.wav")) return false;
+		if (!production.load("sounds/production.wav")) return false;
+		if (!finished.load("sounds/finished.wav")) return false;
+		if (!selling.load("sounds/selling.wav")) return false;
+		if (!building.load("sounds/building.wav")) return false;
+		if (!boost.load("sounds/boost.wav")) return false;
+		if (!storage.load("sounds/storage.wav")) return false;
+		if (!chest.load("sounds/chest.wav")) return false;
+		if (!gem.load("sounds/gem.wav")) return false;
+		if (!automate.load("sounds/automate.wav")) return false;
+		return true;
+	}
+
+	void cue(sound@ s, int pan = 0, int pitch = 100, float vol = 0) {
+		if (s is null) return;
+		try {
+			s.pan = pan;
+			s.pitch = pitch;
+			s.volume = vol;
+			s.play();
+		} catch {
+		}
+	}
+
+	void play(const string &in name) {
+		if (name == "error") cue(error, 0, 100, -4);
+		else if (name == "new_building") cue(building);
+		else if (name == "production") cue(production);
+		else if (name == "selling_goods") cue(selling);
+		else if (name == "storage_up") cue(storage);
+		else if (name == "boost_activated") cue(boost);
+		else if (name == "automate_building") cue(automate);
+		else if (name == "open_chest") cue(chest);
+		else if (name == "gem") cue(gem);
+	}
+}
+
+CkCues@ cues = null;
+
+void ck_play(const string &in name) {
+	if (cues !is null) cues.play(name);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Keys, latched so a held key fires once.
+// ---------------------------------------------------------------------------------------------
+
+bool[] ck_held;
+bool ck_fresh(int key) {
+	if (ck_held.length() < 512) {
+		ck_held.resize(512);
+		for (uint i = 0; i < ck_held.length(); i++) ck_held[i] = false;
+	}
+	bool down = key_down(key);
+	bool fresh = !down or !ck_held[key];
+	ck_held[key] = down;
+	return fresh;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The screen model: one list of rows at a time, the cursor on one of them.
+// ---------------------------------------------------------------------------------------------
+
+enum CkRowKind {
+	RK_NONE, RK_SITE, RK_CITY, RK_CASTLE, RK_BOOSTS, RK_PRINCESS, RK_ESTATE, RK_CHEST,
+	RK_SLOT, RK_BUY_SLOT, RK_BACK, RK_PRODUCT, RK_SELL_PRODUCT, RK_SELL_ALL, RK_EXTEND,
+	RK_QUEST, RK_ASCEND, RK_BOOST_SLOT, RK_BOOST_ITEM, RK_TAKE_GIFT, RK_BUILD_GOODS,
+	RK_BUILD_GOLD
+};
+
+enum CkScreen { SC_MAP, SC_SITE, SC_PICKER, SC_CITY, SC_CASTLE, SC_BOOSTS, SC_BOOST_PICKER, SC_PRINCESS, SC_ESTATE };
+
+CkState@ game;
+int ck_screen = SC_MAP;
+int ck_site = -1;
+int ck_slot = -1;
+int ck_cursor = 0;
+string[] ck_rows;
+int[] ck_kind;
+int[] ck_a;
+int[] ck_b;
+string ck_quest_category = "All";
+
+void ck_add_row(const string &in text, int kind, int a = -1, int b = -1) {
+	ck_rows.insert_last(text);
+	ck_kind.insert_last(kind);
+	ck_a.insert_last(a);
+	ck_b.insert_last(b);
+}
+
+void ck_rows_clear() {
+	ck_rows.resize(0);
+	ck_kind.resize(0);
+	ck_a.resize(0);
+	ck_b.resize(0);
+}
+
+string ck_row_at(int index) {
+	if (index < 0 or index >= int(ck_rows.length())) return "";
+	return ck_rows[index];
+}
+
+void ck_move(int delta) {
+	if (ck_rows.length() == 0) return;
+	ck_cursor += delta;
+	if (ck_cursor < 0) ck_cursor = int(ck_rows.length()) - 1;
+	if (ck_cursor >= int(ck_rows.length())) ck_cursor = 0;
+	if (cues !is null) cues.cue(cues.move, 0, 100, -8);
+	ck_say(ck_rows[ck_cursor]);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Building each screen's rows.
+// ---------------------------------------------------------------------------------------------
+
+void ck_build_map() {
+	ck_rows_clear();
+	for (uint i = 0; i < ck_sites.length(); i++) {
+		CkLocState@ st = game.locs[i];
+		if (!st.owned) {
+			ck_add_row(ck_sites[i].name + ", " + ck_fmt(ck_sites[i].unlock) + " gold", RK_SITE, int(i));
+		} else {
+			int producing = 0;
+			for (uint j = 0; j < st.slots.length(); j++) if (ck_slot_producing(st.slots[j])) producing++;
+			ck_add_row(ck_sites[i].name + ", yours, " + st.slots.length() + " slots, " + producing + " producing", RK_SITE, int(i));
+		}
+	}
+	ck_add_row("City, sell your goods", RK_CITY);
+	ck_add_row("Castle, quests and ascension", RK_CASTLE);
+	ck_add_row("Boosts, " + ck_boosts_active(game) + " active of " + CK_BOOST_SLOTS, RK_BOOSTS);
+	ck_add_row("Princess, daily gift, favour " + game.princess_favour + " percent", RK_PRINCESS);
+	ck_add_row("Estate, level " + ck_estate_level(game), RK_ESTATE);
+	if (ck_chest_available(game, ck_now_ms())) ck_add_row("Treasure chest on the map. Open it", RK_CHEST);
+}
+
+string ck_map_header() {
+	return "World map. You have " + ck_fmt(game.gold) + " gold, " + ck_storage_used(game) + " of "
+		+ ck_fmt(game.storage_cap) + " storage. Round " + (game.ascensions + 1) + ".";
+}
+
+void ck_build_site() {
+	ck_rows_clear();
+	CkLocState@ st = game.locs[ck_site];
+	for (uint i = 0; i < st.slots.length(); i++) {
+		CkSlot@ slot = st.slots[i];
+		string line = "Slot " + (i + 1);
+		if (slot.product < 0) {
+			line += ", empty, choose a product";
+		} else if (ck_slot_producing(slot)) {
+			int64 left = (slot.start + int64(slot.dur_sec) * 1000 - ck_now_ms()) / 1000;
+			if (left < 0) left = 0;
+			line += ", producing " + ck_products[slot.product].display + ", " + left + " seconds left";
+			if (slot.auto_until > ck_now_ms()) line += ", automated for " + ((slot.auto_until - ck_now_ms()) / 60000) + " more minutes";
+		} else {
+			line += ", idle, making " + ck_products[slot.product].display;
+			if (slot.auto_until > ck_now_ms()) line += ", automated for " + ((slot.auto_until - ck_now_ms()) / 60000) + " more minutes";
+		}
+		ck_add_row(line, RK_SLOT, int(i));
+	}
+	int64 price = ck_slot_price(game, ck_site, st.slots.length());
+	ck_add_row("Buy another slot for " + ck_fmt(price) + " gold", RK_BUY_SLOT);
+	ck_add_row("Back to the map", RK_BACK);
+}
+
+string ck_site_header() {
+	CkLocState@ st = game.locs[ck_site];
+	return ck_sites[ck_site].name + ". " + st.slots.length() + " slots. " + ck_fmt(game.gold) + " gold.";
+}
+
+void ck_build_picker() {
+	ck_rows_clear();
+	string site_name = ck_sites[ck_site].name;
+	for (uint i = 0; i < ck_products.length(); i++) {
+		if (ck_products[i].location != site_name) continue;
+		if (ck_products[i].needs_recipe and !game.recipes[i]) {
+			ck_add_row(ck_products[i].display + ", locked, unlock for " + ck_fmt(ck_recipe_price(game, int(i))) + " gold", RK_PRODUCT, int(i));
+		} else {
+			ck_add_row(ck_products[i].display + ", " + ck_fmt(ck_sale_price(game, int(i))) + " gold each, "
+				+ ck_production_time(game, int(i)) + " seconds", RK_PRODUCT, int(i));
+		}
+	}
+	ck_add_row("Back", RK_BACK);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Actions that every screen shares.
+// ---------------------------------------------------------------------------------------------
+
+void ck_say_message(CkMsg@ m) {
+	if (m is null) return;
+	ck_say(m.text);
+	ck_play(m.cue);
+}
+
+bool ck_chest_announced = false;
+bool ck_full_announced = false;
+bool ck_need_redraw = false;
+
+// ---------------------------------------------------------------------------------------------
+// Saving.
+// ---------------------------------------------------------------------------------------------
+
+string ck_save_path() {
+	return SCRIPT_MAIN_PATH + "crafting_kingdom_save.txt";
+}
+
+void ck_save_now() {
+	file f;
+	if (f.open(ck_save_path(), "w")) {
+		f.write(ck_save_text(game));
+		f.close();
+		ck_log("stage: saved to " + ck_save_path());
+	} else {
+		ck_log("stage: could not write the save");
+	}
+}
+
+void ck_load_game() {
+	file f;
+	if (!f.open(ck_save_path(), "r")) {
+		ck_log("stage: no save file, starting a new game");
+		return;
+	}
+	string text = f.read();
+	f.close();
+	if (ck_load_text(game, text)) ck_log("stage: save loaded");
+	else ck_log("stage: save was not readable, starting a new game");
+}
+
+bool ck_speak_on_redraw = false;
+
+void ck_enter_screen(int screen, int cursor = 0) {
+	ck_screen = screen;
+	ck_cursor = cursor;
+	ck_need_redraw = true;
+	ck_speak_on_redraw = true;
+}
+
+#include "ck_screens.nvgt"
+
+// Redraws the current screen and speaks its header and the row under the cursor.
+void ck_refresh(bool speak = true) {
+	if (ck_screen == SC_MAP) {
+		ck_build_map();
+		if (ck_cursor >= int(ck_rows.length())) ck_cursor = int(ck_rows.length()) - 1;
+		if (ck_cursor < 0) ck_cursor = 0;
+		if (speak) ck_say(ck_map_header() + " " + ck_row_at(ck_cursor));
+	} else if (ck_screen == SC_SITE) {
+		ck_build_site();
+		if (ck_cursor >= int(ck_rows.length())) ck_cursor = int(ck_rows.length()) - 1;
+		if (ck_cursor < 0) ck_cursor = 0;
+		if (speak) ck_say(ck_site_header() + " " + ck_row_at(ck_cursor));
+	} else if (ck_screen == SC_PICKER) {
+		ck_build_picker();
+		if (ck_cursor >= int(ck_rows.length())) ck_cursor = int(ck_rows.length()) - 1;
+		if (ck_cursor < 0) ck_cursor = 0;
+		if (speak) ck_say("Choose a product for slot " + (ck_slot + 1) + ". " + ck_row_at(ck_cursor));
+	} else {
+		ck_refresh_other(speak);
+	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// The main loop.
+// ---------------------------------------------------------------------------------------------
+
+void ck_back() {
+	if (ck_screen == SC_MAP) {
+		ck_save_now();
+		ck_say("Saved. Goodbye.");
+		exit();
+	}
+	if (ck_screen == SC_PICKER or ck_screen == SC_SITE) {
+		ck_enter_screen(SC_SITE, ck_slot < 0 ? 0 : ck_slot);
+		ck_cursor = 0;
+		return;
+	}
+	ck_enter_screen(SC_MAP, ck_cursor);
+}
+
+void ck_activate() {
+	if (ck_cursor < 0 or ck_cursor >= int(ck_rows.length())) return;
+	int kind = ck_kind[ck_cursor];
+	int a = ck_a[ck_cursor];
+	int b = ck_b[ck_cursor];
+	int64 now = ck_now_ms();
+	if (kind == RK_NONE) {
+		ck_say(ck_rows[ck_cursor]);
+		return;
+	}
+	if (kind == RK_SITE) {
+		if (!game.locs[a].owned) {
+			ck_say_message(ck_open_location(game, ck_sites[a].name));
+			ck_ensure_baselines(game);
+			ck_need_redraw = true;
+			return;
+		}
+		ck_site = a;
+		ck_enter_screen(SC_SITE, 0);
+		return;
+	}
+	if (kind == RK_SLOT) {
+		ck_slot = a;
+		CkSlot@ slot = game.locs[ck_site].slots[a];
+		if (slot.product < 0) {
+			ck_enter_screen(SC_PICKER, 0);
+			return;
+		}
+		if (ck_slot_producing(slot)) {
+			ck_say("That slot is already producing " + ck_products[slot.product].display + ".");
+			return;
+		}
+		ck_say_message(ck_start_production(game, ck_sites[ck_site].name, a, now));
+		ck_need_redraw = true;
+		return;
+	}
+	if (kind == RK_BUY_SLOT) {
+		ck_say_message(ck_buy_slot(game, ck_sites[ck_site].name));
+		ck_need_redraw = true;
+		return;
+	}
+	if (kind == RK_PRODUCT) {
+		int p = a;
+		if (ck_products[p].needs_recipe and !game.recipes[p]) {
+			ck_say_message(ck_unlock_recipe(game, p));
+			ck_need_redraw = true;
+			return;
+		}
+		ck_say_message(ck_select_product(game, ck_sites[ck_site].name, ck_slot, p));
+		ck_screen = SC_SITE;
+		ck_cursor = ck_slot;
+		ck_need_redraw = true;
+		ck_say("Slot " + (ck_slot + 1) + " will make " + ck_products[p].display + ". Press enter to start it, C to choose another product, A to automate it.");
+		return;
+	}
+	if (kind == RK_BACK) {
+		ck_back();
+		return;
+	}
+	if (kind == RK_CITY or kind == RK_CASTLE or kind == RK_BOOSTS or kind == RK_PRINCESS or kind == RK_ESTATE) {
+		if (kind == RK_CITY) ck_enter_screen(SC_CITY, 0);
+		else if (kind == RK_CASTLE) ck_enter_screen(SC_CASTLE, 0);
+		else if (kind == RK_BOOSTS) ck_enter_screen(SC_BOOSTS, 0);
+		else if (kind == RK_PRINCESS) ck_enter_screen(SC_PRINCESS, 0);
+		else ck_enter_screen(SC_ESTATE, 0);
+		return;
+	}
+	if (kind == RK_CHEST) {
+		ck_say_message(ck_open_chest(game, now));
+		ck_need_redraw = true;
+		return;
+	}
+	ck_activate_other(kind, a, b);
+	ck_need_redraw = true;
+}
+
+const string CK_HELP = "Crafting Kingdom keys. Up and down arrows move through the list, and the game reads each row as you pass it. Enter opens a place or does the thing on the row. Escape goes back, and on the world map it saves and quits. In a workshop, C chooses a different product for the slot and A buys or restarts its automation. In the city, enter sells everything of that product. In the castle, the number keys one to eight pick a quest category, R rerolls the quest under the cursor for a new one at the same step, and A ascends once you have confirmed it. H repeats this, F1 hears the introduction, F4 repeats the last thing said.";
+
+const string CK_INTRO = "Crafting Kingdom Access. You are rebuilding a kingdom one workshop at a time. You start with one thousand gold and storage for one hundred goods. Open the lumberyard, choose what a slot makes, and press enter to start it. When goods finish they go into your store, and the city buys them. Quests in the castle pay you in bonuses that make everything faster and worth more. The princess gives you gold once a day, boosts add extra for ten minutes, and the estate makes your storage bigger. Everything happens on one list: up and down to move, enter to act, escape to go back. Press enter now to begin.";
+
+void ck_tick_loop() {
+	int64 now = ck_now_ms();
+	string done = ck_tick(game, now);
+	if (done != "") {
+		ck_say(done);
+		if (cues !is null) cues.cue(cues.finished);
+		if (ck_screen == SC_SITE or ck_screen == SC_MAP or ck_screen == SC_CITY) ck_refresh(false);
+	}
+	int64 gained = ck_tick_boosts(game, now);
+	if (gained > 0 and ck_screen == SC_MAP) ck_refresh(false);
+	if (game.chest_at == 0) ck_tick_chest(game, now);
+	if (ck_chest_available(game, now) and !ck_chest_announced) {
+		ck_chest_announced = true;
+		ck_say("A treasure chest appeared on the map.");
+		if (cues !is null) cues.cue(cues.chest, 0, 100, -6);
+		if (ck_screen == SC_MAP) ck_refresh(false);
+	}
+	if (!ck_chest_available(game, now)) ck_chest_announced = false;
+	// Storage filling up stops production, so it is said once each time it happens.
+	if (ck_storage_used(game) >= game.storage_cap) {
+		if (!ck_full_announced) {
+			ck_full_announced = true;
+			ck_say("Your storage is full, so production has stopped. Sell something in the city.");
+			if (cues !is null) cues.cue(cues.error, 0, 90, -6);
+			if (ck_screen == SC_MAP or ck_screen == SC_CITY) ck_refresh(false);
+		}
+	} else {
+		ck_full_announced = false;
+	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// The self test. Runs on Windows in the repository's workflow, with no window and no speech, and
+// writes one line to the startup log: selftest: RESULT OK.
+// ---------------------------------------------------------------------------------------------
+
+void ck_selftest() {
+	ck_log("selftest: tables");
+	bool ok = true;
+	if (ck_products.length() != 48) ok = false;
+	if (ck_quests.length() != 725) ok = false;
+	if (ck_boosts.length() != 20) ok = false;
+	if (ck_sites.length() != 8) ok = false;
+	ck_log("selftest: " + ck_products.length() + " products, " + ck_quests.length() + " quests, " + ck_boosts.length() + " boosts");
+	CkState s;
+	ck_state_init(s);
+	s.gold = 100000;
+	CkMsg@ m = ck_open_location(s, "Lumberyard");
+	ck_log("selftest: bought the lumberyard: " + m.text);
+	if (!s.locs[ck_site_pos("Lumberyard")].owned) ok = false;
+	int logs = ck_product_pos("Logs");
+	m = ck_select_product(s, "Lumberyard", 0, logs);
+	m = ck_start_production(s, "Lumberyard", 0, 1000000);
+	if (m.text.find("Started") < 0) ok = false;
+	ck_log("selftest: production: " + m.text);
+	string done = ck_tick(s, 1003001);
+	ck_log("selftest: tick: " + done);
+	if (s.storage[logs] != 1) ok = false;
+	m = ck_sell(s, logs, 1);
+	ck_log("selftest: sold: " + m.text);
+	if (s.sold[logs] != 1) ok = false;
+	ck_ensure_baselines(s);
+	int q = ck_quest_pos("Sell_Logs_01");
+	if (q < 0) ok = false;
+	else {
+		s.sold[logs] = 1000;
+		if (!ck_is_complete(s, q)) ok = false;
+		m = ck_claim(s, q);
+		ck_log("selftest: claim: " + m.text);
+		if (!s.claims[q]) ok = false;
+	}
+	string text = ck_save_text(s);
+	CkState t;
+	if (!ck_load_text(t, text)) ok = false;
+	if (t.gold != s.gold or t.storage[logs] != s.storage[logs]) ok = false;
+	ck_log("selftest: save and load round trip " + (ok ? "held" : "broke"));
+	// One pass over every screen's row builder, so a broken row cannot reach the player.
+	@game = s;
+	ck_screen = SC_MAP;
+	ck_build_map();
+	int map_rows = ck_rows.length();
+	ck_screen = SC_CASTLE;
+	ck_build_castle();
+	int castle_rows = ck_rows.length();
+	ck_screen = SC_CITY;
+	ck_build_city();
+	ck_screen = SC_BOOSTS;
+	ck_build_boosts();
+	ck_screen = SC_PRINCESS;
+	ck_build_princess();
+	ck_screen = SC_ESTATE;
+	ck_build_estate();
+	ck_screen = SC_MAP;
+	ck_log("selftest: screens built, map rows " + map_rows + ", castle rows " + castle_rows);
+	if (map_rows < 13) ok = false;
+	if (castle_rows < 2) ok = false;
+	// A walk through the real rows: buy a site, choose a product, start it, sell it in the city.
+	CkState w;
+	ck_state_init(w);
+	w.gold = 100000;
+	@game = w;
+	ck_ensure_baselines(game);
+	ck_enter_screen(SC_MAP, 0);
+	ck_refresh(false);
+	int row = -1;
+	for (uint i = 0; i < ck_rows.length(); i++)
+		if (ck_kind[i] == RK_SITE and ck_a[i] == ck_site_pos("Lumberyard")) row = int(i);
+	if (row < 0) {
+		ok = false;
+		ck_log("selftest: the lumberyard is not on the map");
+	} else {
+		ck_cursor = row;
+		ck_activate();
+		ck_log("selftest: map row bought the lumberyard: " + (game.locs[ck_site_pos("Lumberyard")].owned ? "yes" : "no"));
+		if (!game.locs[ck_site_pos("Lumberyard")].owned) ok = false;
+		// Into the site, onto the empty slot, into the product list.
+		ck_site = ck_site_pos("Lumberyard");
+		ck_screen = SC_SITE;
+		ck_cursor = 0;
+		ck_refresh(false);
+		ck_activate();
+		ck_log("selftest: slot row opened " + (ck_screen == SC_PICKER ? "the product list" : "something else"));
+		if (ck_screen != SC_PICKER) ok = false;
+		ck_refresh(false);
+		row = -1;
+		for (uint i = 0; i < ck_rows.length(); i++)
+			if (ck_kind[i] == RK_PRODUCT and ck_a[i] == ck_product_pos("Logs")) row = int(i);
+		if (row < 0) {
+			ok = false;
+			ck_log("selftest: Logs is not in the lumberyard's product list");
+		} else {
+			ck_cursor = row;
+			ck_activate();
+			ck_refresh(false);
+			ck_log("selftest: product row chose " + ck_display(game.locs[ck_site_pos("Lumberyard")].slots[0].product));
+			ck_cursor = 0;
+			ck_activate();
+			ck_log("selftest: slot row started production: " + (ck_slot_producing(game.locs[ck_site_pos("Lumberyard")].slots[0]) ? "yes" : "no"));
+			if (!ck_slot_producing(game.locs[ck_site_pos("Lumberyard")].slots[0])) ok = false;
+		}
+	}
+	ck_screen = SC_MAP;
+	ck_log("selftest: RESULT " + (ok ? "OK" : "FAILED"));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Start up.
+// ---------------------------------------------------------------------------------------------
+
+void main() {
+	ck_log_start();
+	ck_log("stage: main entered");
+	ck_log("stage: loading the game tables");
+	ck_data_init();
+	ck_log("stage: tables loaded: " + ck_products.length() + " products, " + ck_quests.length() + " quests");
+	ck_log("stage: detecting screen reader");
+	try { ck_sr_name = screen_reader_detect(); } catch { ck_log("stage: screen_reader_detect threw"); ck_sr_name = ""; }
+	ck_sr = !ck_sr_name.is_empty();
+	ck_log("stage: screen reader is " + (ck_sr ? ck_sr_name : "none"));
+	ck_log("stage: probing the audio device");
+	try { ck_probe_audio(); } catch { ck_audio = false; ck_log("stage: audio probe threw"); }
+	ck_log("stage: audio is " + (ck_audio ? "on" : "off"));
+	for (uint i = 0; i < ARGS.length(); i++) {
+		if (ARGS[i] == "--nosound") {
+			ck_audio = false;
+			ck_log("stage: --nosound given, audio off");
+		}
+		if (ARGS[i] == "--nosr") {
+			ck_sr = false;
+			ck_log("stage: --nosr given, screen reader off");
+		}
+	}
+	if (!ck_sr and ck_audio) {
+		ck_log("stage: starting the built in voice");
+		try { @ck_voice = tts_voice(); } catch { @ck_voice = null; ck_log("stage: tts_voice threw"); }
+		ck_log("stage: built in voice is " + (ck_voice is null ? "unavailable" : "ready"));
+	} else if (!ck_sr) {
+		ck_log("stage: no screen reader and no output device, so the built in voice is not started");
+	}
+	for (uint i = 0; i < ARGS.length(); i++) {
+		if (ARGS[i] == "--selftest") {
+			ck_selftest();
+			ck_log("stage: selftest finished, exiting");
+			exit();
+			return;
+		}
+	}
+	ck_log("stage: creating the window");
+	show_window("Crafting Kingdom Access");
+	set_application_name("Crafting Kingdom Access");
+	ck_log("stage: window created");
+	if (ck_audio) {
+		ck_log("stage: creating sound objects");
+		@cues = CkCues();
+		try {
+			ck_log("stage: loading sounds");
+			if (!cues.load_all()) @cues = null;
+		} catch {
+			@cues = null;
+			ck_log("stage: sound setup threw, sound disabled");
+		}
+		ck_log("stage: sounds are " + (cues is null ? "off" : "on"));
+	}
+	@game = CkState();
+	ck_state_init(game);
+	ck_load_game();
+	ck_ensure_baselines(game);
+	ck_tick_chest(game, ck_now_ms());
+	ck_log("stage: speaking the introduction");
+	ck_say("Crafting Kingdom Access, version " + CK_VERSION + ". " + CK_INTRO + (cues is null ? " There is no sound output on this machine, so everything is spoken instead." : ""));
+	ck_log("stage: waiting for enter");
+	while (true) {
+		wait(10);
+		if (key_pressed(KEY_ESCAPE)) {
+			ck_log("stage: escape at the title, saving and exiting");
+			ck_save_now();
+			exit();
+		}
+		if (ck_fresh(KEY_H)) ck_say(CK_HELP);
+		if (ck_fresh(KEY_F4)) ck_say_again();
+		if (ck_fresh(KEY_RETURN) or ck_fresh(KEY_SPACE)) break;
+	}
+	ck_log("stage: first screen");
+	ck_enter_screen(SC_MAP, 0);
+	timer save_clock;
+	int ticks = 0;
+	while (true) {
+		wait(20);
+		if (key_pressed(KEY_ESCAPE)) {
+			ck_back();
+			continue;
+		}
+		if (ck_fresh(KEY_UP)) ck_move(-1);
+		if (ck_fresh(KEY_DOWN)) ck_move(1);
+		if (ck_fresh(KEY_RETURN) or ck_fresh(KEY_SPACE)) ck_activate();
+		if (ck_fresh(KEY_H)) ck_say(CK_HELP);
+		if (ck_fresh(KEY_F1)) ck_say(CK_INTRO);
+		if (ck_fresh(KEY_F4)) ck_say_again();
+		if (ck_fresh(KEY_C)) ck_key_other(KEY_C);
+		if (ck_fresh(KEY_A)) ck_key_other(KEY_A);
+		if (ck_fresh(KEY_R)) ck_key_other(KEY_R);
+		for (int k = KEY_1; k <= KEY_8; k++) if (ck_fresh(k)) ck_key_other(k);
+		if (ck_need_redraw) {
+			ck_refresh(ck_speak_on_redraw);
+			ck_need_redraw = false;
+			ck_speak_on_redraw = false;
+		}
+		ck_tick_loop();
+		ticks++;
+		if (save_clock.tick(60000)) {
+			ck_save_now();
+			ck_log("stage: autosaved");
+		}
+	}
+}
