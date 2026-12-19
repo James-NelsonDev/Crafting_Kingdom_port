@@ -1,5 +1,22 @@
 package com.instinct.craftingkingdom
 
+/**
+ * What he holds, in a fixed order he can learn: grouped by the site it came from, in the order the
+ * sites sit on his map, and inside a site by the order the goods are made. A plain map of what he
+ * holds shuffles itself as he plays, so the same good sits somewhere new every visit.
+ */
+fun stockedGoods(s: GameState): List<Pair<Int, Int>> {
+    val order = mapOrder()
+    fun siteRank(id: Int): Int {
+        val site = Data.product(id)?.location ?: return order.size
+        val at = order.indexOf(site)
+        return if (at < 0) order.size else at
+    }
+    return s.storage.filter { it.value > 0 }
+        .map { it.key to it.value }
+        .sortedWith(compareBy({ siteRank(it.first) }, { it.first }))
+}
+
 /** The city screen, built without a Context so the two selling rows can be tested together. */
 fun cityRows(
     s: GameState,
@@ -23,7 +40,7 @@ fun cityRows(
             act(Engine.extendStorage(s))
         }
     )
-    val stocked = s.storage.filter { it.value > 0 }
+    val stocked = stockedGoods(s)
     if (stocked.isEmpty()) {
         items.add(Item(Texts.s(R.string.storage_empty)))
     } else {
