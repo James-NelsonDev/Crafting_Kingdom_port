@@ -134,7 +134,12 @@
     <!-- ===== the princess ===== -->
     <string name="princess_header">Princess. Favour %1$d percent on every sale price. Stamp %2$d.</string>
     <string name="princess_take">Take today\'s gift, %1$s gold</string>
-    <string name="princess_taken">Today\'s gift is already taken. The next one is after midnight UTC.</string>
+    <string name="princess_taken">Today\'s gift is already taken. The next one is in %1$s.</string>
+    <string name="duration_less_minute">less than a minute</string>
+    <string name="duration_minute">1 minute</string>
+    <string name="duration_minutes">%1$d minutes</string>
+    <string name="duration_hours">%1$d hours</string>
+    <string name="duration_hours_minutes">%1$d hours %2$d minutes</string>
     <string name="princess_favour_note">Favour adds %1$d percent to every sale price, and resets if you miss a day.</string>
 
     <!-- ===== the estate ===== -->

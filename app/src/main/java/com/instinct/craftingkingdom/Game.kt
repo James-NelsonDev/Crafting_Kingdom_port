@@ -763,6 +763,9 @@ object Engine {
 
     fun princessCanClaim(s: GameState, now: Long): Boolean = utcDay(now) > s.princessLastGiftDay
 
+    /** when the next princess gift opens: the first moment of the next UTC day */
+    fun princessNextGiftAt(now: Long): Long = (utcDay(now) + 1) * 86_400_000L
+
     fun princessVisit(s: GameState, now: Long): Msg {
         val today = utcDay(now)
         if (today <= s.princessLastGiftDay) return Msg(R.string.princess_already, sound = "error")

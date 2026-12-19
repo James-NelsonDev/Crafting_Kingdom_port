@@ -96,7 +96,12 @@
     <string name="extend_storage">Perluas penyimpanan %1$d seharga %2$s emas</string>
     <string name="princess_header">Putri. Kemurahan %1$d persen untuk semua harga jual. Stempel %2$d.</string>
     <string name="princess_take">Ambil hadiah hari ini, %1$s emas</string>
-    <string name="princess_taken">Hadiah hari ini sudah diambil. Berikutnya setelah tengah malam UTC.</string>
+    <string name="princess_taken">Hadiah hari ini sudah diambil. Hadiah berikutnya dalam %1$s.</string>
+    <string name="duration_less_minute">kurang dari satu menit</string>
+    <string name="duration_minute">1 menit</string>
+    <string name="duration_minutes">%1$d menit</string>
+    <string name="duration_hours">%1$d jam</string>
+    <string name="duration_hours_minutes">%1$d jam %2$d menit</string>
     <string name="princess_favour_note">Kemurahan menambah %1$d persen ke semua harga jual, dan kembali ke nol kalau kamu melewatkan sehari.</string>
     <string name="princess_already">Putri sudah memberi hadiah hari ini. Kembali setelah tengah malam UTC.</string>
     <string name="princess_gift">Putri memberimu %1$s emas. Kemurahan hatinya sekarang %2$d persen untuk semua harga jual.</string>
