@@ -1104,15 +1104,35 @@ object Engine {
 
     /** numbers are written out in full: million, billion, trillion, never M, B or T */
     fun fmt(v: Long): String {
-        if (v >= 1_000_000_000_000L) {
-            return Texts.s(R.string.number_trillion, String.format("%.2f", v / 1_000_000_000_000.0))
+        if (v < 0L) {
+            val minus = "-"
+            return minus + fmt(-v)
         }
-        if (v >= 1_000_000_000L) {
-            return Texts.s(R.string.number_billion, String.format("%.2f", v / 1_000_000_000.0))
+        return when {
+            v >= 1_000_000_000_000L -> Texts.s(R.string.number_trillion, scaled(v, 1_000_000_000_000L, 2))
+            v >= 1_000_000_000L -> Texts.s(R.string.number_billion, scaled(v, 1_000_000_000L, 2))
+            v >= 1_000_000L -> Texts.s(R.string.number_million, scaled(v, 1_000_000L, 1))
+            else -> v.toString()
         }
-        if (v >= 1_000_000L) {
-            return Texts.s(R.string.number_million, String.format("%.1f", v / 1_000_000.0))
+    }
+
+    /**
+     * The same numbers as before, worked out with whole numbers only: money never goes near a
+     * floating point value, so nothing can round silently at the top of the ladder, and the decimal
+     * point stays a point whatever language the phone is set to.
+     */
+    private fun scaled(v: Long, unit: Long, decimals: Int): String {
+        val scale = if (decimals == 2) 100L else 10L
+        var whole = v / unit
+        var frac = ((v % unit) * scale + unit / 2) / unit
+        if (frac >= scale) {
+            whole += 1
+            frac -= scale
         }
-        return v.toString()
+        val fracText = if (decimals == 2) frac.toString().padStart(2, '0') else frac.toString()
+        val point = '.'
+        val out = StringBuilder()
+        out.append(whole).append(point).append(fracText)
+        return out.toString()
     }
 }
