@@ -138,6 +138,7 @@
 
     <!-- ===== the estate ===== -->
     <string name="estate_header">Estate, level %1$d. Storage extensions add %2$d each.</string>
+    <string name="estate_have">You have %1$s.</string>
     <string name="estate_needs">Level %1$d needs %2$s</string>
     <string name="estate_build_goods">Build it with the goods</string>
     <string name="estate_build_gold">Build it with gold, %1$s</string>

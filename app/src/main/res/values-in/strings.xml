@@ -100,6 +100,7 @@
     <string name="princess_already">Putri sudah memberi hadiah hari ini. Kembali setelah tengah malam UTC.</string>
     <string name="princess_gift">Putri memberimu %1$s emas. Kemurahan hatinya sekarang %2$d persen untuk semua harga jual.</string>
     <string name="estate_header">Perkebunan, tingkat %1$d. Perluasan penyimpanan menambah %2$d setiap kali.</string>
+    <string name="estate_have">Kamu punya %1$s.</string>
     <string name="estate_needs">Tingkat %1$d perlu %2$s</string>
     <string name="estate_build_goods">Bangun dengan barangnya</string>
     <string name="estate_build_gold">Bangun dengan emas, %1$s</string>
