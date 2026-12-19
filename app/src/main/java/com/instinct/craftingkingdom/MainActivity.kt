@@ -563,6 +563,50 @@ fun mapRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) -> U
     return items
 }
 
+/** The boosts screen, built without a Context so what each row is can be tested. */
+fun boostRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) -> Unit): List<Item> {
+    val items = mutableListOf<Item>()
+    items.add(
+        Item(
+            Texts.s(
+                R.string.boosts_header,
+                s.boostSlots.count { it.active },
+                s.boostSlots.size,
+                Engine.fmt(Engine.boostCost(s))
+            ),
+            isHeading = true
+        )
+    )
+    s.boostSlots.forEachIndexed { index, slot ->
+        if (slot.active) {
+            items.add(Item(BoostLine.active(index + 1, slot, now)))
+        } else {
+            // no action: it is information, not a button that does nothing
+            items.add(Item(Texts.s(R.string.boost_slot_empty, index + 1)))
+        }
+    }
+    for (b in Data.boosts) {
+        val unlocked = Engine.boostUnlocked(s, b)
+        val text = if (unlocked) {
+            Texts.s(R.string.boost_line, boostName(b.id), boostEffectText(b))
+        } else {
+            Texts.s(R.string.boost_line_locked, boostName(b.id), boostEffectText(b))
+        }
+        items.add(Item(text) {
+            if (!unlocked) {
+                act(Msg(R.string.boost_is_locked, listOf(boostName(b.id)), "error"))
+            } else {
+                val free = s.boostSlots.indexOfFirst { !it.active }
+                if (free < 0) act(Msg(R.string.all_boost_slots_busy, sound = "error"))
+                else act(Engine.activateBoost(s, free, b.id, System.currentTimeMillis()))
+            }
+        })
+    }
+    items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
+
+    return items
+}
+
 fun buildItems(
     s: GameState,
     screen: Screen,
@@ -767,44 +811,7 @@ fun buildItems(
             items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
         }
 
-        is Screen.Boosts -> {
-            items.add(
-                Item(
-                    Texts.s(
-                        R.string.boosts_header,
-                        s.boostSlots.count { it.active },
-                        s.boostSlots.size,
-                        Engine.fmt(Engine.boostCost(s))
-                    ),
-                    isHeading = true
-                )
-            )
-            s.boostSlots.forEachIndexed { index, slot ->
-                if (slot.active) {
-                    items.add(Item(BoostLine.active(index + 1, slot, now)))
-                } else {
-                    items.add(Item(Texts.s(R.string.boost_slot_empty, index + 1)) { })
-                }
-            }
-            for (b in Data.boosts) {
-                val unlocked = Engine.boostUnlocked(s, b)
-                val text = if (unlocked) {
-                    Texts.s(R.string.boost_line, boostName(b.id), boostEffectText(b))
-                } else {
-                    Texts.s(R.string.boost_line_locked, boostName(b.id), boostEffectText(b))
-                }
-                items.add(Item(text) {
-                    if (!unlocked) {
-                        act(Msg(R.string.boost_is_locked, listOf(boostName(b.id)), "error"))
-                    } else {
-                        val free = s.boostSlots.indexOfFirst { !it.active }
-                        if (free < 0) act(Msg(R.string.all_boost_slots_busy, sound = "error"))
-                        else act(Engine.activateBoost(s, free, b.id, System.currentTimeMillis()))
-                    }
-                })
-            }
-            items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
-        }
+        is Screen.Boosts -> items.addAll(boostRows(s, now, act, navigate))
 
         is Screen.Castle -> {
             items.add(
