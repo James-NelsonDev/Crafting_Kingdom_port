@@ -226,10 +226,11 @@ enum CkRowKind {
 	RK_QUEST, RK_ASCEND, RK_BOOST_SLOT, RK_BOOST_ITEM, RK_TAKE_GIFT, RK_BUILD_GOODS,
 	RK_BUILD_GOLD, RK_OPTIONS, RK_MUSIC_VOL, RK_SFX_VOL, RK_MUSIC_MUTE, RK_SFX_MUTE, RK_NOTIF,
 	RK_EXPORT, RK_IMPORT, RK_BUFFER_LINE, RK_LB_SEND, RK_LB_FETCH, RK_LB_ROW, RK_PLAYER,
-	RK_STAFF_ACTION, RK_STAFF_PROMOTE, RK_STAFF_FEATURE_ITEM, RK_CODEX, RK_STATS
+	RK_STAFF_ACTION, RK_STAFF_PROMOTE, RK_STAFF_FEATURE_ITEM, RK_CODEX, RK_STATS,
+	RK_UPGRADES, RK_NOTIF_STORAGE, RK_NOTIF_STOPPED, RK_NOTIF_AUTOMATION
 };
 
-enum CkScreen { SC_MAP, SC_SITE, SC_PICKER, SC_CITY, SC_CASTLE, SC_BOOSTS, SC_BOOST_PICKER, SC_PRINCESS, SC_ESTATE, SC_OPTIONS, SC_BUFFER, SC_LEADERBOARD, SC_CHAT, SC_PLAYERS, SC_STAFF, SC_STAFF_RANK, SC_STAFF_FEATURE, SC_CODEX, SC_STATS };
+enum CkScreen { SC_MAP, SC_SITE, SC_PICKER, SC_CITY, SC_CASTLE, SC_BOOSTS, SC_BOOST_PICKER, SC_PRINCESS, SC_ESTATE, SC_OPTIONS, SC_BUFFER, SC_LEADERBOARD, SC_CHAT, SC_PLAYERS, SC_STAFF, SC_STAFF_RANK, SC_STAFF_FEATURE, SC_CODEX, SC_STATS, SC_UPGRADES };
 
 CkState@ game;
 int ck_screen = SC_MAP;
@@ -276,6 +277,8 @@ void ck_move(int delta) {
 
 void ck_build_map() {
 	ck_rows_clear();
+	string hint = ck_hint_text();
+	if (hint != "") ck_add_row("Hint. " + hint, RK_NONE);
 	for (uint i = 0; i < ck_sites.length(); i++) {
 		CkLocState@ st = game.locs[i];
 		if (!st.owned) {
@@ -289,6 +292,7 @@ void ck_build_map() {
 	ck_add_row("Options, volume, notifications and save", RK_OPTIONS);
 	ck_add_row("Codex, look up every product, site, boost and estate level", RK_CODEX);
 	ck_add_row("Statistics, everything you have done", RK_STATS);
+	ck_add_row("Upgrades, everything your quests have earned you", RK_UPGRADES);
 	ck_add_row("City, sell your goods", RK_CITY);
 	ck_add_row("Castle, quests and ascension", RK_CASTLE);
 	ck_add_row("Boosts, " + ck_boosts_active(game) + " active of " + CK_BOOST_SLOTS, RK_BOOSTS);
@@ -491,6 +495,7 @@ void ck_enter_screen(int screen, int cursor = 0) {
 
 #include "ck_screens.nvgt"
 #include "ck_codex.nvgt"
+#include "ck_upgrades.nvgt"
 
 // Redraws the current screen and speaks its header and the row under the cursor.
 void ck_refresh(bool speak = true) {
@@ -637,7 +642,7 @@ void ck_activate() {
 	ck_need_redraw = true;
 }
 
-const string CK_HELP = "Crafting Kingdom keys. Up and down arrows move through the list, and the game reads each row as you pass it. Enter opens a place or does the thing on the row. Escape goes back, and on the world map it saves and quits. In a workshop, C chooses a different product for the slot and A buys or restarts its automation. In the city, enter sells everything of that product. The slash key starts a chat line: type and press enter to send, slash who lists the players, slash motd and some text sets the message of the day for a manager, developer or admin. F1 lists who is online, F2 says the server's ping, F3 its uptime and F4 the message of the day; with no server set they just say so. On the player list, the application key opens the staff menu for the player under the cursor, if the server says you are staff: promote, demote, kick, ban, a temporary ban, lift a ban, take a feature away or give it back, warn, and clear the warnings, each one asking before it does anything. Control with F1 reads the introduction and control with F4 repeats the last line. L opens the leaderboard: your best, the board itself if a server is set, and the row that sends your best, which always asks first. B opens the message buffers: a history of what the game has said, kept per kind of news. Comma and period step through the entries, shift with either jumps to the first or the last, the left and right brackets change buffer, Enter hears a line again and M mutes that buffer. The arrow keys and Home and End do the same as they always did. S says a summary of everything: your gold, what each workshop is making and when the next thing is ready, what is worth selling, your boosts, the chest and the princess. Backspace repeats the last thing you did. On the map, the number keys one to eight jump straight to a workshop, P starts every slot that is ready, and E sells everything in the store. In the city, left and right change how much of each product Enter sells. X opens the codex, where every product, site, boost and estate level is written out with what it costs and what it does; the number keys one to four change the section. Y says your statistics: gold now and your best, rounds, quests done, products you can make, sites open, goods made and sold, and the time you have played. On the map, the Options row holds the music and effects volumes, the mute switches, the notifications switch and the save export and import. Left and right arrows change a volume when the cursor is on it. In the castle, the number keys one to eight pick a quest category, R rerolls the quest under the cursor for a new one at the same step, and A ascends once you have confirmed it. H repeats this, F1 hears the introduction, F4 repeats the last thing said.";
+const string CK_HELP = "Crafting Kingdom keys. Up and down arrows move through the list, and the game reads each row as you pass it. Enter opens a place or does the thing on the row. Escape goes back, and on the world map it saves and quits. In a workshop, C chooses a different product for the slot and A buys or restarts its automation. In the city, enter sells everything of that product. The slash key starts a chat line: type and press enter to send, slash who lists the players, slash motd and some text sets the message of the day for a manager, developer or admin. F1 lists who is online, F2 says the server's ping, F3 its uptime and F4 the message of the day; with no server set they just say so. On the player list, the application key opens the staff menu for the player under the cursor, if the server says you are staff: promote, demote, kick, ban, a temporary ban, lift a ban, take a feature away or give it back, warn, and clear the warnings, each one asking before it does anything. Control with F1 reads the introduction and control with F4 repeats the last line. L opens the leaderboard: your best, the board itself if a server is set, and the row that sends your best, which always asks first. B opens the message buffers: a history of what the game has said, kept per kind of news. Comma and period step through the entries, shift with either jumps to the first or the last, the left and right brackets change buffer, Enter hears a line again and M mutes that buffer. The arrow keys and Home and End do the same as they always did. S says a summary of everything: your gold, what each workshop is making and when the next thing is ready, what is worth selling, your boosts, the chest and the princess. Backspace repeats the last thing you did. On the map, the number keys one to eight jump straight to a workshop, P starts every slot that is ready, and E sells everything in the store. In the city, left and right change how much of each product Enter sells. U opens your upgrades: everything the quests you have claimed have earned you, added up and grouped by what it affects, sale prices, production speed, output, slot and automation costs, storage, boost and automation length, recipes, chests and Bag of Gold. On the castle board, T follows the quest under the cursor, so up to three of them come first and are named in the summary. X opens the codex, where every product, site, boost and estate level is written out with what it costs and what it does; the number keys one to four change the section. Y says your statistics: gold now and your best, rounds, quests done, products you can make, sites open, goods made and sold, and the time you have played. On the map, the Options row holds the music and effects volumes, the mute switches, the notifications switch and the save export and import. Left and right arrows change a volume when the cursor is on it. In the castle, the number keys one to eight pick a quest category, R rerolls the quest under the cursor for a new one at the same step, and A ascends once you have confirmed it. H repeats this, F1 hears the introduction, F4 repeats the last thing said.";
 
 const string CK_INTRO = "Crafting Kingdom Access. You are rebuilding a kingdom one workshop at a time. You start with one thousand gold and storage for one hundred goods. Open the lumberyard, choose what a slot makes, and press enter to start it. When goods finish they go into your store, and the city buys them. Quests in the castle pay you in bonuses that make everything faster and worth more. The princess gives you gold once a day, boosts add extra for ten minutes, and the estate makes your storage bigger. Everything happens on one list: up and down to move, enter to act, escape to go back. Press enter now to begin.";
 
@@ -709,6 +714,44 @@ void ck_selftest() {
 	ck_build_stats();
 	if (ck_rows.length() < 9) ok = false;
 	ck_log("selftest: codex " + ck_codex_sections.length() + " sections, statistics " + ck_rows.length() + " rows");
+	// the upgrades screen adds up what the quests have paid, so it has to have rows and start with
+	// what a sale pays
+	ck_build_upgrades();
+	if (ck_rows.length() < 3) ok = false;
+	if (ck_row_at(0).find("Sale prices") < 0) ok = false;
+	// a claimed sale price quest has to show up as a percentage
+	int sp = -1;
+	for (uint i = 0; i < ck_quests.length(); i++) if (ck_quests[i].reward_type == "SalesPrice") { sp = int(i); break; }
+	if (sp < 0) ok = false;
+	else {
+		game.claims[sp] = true;
+		ck_build_upgrades();
+		bool shown = false;
+		for (uint i = 0; i < ck_rows.length(); i++) if (ck_row_at(int(i)).find("percent at the") >= 0) shown = true;
+		if (!shown) ok = false;
+		game.claims[sp] = false;
+	}
+	ck_log("selftest: upgrades " + ck_rows.length() + " rows");
+	// the hint points at the lumberyard to start with and moves on once it is open
+	string hint = ck_hint_text();
+	if (hint.find("lumberyard") < 0) ok = false;
+	ck_open_location(game, "Lumberyard");
+	if (ck_hint_text() == hint) ok = false;
+	ck_log("selftest: hint: " + ck_hint_text());
+	// following quests: three at most, and they can be let go
+	game.tracked.resize(0);
+	ck_toggle_tracked("Sell_Logs_01");
+	if (!ck_quest_tracked("Sell_Logs_01")) ok = false;
+	ck_toggle_tracked("Sell_Logs_01");
+	if (ck_quest_tracked("Sell_Logs_01")) ok = false;
+	ck_toggle_tracked("Sell_Logs_01");
+	ck_toggle_tracked("Sell_Logs_02");
+	ck_toggle_tracked("Sell_Logs_03");
+	string refused = ck_toggle_tracked("Sell_Logs_04");
+	if (refused.find("three") < 0) ok = false;
+	if (game.tracked.length() != 3) ok = false;
+	game.tracked.resize(0);
+	ck_log("selftest: following quests works, three at most");
 	@game = was;
 	CkState s;
 	ck_state_init(s);
@@ -1314,11 +1357,17 @@ void ck_autoplay_step() {
 		return;
 	}
 	if (ck_auto_step == 47) {
+		ck_key_other(KEY_U);
+		ck_refresh(false);
+		ck_auto_say("upgrades: " + (ck_rows.length() - 1) + " rows, first is " + ck_row_at(0));
+		return;
+	}
+	if (ck_auto_step == 48) {
 		ck_back();
 		ck_auto_say("back on the map, screen " + ck_screen);
 		return;
 	}
-	if (ck_auto_step > 47) {
+	if (ck_auto_step > 48) {
 		ck_log("autoplay: finished, " + ck_auto_actions + " actions, " + ck_auto_errors + " errors, gold " + game.gold + ", round " + (game.ascensions + 1));
 		ck_save_now();
 		exit();
@@ -1718,6 +1767,8 @@ void main() {
 		if (ck_fresh(KEY_S)) ck_say(ck_summary());
 		if (ck_fresh(KEY_X)) ck_key_other(KEY_X);
 		if (ck_fresh(KEY_Y)) ck_key_other(KEY_Y);
+		if (ck_fresh(KEY_U)) ck_key_other(KEY_U);
+		if (ck_fresh(KEY_T)) ck_key_other(KEY_T);
 		if (ck_fresh(KEY_P)) ck_key_other(KEY_P);
 		if (ck_fresh(KEY_E)) ck_key_other(KEY_E);
 		if (ck_fresh(KEY_M)) ck_key_other(KEY_M);

@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.1, December 2026
+
+Three of the things the original game has and ours did not, in our own words.
+
+- **U opens Upgrades**, the screen a player could otherwise never hear: everything the quests he has
+  claimed have earned him, added up and grouped by what it affects. Sale prices site by site, the
+  princess's favour on top, production speed, output per cycle, slot and automation costs, storage
+  prices, how long boosts and automation last, recipe discounts, chest value and what Bag of Gold
+  pays a minute. Before anything is claimed it says so and points him at the castle.
+- **A hint on the map**, which changes as the game moves on instead of being one more thing to read
+  at the start: open the lumberyard, choose what a slot makes, sell what is in the store, claim a
+  finished quest, buy the next site, try a boost. It teaches by saying what to do next.
+- **Quests he follows**: on the castle board T follows the quest under the cursor, up to three, and
+  the ones he follows come first with their progress and are named in the summary. Following does
+  not change what can be claimed or what it pays; it decides what he hears first. The original's own
+  version, where a player picks a few quests from a pool and gains more by ascending, is a different
+  quest economy, and it would have to be done on the Android side first so the two stay the same
+  game.
+- **Notification settings**: Options now has three switches of its own for the store filling up, for
+  production stopping for want of materials, and for an automation running out, next to the existing
+  production announcements switch. Each one is saved with the rest of the settings.
+- **No cloud saves.** There is no server of ours to put a save on and nothing deployed, so rather
+  than pretend, the game keeps a good copy of the save beside it, and export and import move a game
+  between machines by hand.
+
 ## 2.0, December 2026
 
 The Windows port catches up with the Android game's 0.9.22, and takes the behaviour fixes that

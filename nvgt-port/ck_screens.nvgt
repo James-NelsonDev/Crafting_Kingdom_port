@@ -69,6 +69,17 @@ string ck_city_header() {
 // The quest board: the step each chain is on, plus every step already claimed.
 void ck_build_castle() {
 	ck_rows_clear();
+	// the quests he chose to follow come first, so the board opens on what he is working on
+	for (uint t = 0; t < game.tracked.length(); t++) {
+		int q = ck_quest_pos(game.tracked[t]);
+		if (q < 0) continue;
+		if (game.claims[q]) continue;
+		if (!ck_chain_unlocked(game, q)) continue;
+		string line = "Following. " + ck_describe_quest(game, q) + ". Progress " + ck_fmt(ck_quest_progress(game, q))
+			+ " of " + ck_fmt(ck_quests[q].task_value) + ".";
+		if (ck_is_complete(game, q)) line += " Complete. Claim it.";
+		ck_add_row(line, RK_QUEST, q);
+	}
 	for (uint i = 0; i < ck_quests.length(); i++) {
 		if (!ck_in_category(int(i), ck_quest_category)) continue;
 		bool claimed = game.claims[i];
@@ -180,6 +191,9 @@ void ck_build_options() {
 	else ck_add_row("Effects are on. Enter to mute them.", RK_SFX_MUTE);
 	if (settings.notifications) ck_add_row("Production announcements are on. Enter to turn them off.", RK_NOTIF);
 	else ck_add_row("Production announcements are off. Enter to turn them on.", RK_NOTIF);
+	ck_add_row(settings.notif_storage ? "Tell me when the store fills up: on" : "Tell me when the store fills up: off", RK_NOTIF_STORAGE);
+	ck_add_row(settings.notif_stopped ? "Tell me when production stops: on" : "Tell me when production stops: off", RK_NOTIF_STOPPED);
+	ck_add_row(settings.notif_automation ? "Tell me when an automation runs out: on" : "Tell me when an automation runs out: off", RK_NOTIF_AUTOMATION);
 	ck_add_row("Export the save to a file and the clipboard", RK_EXPORT);
 	ck_add_row("Import the save from the clipboard or the exported file", RK_IMPORT);
 	ck_add_row("Version " + CK_VERSION + ", following the Android game's " + CK_ANDROID_VERSION, RK_NONE);
@@ -297,6 +311,9 @@ void ck_refresh_other(bool speak) {
 	} else if (ck_screen == SC_STAFF_FEATURE) {
 		ck_build_staff_feature();
 		header = (ck_staff_feature_mode_enable ? "Choose the feature to give back to " : "Choose the feature to take away from ") + ck_staff_target + ".";
+	} else if (ck_screen == SC_UPGRADES) {
+		ck_build_upgrades();
+		header = ck_upgrades_header();
 	} else if (ck_screen == SC_CODEX) {
 		ck_build_codex();
 		header = ck_codex_header();
@@ -317,6 +334,34 @@ void ck_refresh_other(bool speak) {
 
 void ck_activate_other(int kind, int a, int b) {
 	int64 now = ck_now_ms();
+	if (kind == RK_UPGRADES) {
+		ck_enter_screen(SC_UPGRADES, 0);
+		return;
+	}
+	if (kind == RK_NOTIF_STORAGE) {
+		settings.notif_storage = !settings.notif_storage;
+		ck_say_storage_full = settings.notif_storage;
+		ck_say(settings.notif_storage ? "You will hear when the store fills up." : "You will not hear when the store fills up.");
+		ck_settings_save();
+		ck_need_redraw = true;
+		return;
+	}
+	if (kind == RK_NOTIF_STOPPED) {
+		settings.notif_stopped = !settings.notif_stopped;
+		ck_say_stopped = settings.notif_stopped;
+		ck_say(settings.notif_stopped ? "You will hear when production stops." : "You will not hear when production stops.");
+		ck_settings_save();
+		ck_need_redraw = true;
+		return;
+	}
+	if (kind == RK_NOTIF_AUTOMATION) {
+		settings.notif_automation = !settings.notif_automation;
+		ck_say_automation_done = settings.notif_automation;
+		ck_say(settings.notif_automation ? "You will hear when an automation runs out." : "You will not hear when an automation runs out.");
+		ck_settings_save();
+		ck_need_redraw = true;
+		return;
+	}
 	if (kind == RK_CODEX) {
 		ck_codex_section = 0;
 		ck_enter_screen(SC_CODEX, 0);
@@ -623,6 +668,23 @@ bool ck_key_other(int key) {
 		ck_need_redraw = true;
 		return true;
 	}
+	if (key == KEY_U) {
+		if (ck_screen == SC_UPGRADES) {
+			ck_enter_screen(SC_MAP, 0);
+			return true;
+		}
+		ck_enter_screen(SC_UPGRADES, 0);
+		return true;
+	}
+	if (ck_screen == SC_CASTLE and key == KEY_T) {
+		if (ck_cursor < 0 or ck_cursor >= int(ck_rows.length()) or ck_kind[ck_cursor] != RK_QUEST) {
+			ck_say("Move to a quest first, then press T to follow it.");
+			return true;
+		}
+		ck_say(ck_toggle_tracked(ck_quests[ck_a[ck_cursor]].id));
+		ck_need_redraw = true;
+		return true;
+	}
 	if (key == KEY_X or key == KEY_Y) {
 		// the codex and the statistics open from anywhere, and the same key closes them again
 		if (key == KEY_X) {
@@ -802,6 +864,7 @@ string ck_summary() {
 	if (ck_chest_available(game, now)) text += " A chest is ready to open.";
 	text += ck_princess_can_claim(game, now) ? " The princess's gift is ready." : "";
 	text += " Round " + (game.ascensions + 1) + ".";
+	text += ck_tracked_summary();
 	return text;
 }
 

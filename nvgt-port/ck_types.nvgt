@@ -118,6 +118,7 @@ class CkState {
 	int boosts_used = 0;
 	int64 play_ms = 0;                // how long this save has been played, across rounds
 	bool storage_full_noted = false;   // the full store has been said once, so it is not said again
+	string[] tracked;                  // the quests he chose to follow, at most three
 }
 
 // What an action gives back: the sentence to speak and the sound to play with it.

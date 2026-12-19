@@ -1,0 +1,144 @@
+// ck_upgrades.nvgt - what his quests have earned him, said out loud, and the hint that tells him
+// what is worth doing next.
+//
+// The upgrades screen exists because a blind player could otherwise play for hours and never hear
+// what all those quests added up to: the numbers are spread across hundreds of quests, and this adds
+// them up by what they affect. Nothing here changes the game; it only reads it.
+
+string ck_pct_row(const string &in label, const string &in type, const string &in product) {
+	string text = "";
+	for (uint i = 0; i < ck_sites.length(); i++) {
+		int64 pct = ck_sum_for(game, type, ck_sites[i].name, product);
+		if (pct == 0) continue;
+		if (text != "") text += ", ";
+		text += "" + pct + " percent at the " + ck_sites[i].name;
+	}
+	if (text == "") return "";
+	return label + ": " + text + ".";
+}
+
+void ck_build_upgrades() {
+	ck_rows_clear();
+	ck_add_row("Sale prices. Every quest that raises what a sale pays, added up site by site.", RK_NONE);
+	string row = ck_pct_row("Sale prices are higher", "SalesPrice", "");
+	if (row != "") ck_add_row(row, RK_NONE);
+	if (game.princess_favour > 0)
+		ck_add_row("The princess adds " + game.princess_favour + " percent on top of that, on every sale.", RK_NONE);
+	row = ck_pct_row("Production is faster", "ProductionSpeed", "");
+	if (row != "") ck_add_row(row, RK_NONE);
+	string output = "";
+	for (uint i = 0; i < ck_products.length(); i++) {
+		int bonus = ck_output_bonus(game, ck_products[i].name);
+		if (bonus <= 0) continue;
+		if (output != "") output += ", ";
+		output += "" + bonus + " more " + ck_products[i].display;
+	}
+	if (output != "") ck_add_row("Output, per cycle: " + output + ".", RK_NONE);
+	row = ck_pct_row("Slots are cheaper", "BuildingCosts", "");
+	if (row != "") ck_add_row(row, RK_NONE);
+	row = ck_pct_row("Automation is cheaper", "AutomationCosts", "");
+	if (row != "") ck_add_row(row, RK_NONE);
+	row = ck_pct_row("Slots and automation are cheaper together", "ExpansionAndAutomationCosts", "");
+	if (row != "") ck_add_row(row, RK_NONE);
+	int64 storage_pct = ck_storage_cost_pct(game);
+	if (storage_pct != 0) ck_add_row("Storage extensions cost " + (-storage_pct) + " percent less.", RK_NONE);
+	int boost_minutes = ck_boost_duration_minutes(game);
+	if (boost_minutes != CK_BOOST_MINUTES)
+		ck_add_row("Boosts last " + boost_minutes + " minutes instead of " + CK_BOOST_MINUTES + ".", RK_NONE);
+	int automation_minutes = ck_automation_minutes(game);
+	if (automation_minutes != CK_AUTOMATION_MINUTES)
+		ck_add_row("Automation runs for " + automation_minutes + " minutes instead of " + CK_AUTOMATION_MINUTES + ".", RK_NONE);
+	string recipes = "";
+	for (uint i = 0; i < ck_products.length(); i++) {
+		int64 pct = ck_sum_for(game, "RecipeCost", "", ck_products[i].name);
+		if (pct == 0) continue;
+		if (recipes != "") recipes += ", ";
+		recipes += "" + (-pct) + " percent off " + ck_products[i].display;
+	}
+	if (recipes != "") ck_add_row("Unlocking recipes: " + recipes + ".", RK_NONE);
+	int64 chest_pct = ck_chest_bonus_pct(game);
+	if (chest_pct != 0) ck_add_row("Chests hold " + chest_pct + " percent more gold.", RK_NONE);
+	int64 bag = ck_sum_for(game, "InstantMoney", "", "");
+	if (bag != 0) ck_add_row("Bag of Gold pays " + ck_fmt(bag) + " gold a minute while it runs.", RK_NONE);
+	int64 active = 0;
+	for (uint i = 0; i < game.claims.length(); i++) if (game.claims[i]) active++;
+	if (ck_rows.length() == 1)
+		ck_add_row("Nothing yet. Claim quests in the castle and what they give you is added up here.", RK_NONE);
+	ck_add_row("Back to the map", RK_BACK);
+}
+
+string ck_upgrades_header() {
+	int claimed = 0;
+	for (uint i = 0; i < game.claims.length(); i++) if (game.claims[i]) claimed++;
+	return "Upgrades. Everything " + claimed + " claimed quests have earned you, grouped by what it affects.";
+}
+
+// ---------------------------------------------------------------------------------------------
+// The hint: one line on the map saying what is worth doing next, and it changes as the game moves
+// on rather than being one more thing to read at the start.
+// ---------------------------------------------------------------------------------------------
+
+string ck_hint_text() {
+	if (ck_owned_sites(game) == 0)
+		return "Open the lumberyard first. It is the first row on the map and costs one thousand gold.";
+	int producing = 0;
+	for (uint i = 0; i < game.locs.length(); i++) {
+		if (!game.locs[i].owned) continue;
+		for (uint k = 0; k < game.locs[i].slots.length(); k++) if (ck_slot_producing(game.locs[i].slots[k])) producing++;
+	}
+	if (producing == 0 and ck_storage_used(game) == 0)
+		return "Open a workshop, choose what a slot makes with C, and start it with enter.";
+	if (ck_storage_used(game) > 0)
+		return "There are goods in the store. The city buys them, and the city is on the map.";
+	for (uint i = 0; i < game.claims.length(); i++) {
+		if (game.claims[i]) continue;
+		if (ck_quest_actionable(game, int(i)) and ck_is_complete(game, int(i)))
+			return "A quest is finished and waiting to be claimed in the castle.";
+	}
+	for (uint i = 0; i < ck_sites.length(); i++) {
+		if (game.locs[i].owned) continue;
+		if (game.gold >= ck_sites[i].unlock)
+			return "You can afford the " + ck_sites[i].name + " now. It is on the map.";
+		break;
+	}
+	if (game.gold >= ck_boost_cost(game) and ck_boosts_active(game) == 0)
+		return "You can afford a boost in the castle. It makes everything better for a few minutes.";
+	return "";
+}
+
+string ck_last_hint = "";
+
+// ---------------------------------------------------------------------------------------------
+// Quests he is following: he picks from the list instead of every chain being handed to him, and
+// the ones he picks come first on the board and are named in the summary.
+// ---------------------------------------------------------------------------------------------
+
+bool ck_quest_tracked(const string &in id) {
+	for (uint i = 0; i < game.tracked.length(); i++) if (game.tracked[i] == id) return true;
+	return false;
+}
+
+string ck_toggle_tracked(const string &in id) {
+	if (ck_quest_tracked(id)) {
+		string[] kept;
+		for (uint i = 0; i < game.tracked.length(); i++) if (game.tracked[i] != id) kept.insert_last(game.tracked[i]);
+		game.tracked.resize(0);
+		for (uint i = 0; i < kept.length(); i++) game.tracked.insert_last(kept[i]);
+		return "No longer following that quest.";
+	}
+	if (game.tracked.length() >= 3) return "You are following three quests already. Unfollow one first.";
+	game.tracked.insert_last(id);
+	return "Following that quest. It now comes first on the board.";
+}
+
+string ck_tracked_summary() {
+	string text = "";
+	for (uint i = 0; i < game.tracked.length(); i++) {
+		int q = ck_quest_pos(game.tracked[i]);
+		if (q < 0) continue;
+		if (text != "") text += "; ";
+		text += ck_describe_quest(game, q) + ", " + ck_fmt(ck_quest_progress(game, q)) + " of " + ck_fmt(ck_quests[q].task_value);
+	}
+	if (text == "") return "";
+	return " Following: " + text + ".";
+}

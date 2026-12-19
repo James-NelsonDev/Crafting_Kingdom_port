@@ -511,7 +511,8 @@ void test_automation_and_the_full_store() {
 	check(made <= 10 * 60 / 3 + 2, "but only for the minutes he paid for, not for the whole hour");
 	check(!ck_slot_producing(s.locs[5].slots[0]), "and the slot is idle once the minutes are gone");
 	check_eq(int(s.locs[5].slots[0].auto_until), 0, "the expired automation is cleared");
-	check_text(text, "", "automation finishing by itself is not spoken");
+	check(text.find("Automation has finished at the Lumberyard") >= 0, "an automation running out is said, once");
+	check_text(ck_tick(s, 1000000 + 3600001), "", "and not said again");
 	// a full store is said once, and it says what is in it
 	CkState f;
 	ck_state_init(f);
@@ -540,6 +541,17 @@ void test_automation_and_the_full_store() {
 		}
 	}
 	check(q >= 0, "there is a reward that covers every site");
+	// the notification switches really switch the words off
+	ck_say_automation_done = false;
+	CkState quiet;
+	ck_state_init(quiet);
+	quiet.gold = 10000000;
+	ck_open_location(quiet, "Lumberyard");
+	ck_select_product(quiet, "Lumberyard", 0, logs);
+	quiet.storage_cap = 1000;
+	ck_automate(quiet, "Lumberyard", 0, 1000000);
+	check_text(ck_tick(quiet, 1000000 + 3600000), "", "with the switch off, a finished automation says nothing");
+	ck_say_automation_done = true;
 	if (q >= 0) check(ck_quest_reward_text(q).find("at every site") >= 0, "and it says every site, not None");
 }
 

@@ -54,6 +54,8 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
 | X | The codex: every product, site, boost and estate level written out |
 | 1 to 4 | In the codex: products, sites, boosts, estate |
 | Y | Your statistics: gold and your best, rounds, quests, goods made and sold, time played |
+| U | Your upgrades: everything your quests have earned, grouped by what it affects |
+| T | On the castle board: follow the quest under the cursor, up to three |
 | F2 | The server's ping |
 | F3 | The server's uptime |
 | F4 | The message of the day |
@@ -145,6 +147,19 @@ no server never sees any of it; F1 to F4 and the slash key simply say that no se
 - `tests/leaderboard_stub.py` also serves the chat, the server status and the message of the day, so
   the whole layer is proven without a host. `--onlinetest <url>` drives it end to end. Nothing is
   deployed.
+
+## Upgrades, hints and following quests
+
+- **U opens Upgrades**: everything the claimed quests have earned, added up by what it affects.
+  Sale prices site by site, the princess's favour, production speed, output per cycle, slot and
+  automation costs, storage prices, boost and automation length, recipe discounts, chest value and
+  Bag of Gold. This is the screen that answers "what have all those quests actually done for me".
+- **The map opens with a hint** saying what is worth doing next, and it changes as the game moves on:
+  open the lumberyard, choose what a slot makes, sell what is in the store, claim a finished quest,
+  buy the next site, try a boost.
+- **On the castle board, T follows the quest under the cursor.** Up to three can be followed; they
+  come first on the board with their progress, and the S summary names them. Following changes what
+  he hears first, not what the game pays.
 
 ## The codex and the statistics
 

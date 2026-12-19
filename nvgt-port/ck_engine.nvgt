@@ -475,12 +475,19 @@ string ck_storage_contents_text(CkState@ s) {
 	return "You have " + text + " in the store.";
 }
 
+// What he wants to hear about; the Options screen turns each of these on and off.
+bool ck_say_storage_full = true;
+bool ck_say_automation_done = true;
+bool ck_say_stopped = true;
+
 string ck_tick(CkState@ s, int64 now) {
 	int[] finished;
 	finished.resize(ck_products.length());
 	for (uint i = 0; i < finished.length(); i++) finished[i] = 0;
 	int total = 0;
 	bool waiting_for_room = false;
+	string automation_done = "";
+	string stopped_short = "";
 	for (uint li = 0; li < s.locs.length(); li++) {
 		if (!s.locs[li].owned) continue;
 		for (uint si = 0; si < s.locs[li].slots.length(); si++) {
@@ -515,6 +522,11 @@ string ck_tick(CkState@ s, int64 now) {
 						slot.start = done_at;
 						continue;
 					}
+					// it stopped with minutes left on the clock, which means it ran out of goods
+					if (slot.auto_until > done_at and !ck_has_ingredients(s, p)) {
+						if (stopped_short != "") stopped_short += ", ";
+						stopped_short += ck_products[p].display;
+					}
 					slot.start = 0;
 					break;
 				}
@@ -529,6 +541,8 @@ string ck_tick(CkState@ s, int64 now) {
 			if (slot.auto_until > 0 and slot.auto_until <= now) {
 				slot.start = 0;
 				slot.auto_until = 0;
+				if (automation_done != "") automation_done += ", ";
+				automation_done += ck_sites[li].name;
 			}
 		}
 	}
@@ -542,10 +556,18 @@ string ck_tick(CkState@ s, int64 now) {
 		}
 		text = "Finished producing " + summary + ".";
 	}
+	if (stopped_short != "" and ck_say_stopped) {
+		string said = "Production has stopped for want of materials: " + stopped_short + ".";
+		text = text == "" ? said : text + " " + said;
+	}
+	if (automation_done != "" and ck_say_automation_done) {
+		string said = "Automation has finished at the " + automation_done + ".";
+		text = text == "" ? said : text + " " + said;
+	}
 	// The store filling up is said once, with what is in it, so he knows what to sell.
 	bool just_filled = waiting_for_room and !s.storage_full_noted;
 	s.storage_full_noted = waiting_for_room;
-	if (just_filled) {
+	if (just_filled and ck_say_storage_full) {
 		string said = "Your storage is full, so nothing more can finish until you sell something.";
 		string contents = ck_storage_contents_text(s);
 		if (contents != "") said += " " + contents;
