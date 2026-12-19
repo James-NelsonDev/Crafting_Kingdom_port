@@ -121,7 +121,7 @@ and resets if you miss a day. The reset is on a UTC day boundary.
 
 ### The estate
 
-Fourteen levels. Each level can be paid for with goods from storage or with gold at a price derived
+Twenty levels. Each level can be paid for with goods from storage or with gold at a price derived
 from the goods' value. Every level increases the size of storage extensions.
 
 ### Ascension

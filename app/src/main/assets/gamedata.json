@@ -1864,6 +1864,84 @@
     2500,
     150000000
    ]
+  },
+  {
+   "level": 15,
+   "requiredProducts": [
+    "Sword",
+    "Gown",
+    "None"
+   ],
+   "requiredCounts": [
+    4000,
+    2500,
+    177500000
+   ]
+  },
+  {
+   "level": 16,
+   "requiredProducts": [
+    "Gown",
+    "Tiara",
+    "None"
+   ],
+   "requiredCounts": [
+    4000,
+    3000,
+    275000000
+   ]
+  },
+  {
+   "level": 17,
+   "requiredProducts": [
+    "Tiara",
+    "Crown",
+    "None"
+   ],
+   "requiredCounts": [
+    5000,
+    1500,
+    412500000
+   ]
+  },
+  {
+   "level": 18,
+   "requiredProducts": [
+    "Crown",
+    "Gown",
+    "None"
+   ],
+   "requiredCounts": [
+    3000,
+    6000,
+    585000000
+   ]
+  },
+  {
+   "level": 19,
+   "requiredProducts": [
+    "Crown",
+    "Tiara",
+    "None"
+   ],
+   "requiredCounts": [
+    5000,
+    7000,
+    940000000
+   ]
+  },
+  {
+   "level": 20,
+   "requiredProducts": [
+    "Crown",
+    "Gown",
+    "None"
+   ],
+   "requiredCounts": [
+    8000,
+    8000,
+    1280000000
+   ]
   }
  ],
  "boosts": [
