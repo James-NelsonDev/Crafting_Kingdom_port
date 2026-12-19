@@ -8,16 +8,20 @@ fun cityRows(
     setAmount: (String) -> Unit
 ): List<Item> {
     val items = mutableListOf<Item>()
+    items.add(Item(Texts.s(R.string.city_header, Engine.fmt(s.gold)), isHeading = true))
     items.add(
         Item(
             Texts.s(
-                R.string.city_header,
+                R.string.city_storage,
                 Engine.fmt(s.storageUsed().toLong()),
-                Engine.fmt(s.storageCap.toLong()),
-                Engine.fmt(s.gold)
-            ),
-            isHeading = true
+                Engine.fmt(s.storageCap.toLong())
+            )
         )
+    )
+    items.add(
+        Item(Texts.s(R.string.extend_storage, s.storageExtensionSize(), Engine.fmt(s.storageExtensionPrice()))) {
+            act(Engine.extendStorage(s))
+        }
     )
     val stocked = s.storage.filter { it.value > 0 }
     if (stocked.isEmpty()) {
@@ -42,11 +46,6 @@ fun cityRows(
             navigate(Screen.SellPick)
         })
     }
-    items.add(
-        Item(Texts.s(R.string.extend_storage, s.storageExtensionSize(), Engine.fmt(s.storageExtensionPrice()))) {
-            act(Engine.extendStorage(s))
-        }
-    )
     items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
 
     return items

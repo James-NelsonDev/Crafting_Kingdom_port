@@ -89,7 +89,8 @@
     <string name="product_line">%1$s, %2$s emas per buah, %3$d detik</string>
     <string name="product_locked_line">%1$s, terkunci, buka seharga %2$s emas</string>
     <string name="picker_header">Pilih produk untuk slot %1$d.</string>
-    <string name="city_header">Kota. %1$s dari %2$s penyimpanan terpakai. %3$s emas.</string>
+    <string name="city_header">Kota. %1$s emas.</string>
+    <string name="city_storage">Penyimpanan, %1$s dari %2$s terpakai</string>
     <string name="city_line">%1$s, %2$d di penyimpanan, %3$s emas per buah. Jual semua %4$d</string>
     <string name="sell_everything">Jual semua seharga %1$s emas</string>
     <string name="extend_storage">Perluas penyimpanan %1$d seharga %2$s emas</string>
