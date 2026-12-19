@@ -64,17 +64,18 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
 
 - **Eight sites**, each with slots you buy and expand: Lumberyard, Farm, Quarry, Blacksmith,
   Furnace, Workshop, Mine and Jeweler.
-- **Forty-eight products**, some needing a recipe you unlock with gold, some needing ingredients
-  from other products.
+- **Fifty-two products**, some needing a recipe you unlock with gold, some needing ingredients
+  from other products, including the four above the Crown: Regalia, Sceptre, Throne and Reliquary.
 - **Production** runs in real time, with a spoken line when goods finish. Automation keeps a slot
   going for a stretch of minutes and can be restarted for free.
 - **Storage** fills up; the city buys everything, and storage extensions get bigger with each
   estate level.
-- **Quests**: 725 of them, in chains. Each pays a permanent bonus: higher sale prices, faster
+- **Quests**: 789 of them, in chains. Each pays a permanent bonus: higher sale prices, faster
   production, cheaper slots, automation or recipes, longer boosts, more output, more gold. A quest
   can be rerolled into a different product at the same step for gold, keeping the same reward.
 - **Boosts**: five slots, twenty boosts, each running on its own timer, including the Bag of Gold
-  that pays gold while it runs.
+  that pays gold while it runs. Every "have this much gold in the bank" quest claimed doubles what
+  Bag of Gold pays a minute, for ever.
 - **The princess** gives a gift once a day (UTC) that grows with each visit, and her favour adds a
   percentage to every sale price. Missing a day resets the favour.
 - **The estate** asks for goods, or gold instead, and each level makes storage extensions bigger.
@@ -100,10 +101,18 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
 
 ## The balance
 
+The tables are the Android port's 0.9.22 ones: 52 products, 789 quests and 20 estate levels,
+including the four goods above the Crown and their chains, the eight gold rungs up to 192 billion,
+and the gentler quest scaling the Android game uses for them. `gamedata.json` is a copy of that
+port's, and `gen_data.py` turns it into `ck_data.nvgt`, so the two games are read from one source.
+
 The numbers are the Android port's, value for value. The values it marks PLACEHOLDER are kept as
 they are there: the storage extension price curve, the automation length, the boost cost and
 duration, the princess gift, favour and maximum, the estate gold multiplier, the chest timers, and
-the reroll and boost base costs.
+the reroll and boost base costs. Three of its fixes are here as well, because they change what he
+earns: a percentage on money received rounds up rather than down, the storage extension price stops
+at a quadrillion instead of running past what the number holds, and every "have this much gold in
+the bank" quest claimed doubles what Bag of Gold pays a minute instead of paying flat gold.
 
 Ascension resets exactly what the Android port resets and keeps exactly what it keeps; the estate,
 the princess, running boosts, the chest and the lifetime counters all survive it.
@@ -149,7 +158,7 @@ guessing.
   wants and what it can be built with instead. The number keys **1 to 4** change the section, and X
   again closes it.
 - **Y opens the statistics**: the gold you have and the most you have ever held, the round and the
-  ascensions, quests completed out of 725, products you can make and recipes unlocked, sites open,
+  ascensions, quests completed out of 789, products you can make and recipes unlocked, sites open,
   the estate, storage, goods made and sold, chests opened, boosts used, the princess's favour, and
   the time you have played across every round.
 - Both are read only: nothing in either screen spends, changes or unlocks anything.
@@ -254,7 +263,7 @@ To change the tables, edit `gamedata.json` and run:
 
     NVGT=/path/to/nvgt ./run_test.sh
 
-The tests load all 725 quests and 48 products and check the rules against the numbers in the data:
+The tests load all 789 quests and 52 products and check the rules against the numbers in the data:
 site and slot prices, production timing, ingredients and recipes, storage limits and extensions,
 selling, quest baselines and rewards, the save round trip, and ascension. `--selftest` additionally
 walks the real interface rows: it buys the lumberyard from the map, picks Logs from the product

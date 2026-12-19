@@ -1046,6 +1046,102 @@
    ],
    "iconName": "gown",
    "display": "Gown"
+  },
+  {
+   "id": 49,
+   "name": "Regalia",
+   "location": "Jeweler",
+   "salePrice": 5000,
+   "brokerPrice": 1000,
+   "needsRecipe": true,
+   "recipePrice": 240000000,
+   "productionTimeSec": 320,
+   "ingredients": [
+    {
+     "product": "Crown",
+     "count": 1
+    },
+    {
+     "product": "Gold",
+     "count": 2
+    }
+   ],
+   "iconName": "regalia",
+   "display": "Regalia"
+  },
+  {
+   "id": 50,
+   "name": "Sceptre",
+   "location": "Jeweler",
+   "salePrice": 10000,
+   "brokerPrice": 1000,
+   "needsRecipe": true,
+   "recipePrice": 480000000,
+   "productionTimeSec": 340,
+   "ingredients": [
+    {
+     "product": "Regalia",
+     "count": 1
+    },
+    {
+     "product": "Diamonds",
+     "count": 2
+    }
+   ],
+   "iconName": "sceptre",
+   "display": "Sceptre"
+  },
+  {
+   "id": 51,
+   "name": "Throne",
+   "location": "Jeweler",
+   "salePrice": 20000,
+   "brokerPrice": 1000,
+   "needsRecipe": true,
+   "recipePrice": 960000000,
+   "productionTimeSec": 360,
+   "ingredients": [
+    {
+     "product": "Sceptre",
+     "count": 1
+    },
+    {
+     "product": "Gold",
+     "count": 3
+    },
+    {
+     "product": "Fabric",
+     "count": 2
+    }
+   ],
+   "iconName": "throne",
+   "display": "Throne"
+  },
+  {
+   "id": 52,
+   "name": "Reliquary",
+   "location": "Jeweler",
+   "salePrice": 40000,
+   "brokerPrice": 1000,
+   "needsRecipe": true,
+   "recipePrice": 1920000000,
+   "productionTimeSec": 380,
+   "ingredients": [
+    {
+     "product": "Throne",
+     "count": 1
+    },
+    {
+     "product": "Diamonds",
+     "count": 2
+    },
+    {
+     "product": "Gold",
+     "count": 2
+    }
+   ],
+   "iconName": "reliquary",
+   "display": "Reliquary"
   }
  ],
  "priceTables": [
@@ -1863,6 +1959,84 @@
     2000,
     2500,
     150000000
+   ]
+  },
+  {
+   "level": 15,
+   "requiredProducts": [
+    "Sword",
+    "Gown",
+    "None"
+   ],
+   "requiredCounts": [
+    4000,
+    2500,
+    177500000
+   ]
+  },
+  {
+   "level": 16,
+   "requiredProducts": [
+    "Gown",
+    "Tiara",
+    "None"
+   ],
+   "requiredCounts": [
+    4000,
+    3000,
+    275000000
+   ]
+  },
+  {
+   "level": 17,
+   "requiredProducts": [
+    "Tiara",
+    "Crown",
+    "None"
+   ],
+   "requiredCounts": [
+    5000,
+    1500,
+    412500000
+   ]
+  },
+  {
+   "level": 18,
+   "requiredProducts": [
+    "Crown",
+    "Gown",
+    "None"
+   ],
+   "requiredCounts": [
+    3000,
+    6000,
+    585000000
+   ]
+  },
+  {
+   "level": 19,
+   "requiredProducts": [
+    "Crown",
+    "Tiara",
+    "None"
+   ],
+   "requiredCounts": [
+    5000,
+    7000,
+    940000000
+   ]
+  },
+  {
+   "level": 20,
+   "requiredProducts": [
+    "Crown",
+    "Gown",
+    "None"
+   ],
+   "requiredCounts": [
+    8000,
+    8000,
+    1280000000
    ]
   }
  ],
@@ -10808,6 +10982,774 @@
    "rewardValue": 1,
    "affectedProduct": "Gown",
    "affectedLocation": "Workshop"
+  },
+  {
+   "id": "Bank13",
+   "group": "Bank",
+   "indexInGroup": 13,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 1500000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Bank14",
+   "group": "Bank",
+   "indexInGroup": 14,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 3000000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Bank15",
+   "group": "Bank",
+   "indexInGroup": 15,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 6000000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Bank16",
+   "group": "Bank",
+   "indexInGroup": 16,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 12000000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Bank17",
+   "group": "Bank",
+   "indexInGroup": 17,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 24000000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Bank18",
+   "group": "Bank",
+   "indexInGroup": 18,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 48000000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Bank19",
+   "group": "Bank",
+   "indexInGroup": 19,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 96000000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Bank20",
+   "group": "Bank",
+   "indexInGroup": 20,
+   "taskType": "MinMoneyInBank",
+   "taskProduct": "None",
+   "taskValue": 192000000000,
+   "rewardType": "InstantMoney",
+   "rewardValue": 100,
+   "affectedProduct": "None",
+   "affectedLocation": "None"
+  },
+  {
+   "id": "Sell_Regalia_00",
+   "group": "Sell_Regalia_",
+   "indexInGroup": 0,
+   "taskType": "MinSold",
+   "taskProduct": "Regalia",
+   "taskValue": 125,
+   "rewardType": "SalesPrice",
+   "rewardValue": 10,
+   "affectedProduct": "Regalia",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Regalia_01",
+   "group": "Sell_Regalia_",
+   "indexInGroup": 1,
+   "taskType": "MinSold",
+   "taskProduct": "Regalia",
+   "taskValue": 1250,
+   "rewardType": "ExpansionAndAutomationCosts",
+   "rewardValue": -15,
+   "affectedProduct": "Regalia",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Regalia_02",
+   "group": "Sell_Regalia_",
+   "indexInGroup": 2,
+   "taskType": "MinSold",
+   "taskProduct": "Regalia",
+   "taskValue": 6250,
+   "rewardType": "AutomationDuration",
+   "rewardValue": 5,
+   "affectedProduct": "Regalia",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Regalia_03",
+   "group": "Sell_Regalia_",
+   "indexInGroup": 3,
+   "taskType": "MinSold",
+   "taskProduct": "Regalia",
+   "taskValue": 12500,
+   "rewardType": "ProductionOutput",
+   "rewardValue": 1,
+   "affectedProduct": "Regalia",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Regalia_04",
+   "group": "Sell_Regalia_",
+   "indexInGroup": 4,
+   "taskType": "MinSold",
+   "taskProduct": "Regalia",
+   "taskValue": 31250,
+   "rewardType": "ProductionSpeed",
+   "rewardValue": -10,
+   "affectedProduct": "Regalia",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Regalia_05",
+   "group": "Sell_Regalia_",
+   "indexInGroup": 5,
+   "taskType": "MinSold",
+   "taskProduct": "Regalia",
+   "taskValue": 62500,
+   "rewardType": "AutomationCosts",
+   "rewardValue": -15,
+   "affectedProduct": "Regalia",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Regalia_06",
+   "group": "Sell_Regalia_",
+   "indexInGroup": 6,
+   "taskType": "MinSold",
+   "taskProduct": "Regalia",
+   "taskValue": 93750,
+   "rewardType": "SalesPrice",
+   "rewardValue": 20,
+   "affectedProduct": "Regalia",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Regalia_07",
+   "group": "Sell_Regalia_",
+   "indexInGroup": 7,
+   "taskType": "MinSold",
+   "taskProduct": "Regalia",
+   "taskValue": 156250,
+   "rewardType": "BuildingCosts",
+   "rewardValue": -20,
+   "affectedProduct": "Regalia",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Regalia_08",
+   "group": "Sell_Regalia_",
+   "indexInGroup": 8,
+   "taskType": "MinSold",
+   "taskProduct": "Regalia",
+   "taskValue": 437500,
+   "rewardType": "AutomationDuration",
+   "rewardValue": 10,
+   "affectedProduct": "Regalia",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Regalia_09",
+   "group": "Sell_Regalia_",
+   "indexInGroup": 9,
+   "taskType": "MinSold",
+   "taskProduct": "Regalia",
+   "taskValue": 625000,
+   "rewardType": "ProductionSpeed",
+   "rewardValue": -25,
+   "affectedProduct": "Regalia",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Regalia_10",
+   "group": "Sell_Regalia_",
+   "indexInGroup": 10,
+   "taskType": "MinSold",
+   "taskProduct": "Regalia",
+   "taskValue": 937500,
+   "rewardType": "ProductionOutput",
+   "rewardValue": 2,
+   "affectedProduct": "Regalia",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Regalia_11",
+   "group": "Sell_Regalia_",
+   "indexInGroup": 11,
+   "taskType": "MinSold",
+   "taskProduct": "Regalia",
+   "taskValue": 1250000,
+   "rewardType": "AutomationCosts",
+   "rewardValue": -50,
+   "affectedProduct": "Regalia",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Regalia_12",
+   "group": "Sell_Regalia_",
+   "indexInGroup": 12,
+   "taskType": "MinSold",
+   "taskProduct": "Regalia",
+   "taskValue": 1875000,
+   "rewardType": "SalesPrice",
+   "rewardValue": 10,
+   "affectedProduct": "Regalia",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Regalia_13",
+   "group": "Sell_Regalia_",
+   "indexInGroup": 13,
+   "taskType": "MinSold",
+   "taskProduct": "Regalia",
+   "taskValue": 2500000,
+   "rewardType": "ProductionOutput",
+   "rewardValue": 1,
+   "affectedProduct": "Regalia",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Sceptre_00",
+   "group": "Sell_Sceptre_",
+   "indexInGroup": 0,
+   "taskType": "MinSold",
+   "taskProduct": "Sceptre",
+   "taskValue": 150,
+   "rewardType": "SalesPrice",
+   "rewardValue": 10,
+   "affectedProduct": "Sceptre",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Sceptre_01",
+   "group": "Sell_Sceptre_",
+   "indexInGroup": 1,
+   "taskType": "MinSold",
+   "taskProduct": "Sceptre",
+   "taskValue": 1500,
+   "rewardType": "ExpansionAndAutomationCosts",
+   "rewardValue": -15,
+   "affectedProduct": "Sceptre",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Sceptre_02",
+   "group": "Sell_Sceptre_",
+   "indexInGroup": 2,
+   "taskType": "MinSold",
+   "taskProduct": "Sceptre",
+   "taskValue": 7500,
+   "rewardType": "AutomationDuration",
+   "rewardValue": 5,
+   "affectedProduct": "Sceptre",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Sceptre_03",
+   "group": "Sell_Sceptre_",
+   "indexInGroup": 3,
+   "taskType": "MinSold",
+   "taskProduct": "Sceptre",
+   "taskValue": 15000,
+   "rewardType": "ProductionOutput",
+   "rewardValue": 1,
+   "affectedProduct": "Sceptre",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Sceptre_04",
+   "group": "Sell_Sceptre_",
+   "indexInGroup": 4,
+   "taskType": "MinSold",
+   "taskProduct": "Sceptre",
+   "taskValue": 37500,
+   "rewardType": "ProductionSpeed",
+   "rewardValue": -10,
+   "affectedProduct": "Sceptre",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Sceptre_05",
+   "group": "Sell_Sceptre_",
+   "indexInGroup": 5,
+   "taskType": "MinSold",
+   "taskProduct": "Sceptre",
+   "taskValue": 75000,
+   "rewardType": "AutomationCosts",
+   "rewardValue": -15,
+   "affectedProduct": "Sceptre",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Sceptre_06",
+   "group": "Sell_Sceptre_",
+   "indexInGroup": 6,
+   "taskType": "MinSold",
+   "taskProduct": "Sceptre",
+   "taskValue": 112500,
+   "rewardType": "SalesPrice",
+   "rewardValue": 20,
+   "affectedProduct": "Sceptre",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Sceptre_07",
+   "group": "Sell_Sceptre_",
+   "indexInGroup": 7,
+   "taskType": "MinSold",
+   "taskProduct": "Sceptre",
+   "taskValue": 187500,
+   "rewardType": "BuildingCosts",
+   "rewardValue": -20,
+   "affectedProduct": "Sceptre",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Sceptre_08",
+   "group": "Sell_Sceptre_",
+   "indexInGroup": 8,
+   "taskType": "MinSold",
+   "taskProduct": "Sceptre",
+   "taskValue": 525000,
+   "rewardType": "AutomationDuration",
+   "rewardValue": 10,
+   "affectedProduct": "Sceptre",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Sceptre_09",
+   "group": "Sell_Sceptre_",
+   "indexInGroup": 9,
+   "taskType": "MinSold",
+   "taskProduct": "Sceptre",
+   "taskValue": 750000,
+   "rewardType": "ProductionSpeed",
+   "rewardValue": -25,
+   "affectedProduct": "Sceptre",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Sceptre_10",
+   "group": "Sell_Sceptre_",
+   "indexInGroup": 10,
+   "taskType": "MinSold",
+   "taskProduct": "Sceptre",
+   "taskValue": 1125000,
+   "rewardType": "ProductionOutput",
+   "rewardValue": 2,
+   "affectedProduct": "Sceptre",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Sceptre_11",
+   "group": "Sell_Sceptre_",
+   "indexInGroup": 11,
+   "taskType": "MinSold",
+   "taskProduct": "Sceptre",
+   "taskValue": 1500000,
+   "rewardType": "AutomationCosts",
+   "rewardValue": -50,
+   "affectedProduct": "Sceptre",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Sceptre_12",
+   "group": "Sell_Sceptre_",
+   "indexInGroup": 12,
+   "taskType": "MinSold",
+   "taskProduct": "Sceptre",
+   "taskValue": 2250000,
+   "rewardType": "SalesPrice",
+   "rewardValue": 10,
+   "affectedProduct": "Sceptre",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Sceptre_13",
+   "group": "Sell_Sceptre_",
+   "indexInGroup": 13,
+   "taskType": "MinSold",
+   "taskProduct": "Sceptre",
+   "taskValue": 3000000,
+   "rewardType": "ProductionOutput",
+   "rewardValue": 1,
+   "affectedProduct": "Sceptre",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Throne_00",
+   "group": "Sell_Throne_",
+   "indexInGroup": 0,
+   "taskType": "MinSold",
+   "taskProduct": "Throne",
+   "taskValue": 175,
+   "rewardType": "SalesPrice",
+   "rewardValue": 10,
+   "affectedProduct": "Throne",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Throne_01",
+   "group": "Sell_Throne_",
+   "indexInGroup": 1,
+   "taskType": "MinSold",
+   "taskProduct": "Throne",
+   "taskValue": 1750,
+   "rewardType": "ExpansionAndAutomationCosts",
+   "rewardValue": -15,
+   "affectedProduct": "Throne",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Throne_02",
+   "group": "Sell_Throne_",
+   "indexInGroup": 2,
+   "taskType": "MinSold",
+   "taskProduct": "Throne",
+   "taskValue": 8750,
+   "rewardType": "AutomationDuration",
+   "rewardValue": 5,
+   "affectedProduct": "Throne",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Throne_03",
+   "group": "Sell_Throne_",
+   "indexInGroup": 3,
+   "taskType": "MinSold",
+   "taskProduct": "Throne",
+   "taskValue": 17500,
+   "rewardType": "ProductionOutput",
+   "rewardValue": 1,
+   "affectedProduct": "Throne",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Throne_04",
+   "group": "Sell_Throne_",
+   "indexInGroup": 4,
+   "taskType": "MinSold",
+   "taskProduct": "Throne",
+   "taskValue": 43750,
+   "rewardType": "ProductionSpeed",
+   "rewardValue": -10,
+   "affectedProduct": "Throne",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Throne_05",
+   "group": "Sell_Throne_",
+   "indexInGroup": 5,
+   "taskType": "MinSold",
+   "taskProduct": "Throne",
+   "taskValue": 87500,
+   "rewardType": "AutomationCosts",
+   "rewardValue": -15,
+   "affectedProduct": "Throne",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Throne_06",
+   "group": "Sell_Throne_",
+   "indexInGroup": 6,
+   "taskType": "MinSold",
+   "taskProduct": "Throne",
+   "taskValue": 131250,
+   "rewardType": "SalesPrice",
+   "rewardValue": 20,
+   "affectedProduct": "Throne",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Throne_07",
+   "group": "Sell_Throne_",
+   "indexInGroup": 7,
+   "taskType": "MinSold",
+   "taskProduct": "Throne",
+   "taskValue": 218750,
+   "rewardType": "BuildingCosts",
+   "rewardValue": -20,
+   "affectedProduct": "Throne",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Throne_08",
+   "group": "Sell_Throne_",
+   "indexInGroup": 8,
+   "taskType": "MinSold",
+   "taskProduct": "Throne",
+   "taskValue": 612500,
+   "rewardType": "AutomationDuration",
+   "rewardValue": 10,
+   "affectedProduct": "Throne",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Throne_09",
+   "group": "Sell_Throne_",
+   "indexInGroup": 9,
+   "taskType": "MinSold",
+   "taskProduct": "Throne",
+   "taskValue": 875000,
+   "rewardType": "ProductionSpeed",
+   "rewardValue": -25,
+   "affectedProduct": "Throne",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Throne_10",
+   "group": "Sell_Throne_",
+   "indexInGroup": 10,
+   "taskType": "MinSold",
+   "taskProduct": "Throne",
+   "taskValue": 1312500,
+   "rewardType": "ProductionOutput",
+   "rewardValue": 2,
+   "affectedProduct": "Throne",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Throne_11",
+   "group": "Sell_Throne_",
+   "indexInGroup": 11,
+   "taskType": "MinSold",
+   "taskProduct": "Throne",
+   "taskValue": 1750000,
+   "rewardType": "AutomationCosts",
+   "rewardValue": -50,
+   "affectedProduct": "Throne",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Throne_12",
+   "group": "Sell_Throne_",
+   "indexInGroup": 12,
+   "taskType": "MinSold",
+   "taskProduct": "Throne",
+   "taskValue": 2625000,
+   "rewardType": "SalesPrice",
+   "rewardValue": 10,
+   "affectedProduct": "Throne",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Throne_13",
+   "group": "Sell_Throne_",
+   "indexInGroup": 13,
+   "taskType": "MinSold",
+   "taskProduct": "Throne",
+   "taskValue": 3500000,
+   "rewardType": "ProductionOutput",
+   "rewardValue": 1,
+   "affectedProduct": "Throne",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Reliquary_00",
+   "group": "Sell_Reliquary_",
+   "indexInGroup": 0,
+   "taskType": "MinSold",
+   "taskProduct": "Reliquary",
+   "taskValue": 200,
+   "rewardType": "SalesPrice",
+   "rewardValue": 10,
+   "affectedProduct": "Reliquary",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Reliquary_01",
+   "group": "Sell_Reliquary_",
+   "indexInGroup": 1,
+   "taskType": "MinSold",
+   "taskProduct": "Reliquary",
+   "taskValue": 2000,
+   "rewardType": "ExpansionAndAutomationCosts",
+   "rewardValue": -15,
+   "affectedProduct": "Reliquary",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Reliquary_02",
+   "group": "Sell_Reliquary_",
+   "indexInGroup": 2,
+   "taskType": "MinSold",
+   "taskProduct": "Reliquary",
+   "taskValue": 10000,
+   "rewardType": "AutomationDuration",
+   "rewardValue": 5,
+   "affectedProduct": "Reliquary",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Reliquary_03",
+   "group": "Sell_Reliquary_",
+   "indexInGroup": 3,
+   "taskType": "MinSold",
+   "taskProduct": "Reliquary",
+   "taskValue": 20000,
+   "rewardType": "ProductionOutput",
+   "rewardValue": 1,
+   "affectedProduct": "Reliquary",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Reliquary_04",
+   "group": "Sell_Reliquary_",
+   "indexInGroup": 4,
+   "taskType": "MinSold",
+   "taskProduct": "Reliquary",
+   "taskValue": 50000,
+   "rewardType": "ProductionSpeed",
+   "rewardValue": -10,
+   "affectedProduct": "Reliquary",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Reliquary_05",
+   "group": "Sell_Reliquary_",
+   "indexInGroup": 5,
+   "taskType": "MinSold",
+   "taskProduct": "Reliquary",
+   "taskValue": 100000,
+   "rewardType": "AutomationCosts",
+   "rewardValue": -15,
+   "affectedProduct": "Reliquary",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Reliquary_06",
+   "group": "Sell_Reliquary_",
+   "indexInGroup": 6,
+   "taskType": "MinSold",
+   "taskProduct": "Reliquary",
+   "taskValue": 150000,
+   "rewardType": "SalesPrice",
+   "rewardValue": 20,
+   "affectedProduct": "Reliquary",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Reliquary_07",
+   "group": "Sell_Reliquary_",
+   "indexInGroup": 7,
+   "taskType": "MinSold",
+   "taskProduct": "Reliquary",
+   "taskValue": 250000,
+   "rewardType": "BuildingCosts",
+   "rewardValue": -20,
+   "affectedProduct": "Reliquary",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Reliquary_08",
+   "group": "Sell_Reliquary_",
+   "indexInGroup": 8,
+   "taskType": "MinSold",
+   "taskProduct": "Reliquary",
+   "taskValue": 700000,
+   "rewardType": "AutomationDuration",
+   "rewardValue": 10,
+   "affectedProduct": "Reliquary",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Reliquary_09",
+   "group": "Sell_Reliquary_",
+   "indexInGroup": 9,
+   "taskType": "MinSold",
+   "taskProduct": "Reliquary",
+   "taskValue": 1000000,
+   "rewardType": "ProductionSpeed",
+   "rewardValue": -25,
+   "affectedProduct": "Reliquary",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Reliquary_10",
+   "group": "Sell_Reliquary_",
+   "indexInGroup": 10,
+   "taskType": "MinSold",
+   "taskProduct": "Reliquary",
+   "taskValue": 1500000,
+   "rewardType": "ProductionOutput",
+   "rewardValue": 2,
+   "affectedProduct": "Reliquary",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Reliquary_11",
+   "group": "Sell_Reliquary_",
+   "indexInGroup": 11,
+   "taskType": "MinSold",
+   "taskProduct": "Reliquary",
+   "taskValue": 2000000,
+   "rewardType": "AutomationCosts",
+   "rewardValue": -50,
+   "affectedProduct": "Reliquary",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Reliquary_12",
+   "group": "Sell_Reliquary_",
+   "indexInGroup": 12,
+   "taskType": "MinSold",
+   "taskProduct": "Reliquary",
+   "taskValue": 3000000,
+   "rewardType": "SalesPrice",
+   "rewardValue": 10,
+   "affectedProduct": "Reliquary",
+   "affectedLocation": "Jeweler"
+  },
+  {
+   "id": "Sell_Reliquary_13",
+   "group": "Sell_Reliquary_",
+   "indexInGroup": 13,
+   "taskType": "MinSold",
+   "taskProduct": "Reliquary",
+   "taskValue": 4000000,
+   "rewardType": "ProductionOutput",
+   "rewardValue": 1,
+   "affectedProduct": "Reliquary",
+   "affectedLocation": "Jeweler"
   }
  ]
 }

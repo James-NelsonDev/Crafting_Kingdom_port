@@ -2,11 +2,11 @@
 // Do not edit by hand: change the JSON and run the generator.
 // The tables are the ones read out of the original game, as the Android port ships them.
 
-const int CK_PRODUCT_COUNT = 48;
+const int CK_PRODUCT_COUNT = 52;
 const int CK_SITE_COUNT = 8;
 const int CK_BOOST_COUNT = 20;
-const int CK_QUEST_COUNT = 725;
-const int CK_ESTATE_COUNT = 14;
+const int CK_QUEST_COUNT = 789;
+const int CK_ESTATE_COUNT = 20;
 
 CkProduct[] ck_products;
 CkSite[] ck_sites;
@@ -20,7 +20,7 @@ dictionary ck_quest_index;   // quest id -> position in ck_quests
 dictionary ck_boost_index;   // boost id -> position in ck_boosts
 dictionary ck_price_index;   // site name -> position in ck_price_tables
 
-void ck_add_product(int id, const string &in name, const string &in display, const string &in location, int sale, int recipe_price, bool needs_recipe, int time_sec) {
+void ck_add_product(int id, const string &in name, const string &in display, const string &in location, int64 sale, int64 recipe_price, bool needs_recipe, int time_sec) {
 	CkProduct p;
 	p.id = id; p.name = name; p.display = display; p.location = location;
 	p.sale = sale; p.recipe_price = recipe_price; p.needs_recipe = needs_recipe; p.time_sec = time_sec;
@@ -32,7 +32,7 @@ void ck_add_ingredient(const string &in name, int count) {
 	ck_products[ck_products.length() - 1].ing_count.insert_last(count);
 }
 
-void ck_add_quest(const string &in id, const string &in group, int index, const string &in task_type, const string &in task_product, int task_value, const string &in reward_type, int reward_value, const string &in affected_product, const string &in affected_location) {
+void ck_add_quest(const string &in id, const string &in group, int index, const string &in task_type, const string &in task_product, int64 task_value, const string &in reward_type, int64 reward_value, const string &in affected_product, const string &in affected_location) {
 	CkQuest q;
 	q.id = id; q.group = group; q.index = index; q.task_type = task_type; q.task_product = task_product; q.task_value = task_value;
 	q.reward_type = reward_type; q.reward_value = reward_value; q.affected_product = affected_product; q.affected_location = affected_location;
@@ -181,6 +181,20 @@ void ck_data_init() {
 	ck_add_ingredient("Clothes", 2);
 	ck_add_ingredient("Fabric", 1);
 	ck_add_ingredient("SilverNecklace", 1);
+	ck_add_product(49, "Regalia", "Regalia", "Jeweler", 5000, 240000000, true, 320);
+	ck_add_ingredient("Crown", 1);
+	ck_add_ingredient("Gold", 2);
+	ck_add_product(50, "Sceptre", "Sceptre", "Jeweler", 10000, 480000000, true, 340);
+	ck_add_ingredient("Regalia", 1);
+	ck_add_ingredient("Diamonds", 2);
+	ck_add_product(51, "Throne", "Throne", "Jeweler", 20000, 960000000, true, 360);
+	ck_add_ingredient("Sceptre", 1);
+	ck_add_ingredient("Gold", 3);
+	ck_add_ingredient("Fabric", 2);
+	ck_add_product(52, "Reliquary", "Reliquary", "Jeweler", 40000, 1920000000, true, 380);
+	ck_add_ingredient("Throne", 1);
+	ck_add_ingredient("Diamonds", 2);
+	ck_add_ingredient("Gold", 2);
 	{ CkPriceTable pt; pt.location = "Farm";
 	pt.building.resize(0); pt.automation.resize(0);
 	pt.building.insert_last(200);
@@ -1546,6 +1560,70 @@ void ck_data_init() {
 	ck_add_quest("Sell_Gown_11", "Sell_Gown_", 11, "MinSold", "Gown", 1000000, "AutomationCosts", -50, "Gown", "Workshop");
 	ck_add_quest("Sell_Gown_12", "Sell_Gown_", 12, "MinSold", "Gown", 1500000, "SalesPrice", 10, "Gown", "Workshop");
 	ck_add_quest("Sell_Gown_13", "Sell_Gown_", 13, "MinSold", "Gown", 2000000, "ProductionOutput", 1, "Gown", "Workshop");
+	ck_add_quest("Bank13", "Bank", 13, "MinMoneyInBank", "None", 1500000000, "InstantMoney", 100, "None", "None");
+	ck_add_quest("Bank14", "Bank", 14, "MinMoneyInBank", "None", 3000000000, "InstantMoney", 100, "None", "None");
+	ck_add_quest("Bank15", "Bank", 15, "MinMoneyInBank", "None", 6000000000, "InstantMoney", 100, "None", "None");
+	ck_add_quest("Bank16", "Bank", 16, "MinMoneyInBank", "None", 12000000000, "InstantMoney", 100, "None", "None");
+	ck_add_quest("Bank17", "Bank", 17, "MinMoneyInBank", "None", 24000000000, "InstantMoney", 100, "None", "None");
+	ck_add_quest("Bank18", "Bank", 18, "MinMoneyInBank", "None", 48000000000, "InstantMoney", 100, "None", "None");
+	ck_add_quest("Bank19", "Bank", 19, "MinMoneyInBank", "None", 96000000000, "InstantMoney", 100, "None", "None");
+	ck_add_quest("Bank20", "Bank", 20, "MinMoneyInBank", "None", 192000000000, "InstantMoney", 100, "None", "None");
+	ck_add_quest("Sell_Regalia_00", "Sell_Regalia_", 0, "MinSold", "Regalia", 125, "SalesPrice", 10, "Regalia", "Jeweler");
+	ck_add_quest("Sell_Regalia_01", "Sell_Regalia_", 1, "MinSold", "Regalia", 1250, "ExpansionAndAutomationCosts", -15, "Regalia", "Jeweler");
+	ck_add_quest("Sell_Regalia_02", "Sell_Regalia_", 2, "MinSold", "Regalia", 6250, "AutomationDuration", 5, "Regalia", "Jeweler");
+	ck_add_quest("Sell_Regalia_03", "Sell_Regalia_", 3, "MinSold", "Regalia", 12500, "ProductionOutput", 1, "Regalia", "Jeweler");
+	ck_add_quest("Sell_Regalia_04", "Sell_Regalia_", 4, "MinSold", "Regalia", 31250, "ProductionSpeed", -10, "Regalia", "Jeweler");
+	ck_add_quest("Sell_Regalia_05", "Sell_Regalia_", 5, "MinSold", "Regalia", 62500, "AutomationCosts", -15, "Regalia", "Jeweler");
+	ck_add_quest("Sell_Regalia_06", "Sell_Regalia_", 6, "MinSold", "Regalia", 93750, "SalesPrice", 20, "Regalia", "Jeweler");
+	ck_add_quest("Sell_Regalia_07", "Sell_Regalia_", 7, "MinSold", "Regalia", 156250, "BuildingCosts", -20, "Regalia", "Jeweler");
+	ck_add_quest("Sell_Regalia_08", "Sell_Regalia_", 8, "MinSold", "Regalia", 437500, "AutomationDuration", 10, "Regalia", "Jeweler");
+	ck_add_quest("Sell_Regalia_09", "Sell_Regalia_", 9, "MinSold", "Regalia", 625000, "ProductionSpeed", -25, "Regalia", "Jeweler");
+	ck_add_quest("Sell_Regalia_10", "Sell_Regalia_", 10, "MinSold", "Regalia", 937500, "ProductionOutput", 2, "Regalia", "Jeweler");
+	ck_add_quest("Sell_Regalia_11", "Sell_Regalia_", 11, "MinSold", "Regalia", 1250000, "AutomationCosts", -50, "Regalia", "Jeweler");
+	ck_add_quest("Sell_Regalia_12", "Sell_Regalia_", 12, "MinSold", "Regalia", 1875000, "SalesPrice", 10, "Regalia", "Jeweler");
+	ck_add_quest("Sell_Regalia_13", "Sell_Regalia_", 13, "MinSold", "Regalia", 2500000, "ProductionOutput", 1, "Regalia", "Jeweler");
+	ck_add_quest("Sell_Sceptre_00", "Sell_Sceptre_", 0, "MinSold", "Sceptre", 150, "SalesPrice", 10, "Sceptre", "Jeweler");
+	ck_add_quest("Sell_Sceptre_01", "Sell_Sceptre_", 1, "MinSold", "Sceptre", 1500, "ExpansionAndAutomationCosts", -15, "Sceptre", "Jeweler");
+	ck_add_quest("Sell_Sceptre_02", "Sell_Sceptre_", 2, "MinSold", "Sceptre", 7500, "AutomationDuration", 5, "Sceptre", "Jeweler");
+	ck_add_quest("Sell_Sceptre_03", "Sell_Sceptre_", 3, "MinSold", "Sceptre", 15000, "ProductionOutput", 1, "Sceptre", "Jeweler");
+	ck_add_quest("Sell_Sceptre_04", "Sell_Sceptre_", 4, "MinSold", "Sceptre", 37500, "ProductionSpeed", -10, "Sceptre", "Jeweler");
+	ck_add_quest("Sell_Sceptre_05", "Sell_Sceptre_", 5, "MinSold", "Sceptre", 75000, "AutomationCosts", -15, "Sceptre", "Jeweler");
+	ck_add_quest("Sell_Sceptre_06", "Sell_Sceptre_", 6, "MinSold", "Sceptre", 112500, "SalesPrice", 20, "Sceptre", "Jeweler");
+	ck_add_quest("Sell_Sceptre_07", "Sell_Sceptre_", 7, "MinSold", "Sceptre", 187500, "BuildingCosts", -20, "Sceptre", "Jeweler");
+	ck_add_quest("Sell_Sceptre_08", "Sell_Sceptre_", 8, "MinSold", "Sceptre", 525000, "AutomationDuration", 10, "Sceptre", "Jeweler");
+	ck_add_quest("Sell_Sceptre_09", "Sell_Sceptre_", 9, "MinSold", "Sceptre", 750000, "ProductionSpeed", -25, "Sceptre", "Jeweler");
+	ck_add_quest("Sell_Sceptre_10", "Sell_Sceptre_", 10, "MinSold", "Sceptre", 1125000, "ProductionOutput", 2, "Sceptre", "Jeweler");
+	ck_add_quest("Sell_Sceptre_11", "Sell_Sceptre_", 11, "MinSold", "Sceptre", 1500000, "AutomationCosts", -50, "Sceptre", "Jeweler");
+	ck_add_quest("Sell_Sceptre_12", "Sell_Sceptre_", 12, "MinSold", "Sceptre", 2250000, "SalesPrice", 10, "Sceptre", "Jeweler");
+	ck_add_quest("Sell_Sceptre_13", "Sell_Sceptre_", 13, "MinSold", "Sceptre", 3000000, "ProductionOutput", 1, "Sceptre", "Jeweler");
+	ck_add_quest("Sell_Throne_00", "Sell_Throne_", 0, "MinSold", "Throne", 175, "SalesPrice", 10, "Throne", "Jeweler");
+	ck_add_quest("Sell_Throne_01", "Sell_Throne_", 1, "MinSold", "Throne", 1750, "ExpansionAndAutomationCosts", -15, "Throne", "Jeweler");
+	ck_add_quest("Sell_Throne_02", "Sell_Throne_", 2, "MinSold", "Throne", 8750, "AutomationDuration", 5, "Throne", "Jeweler");
+	ck_add_quest("Sell_Throne_03", "Sell_Throne_", 3, "MinSold", "Throne", 17500, "ProductionOutput", 1, "Throne", "Jeweler");
+	ck_add_quest("Sell_Throne_04", "Sell_Throne_", 4, "MinSold", "Throne", 43750, "ProductionSpeed", -10, "Throne", "Jeweler");
+	ck_add_quest("Sell_Throne_05", "Sell_Throne_", 5, "MinSold", "Throne", 87500, "AutomationCosts", -15, "Throne", "Jeweler");
+	ck_add_quest("Sell_Throne_06", "Sell_Throne_", 6, "MinSold", "Throne", 131250, "SalesPrice", 20, "Throne", "Jeweler");
+	ck_add_quest("Sell_Throne_07", "Sell_Throne_", 7, "MinSold", "Throne", 218750, "BuildingCosts", -20, "Throne", "Jeweler");
+	ck_add_quest("Sell_Throne_08", "Sell_Throne_", 8, "MinSold", "Throne", 612500, "AutomationDuration", 10, "Throne", "Jeweler");
+	ck_add_quest("Sell_Throne_09", "Sell_Throne_", 9, "MinSold", "Throne", 875000, "ProductionSpeed", -25, "Throne", "Jeweler");
+	ck_add_quest("Sell_Throne_10", "Sell_Throne_", 10, "MinSold", "Throne", 1312500, "ProductionOutput", 2, "Throne", "Jeweler");
+	ck_add_quest("Sell_Throne_11", "Sell_Throne_", 11, "MinSold", "Throne", 1750000, "AutomationCosts", -50, "Throne", "Jeweler");
+	ck_add_quest("Sell_Throne_12", "Sell_Throne_", 12, "MinSold", "Throne", 2625000, "SalesPrice", 10, "Throne", "Jeweler");
+	ck_add_quest("Sell_Throne_13", "Sell_Throne_", 13, "MinSold", "Throne", 3500000, "ProductionOutput", 1, "Throne", "Jeweler");
+	ck_add_quest("Sell_Reliquary_00", "Sell_Reliquary_", 0, "MinSold", "Reliquary", 200, "SalesPrice", 10, "Reliquary", "Jeweler");
+	ck_add_quest("Sell_Reliquary_01", "Sell_Reliquary_", 1, "MinSold", "Reliquary", 2000, "ExpansionAndAutomationCosts", -15, "Reliquary", "Jeweler");
+	ck_add_quest("Sell_Reliquary_02", "Sell_Reliquary_", 2, "MinSold", "Reliquary", 10000, "AutomationDuration", 5, "Reliquary", "Jeweler");
+	ck_add_quest("Sell_Reliquary_03", "Sell_Reliquary_", 3, "MinSold", "Reliquary", 20000, "ProductionOutput", 1, "Reliquary", "Jeweler");
+	ck_add_quest("Sell_Reliquary_04", "Sell_Reliquary_", 4, "MinSold", "Reliquary", 50000, "ProductionSpeed", -10, "Reliquary", "Jeweler");
+	ck_add_quest("Sell_Reliquary_05", "Sell_Reliquary_", 5, "MinSold", "Reliquary", 100000, "AutomationCosts", -15, "Reliquary", "Jeweler");
+	ck_add_quest("Sell_Reliquary_06", "Sell_Reliquary_", 6, "MinSold", "Reliquary", 150000, "SalesPrice", 20, "Reliquary", "Jeweler");
+	ck_add_quest("Sell_Reliquary_07", "Sell_Reliquary_", 7, "MinSold", "Reliquary", 250000, "BuildingCosts", -20, "Reliquary", "Jeweler");
+	ck_add_quest("Sell_Reliquary_08", "Sell_Reliquary_", 8, "MinSold", "Reliquary", 700000, "AutomationDuration", 10, "Reliquary", "Jeweler");
+	ck_add_quest("Sell_Reliquary_09", "Sell_Reliquary_", 9, "MinSold", "Reliquary", 1000000, "ProductionSpeed", -25, "Reliquary", "Jeweler");
+	ck_add_quest("Sell_Reliquary_10", "Sell_Reliquary_", 10, "MinSold", "Reliquary", 1500000, "ProductionOutput", 2, "Reliquary", "Jeweler");
+	ck_add_quest("Sell_Reliquary_11", "Sell_Reliquary_", 11, "MinSold", "Reliquary", 2000000, "AutomationCosts", -50, "Reliquary", "Jeweler");
+	ck_add_quest("Sell_Reliquary_12", "Sell_Reliquary_", 12, "MinSold", "Reliquary", 3000000, "SalesPrice", 10, "Reliquary", "Jeweler");
+	ck_add_quest("Sell_Reliquary_13", "Sell_Reliquary_", 13, "MinSold", "Reliquary", 4000000, "ProductionOutput", 1, "Reliquary", "Jeweler");
 	{ CkEstate es; es.level = 1;
 	es.req_names.resize(0); es.req_counts.resize(0);
 	es.req_names.insert_last("Logs");
@@ -1671,6 +1749,60 @@ void ck_data_init() {
 	es.req_counts.insert_last(2000);
 	es.req_counts.insert_last(2500);
 	es.req_counts.insert_last(150000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 15;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Sword");
+	es.req_names.insert_last("Gown");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(4000);
+	es.req_counts.insert_last(2500);
+	es.req_counts.insert_last(177500000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 16;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Gown");
+	es.req_names.insert_last("Tiara");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(4000);
+	es.req_counts.insert_last(3000);
+	es.req_counts.insert_last(275000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 17;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Tiara");
+	es.req_names.insert_last("Crown");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(5000);
+	es.req_counts.insert_last(1500);
+	es.req_counts.insert_last(412500000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 18;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Crown");
+	es.req_names.insert_last("Gown");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(3000);
+	es.req_counts.insert_last(6000);
+	es.req_counts.insert_last(585000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 19;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Crown");
+	es.req_names.insert_last("Tiara");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(5000);
+	es.req_counts.insert_last(7000);
+	es.req_counts.insert_last(940000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 20;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Crown");
+	es.req_names.insert_last("Gown");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(8000);
+	es.req_counts.insert_last(8000);
+	es.req_counts.insert_last(1280000000);
 	ck_estates.insert_last(es); }
 	for (uint i = 0; i < ck_sites.length(); i++) ck_site_index.set(ck_sites[i].name, int(i));
 	for (uint i = 0; i < ck_products.length(); i++) ck_product_index.set(ck_products[i].name, int(i));

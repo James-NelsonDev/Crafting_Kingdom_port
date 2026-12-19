@@ -629,8 +629,8 @@ void ck_selftest() {
 	ck_settings_load();
 	ck_log("selftest: tables");
 	bool ok = true;
-	if (ck_products.length() != 48) ok = false;
-	if (ck_quests.length() != 725) ok = false;
+	if (ck_products.length() != 52) ok = false;
+	if (ck_quests.length() != 789) ok = false;
 	if (ck_boosts.length() != 20) ok = false;
 	if (ck_sites.length() != 8) ok = false;
 	ck_log("selftest: " + ck_products.length() + " products, " + ck_quests.length() + " quests, " + ck_boosts.length() + " boosts");

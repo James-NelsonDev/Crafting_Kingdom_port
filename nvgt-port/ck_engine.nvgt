@@ -13,6 +13,9 @@ const int64 CK_START_GOLD = 1000;
 const int CK_START_STORAGE = 100;
 const int CK_STORAGE_PER_EXTENSION = 100;
 const int64 CK_STORAGE_EXTENSION_BASE_PRICE = 300;
+// The extension price stops here instead of running past what a 64 bit number holds, exactly as
+// the Android port caps it. A quadrillion is far past anything he can earn.
+const int64 CK_MAX_STORAGE_PRICE = 1000000000000000;
 const int CK_AUTOMATION_MINUTES = 10;
 const int CK_UNITS_PER_CYCLE = 1;
 const int64 CK_REROLL_BASE_COST = 50;
@@ -216,6 +219,14 @@ int64 ck_apply_pct(int64 base, int64 percent) {
 	return v < 1 ? 1 : v;
 }
 
+// A percentage on money he receives, rounded up. Rounding down is what made about 150 of the
+// quests pay nothing at all: one percent on a good that sells for 5 gold came to 5 again.
+int64 ck_apply_pct_up(int64 base, int64 percent) {
+	int64 scaled = base * (100 + percent);
+	int64 v = (scaled + 99) / 100;
+	return v < 1 ? 1 : v;
+}
+
 int64 ck_sales_pct(CkState@ s, const string &in site) { return ck_clamp_pct(ck_sum_for(s, "SalesPrice", site, "")); }
 int64 ck_speed_pct(CkState@ s, const string &in site) { return ck_clamp_pct(ck_sum_for(s, "ProductionSpeed", site, "")); }
 int64 ck_slot_cost_pct(CkState@ s, const string &in site) {
@@ -258,7 +269,7 @@ int64 ck_chest_bonus_pct(CkState@ s) {
 int64 ck_sale_price(CkState@ s, int product_pos) {
 	if (product_pos < 0) return 0;
 	string site = ck_products[product_pos].location;
-	return ck_apply_pct(ck_products[product_pos].sale, ck_sales_pct(s, site) + s.princess_favour);
+	return ck_apply_pct_up(ck_products[product_pos].sale, ck_sales_pct(s, site) + s.princess_favour);
 }
 
 int ck_production_time(CkState@ s, int product_pos) {
@@ -543,6 +554,8 @@ CkMsg@ ck_extend_storage(CkState@ s) {
 	s.storage_extensions++;
 	s.storage_cap += ck_storage_extension_size(s);
 	int64 next = s.next_storage_price * 3 / 2;
-	s.next_storage_price = next > s.next_storage_price + 1 ? next : s.next_storage_price + 1;
+	if (next < s.next_storage_price + 1) next = s.next_storage_price + 1;
+	if (next > CK_MAX_STORAGE_PRICE) next = CK_MAX_STORAGE_PRICE;
+	s.next_storage_price = next;
 	return ck_msg("Storage is now " + ck_fmt(s.storage_cap) + ", adding " + ck_storage_extension_size(s) + " each time.", "storage_up");
 }
