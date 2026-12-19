@@ -70,7 +70,7 @@
     <string name="nav_boosts">Peningkatan, %1$d aktif dari %2$d</string>
     <string name="nav_princess">Putri, hadiah harian, kemurahan %1$d persen</string>
     <string name="nav_estate">Perkebunan, tingkat %1$d</string>
-    <string name="nav_chest">Peti harta karun di peta. Buka</string>
+    <string name="nav_chest">Peti harta karun di peta, berisi %1$s emas. Buka</string>
     <string name="nav_options">Pilihan, volume, notifikasi dan simpan</string>
     <string name="loc_yours">%1$s, milikmu, %2$d slot, %3$d memproduksi</string>
     <string name="loc_price">%1$s, %2$s emas</string>

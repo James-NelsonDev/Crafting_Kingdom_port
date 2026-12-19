@@ -540,7 +540,7 @@ fun mapRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) -> U
     if (Engine.chestAvailable(s, now)) {
         // never above the heading or the Options row, so Options stays first
         val at = s.chestIndex.coerceIn(2, items.size)
-        items.add(at, Item(Texts.s(R.string.nav_chest)) { act(Engine.openChest(s, now)) })
+        items.add(at, Item(Texts.s(R.string.nav_chest, Engine.fmt(Engine.chestValue(s)))) { act(Engine.openChest(s, now)) })
     }
 
     for (name in mapOrder()) {
