@@ -115,8 +115,8 @@
     <string name="slot_idle_automated">Slot %1$d, %2$s, idle, automated for %3$s more minutes</string>
     <string name="slot_producing_automated">Slot %1$d, producing %2$s, %3$s seconds left, automated for %4$s more minutes</string>
     <string name="slot_change_product">Slot %1$d, choose a different product</string>
-    <string name="automation_restart_free">Restart automation for slot %1$d, free</string>
-    <string name="automation_buy">Buy automation for slot %1$d for %2$s gold</string>
+    <string name="automation_restart_free">Restart automation for slot %1$d, free, %2$d minutes</string>
+    <string name="automation_buy">Buy automation for slot %1$d for %2$s gold, %3$d minutes</string>
     <string name="buy_slot">Buy another slot for %1$s gold</string>
     <string name="back_to_map">Back to the map</string>
     <string name="back">Back</string>

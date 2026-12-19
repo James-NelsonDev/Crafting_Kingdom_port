@@ -83,8 +83,8 @@
     <string name="slot_idle_automated">Slot %1$d, %2$s, menganggur, otomatis %3$s menit lagi</string>
     <string name="slot_producing_automated">Slot %1$d, memproduksi %2$s, %3$s detik lagi, otomatis %4$s menit lagi</string>
     <string name="slot_change_product">Slot %1$d, pilih produk lain</string>
-    <string name="automation_restart_free">Mulai ulang otomasi slot %1$d, gratis</string>
-    <string name="automation_buy">Beli otomasi untuk slot %1$d seharga %2$s emas</string>
+    <string name="automation_restart_free">Mulai lagi otomatis untuk slot %1$d, gratis, %2$d menit</string>
+    <string name="automation_buy">Beli otomatis untuk slot %1$d seharga %2$s emas, %3$d menit</string>
     <string name="buy_slot">Beli slot lain seharga %1$s emas</string>
     <string name="back_to_map">Kembali ke peta</string>
     <string name="back">Kembali</string>

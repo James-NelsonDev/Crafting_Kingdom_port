@@ -671,15 +671,7 @@ fun buildItems(
                             locationName = screen.name
                         ) { navigate(Screen.Picker(screen.name, index)) }
                     )
-                    val autoLabel = if (slot.automationOwned) {
-                        Texts.s(R.string.automation_restart_free, index + 1)
-                    } else {
-                        Texts.s(
-                            R.string.automation_buy,
-                            index + 1,
-                            Engine.fmt(s.automationPrice(screen.name, index))
-                        )
-                    }
+                    val autoLabel = AutomationLabel.of(s, index + 1, screen.name, index)
                     items.add(Item(autoLabel, slotIndex = index, locationName = screen.name) {
                         act(Engine.automate(s, screen.name, index, System.currentTimeMillis()))
                     })
