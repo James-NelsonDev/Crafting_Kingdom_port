@@ -272,6 +272,34 @@ string ck_estate_needs_text(CkState@ s) {
 	return "Level " + ck_estate_level(s) + " needs " + text + ", or " + ck_fmt(gold) + " gold.";
 }
 
+// How much of each good the next level wants, and how much is already in the store.
+string ck_estate_held_text(CkState@ s) {
+	int[] pos;
+	int[] count;
+	int64 gold = ck_estate_requirements(s, pos, count);
+	if (gold < 0) return "Every level of the estate is built.";
+	string text = "";
+	for (uint i = 0; i < pos.length(); i++) {
+		if (text != "") text += ", ";
+		text += ck_products[pos[i]].display + " " + s.storage[pos[i]] + " of " + count[i];
+	}
+	return "You already have " + text + ".";
+}
+
+// How long until the princess's next gift, to the hour.
+string ck_princess_countdown_text(CkState@ s, int64 now) {
+	if (ck_princess_can_claim(s, now)) return "Her gift is ready to take.";
+	int64 day = ck_utc_day(now);
+	int64 next_day_start = (day + 1) * 86400000;
+	int64 minutes = (next_day_start - now) / 60000;
+	if (minutes < 1) return "Her next gift is a moment away.";
+	int64 hours = minutes / 60;
+	int64 rest = minutes % 60;
+	if (hours <= 0) return "Her next gift is in " + minutes + " minutes.";
+	if (rest == 0) return "Her next gift is in " + hours + " hours.";
+	return "Her next gift is in " + hours + " hours and " + rest + " minutes.";
+}
+
 CkMsg@ ck_build_estate_products(CkState@ s) {
 	int[] pos;
 	int[] count;

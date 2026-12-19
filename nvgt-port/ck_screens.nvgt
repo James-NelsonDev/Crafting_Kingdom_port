@@ -38,13 +38,24 @@ string ck_boost_effect(int bpos) {
 	return type;
 }
 
+// 0 means all of it; otherwise a fixed number, so a big store can be sold in parts.
+int ck_sell_choice = 0;
+
+int ck_sell_amount_for(int product_pos) {
+	int have = game.storage[product_pos];
+	if (ck_sell_choice <= 0) return have;
+	return ck_sell_choice < have ? ck_sell_choice : have;
+}
+
 void ck_build_city() {
 	ck_rows_clear();
 	for (uint i = 0; i < game.storage.length(); i++) {
 		if (game.storage[i] <= 0) continue;
 		int64 unit = ck_sale_price(game, int(i));
+		int amount = ck_sell_amount_for(int(i));
 		ck_add_row(ck_products[i].display + ", " + game.storage[i] + " in storage, " + ck_fmt(unit)
-			+ " gold each. Sell all " + game.storage[i], RK_SELL_PRODUCT, int(i));
+			+ " gold each. Enter sells " + amount + " for " + ck_fmt(unit * amount)
+			+ (ck_sell_choice == 0 ? ", all of it" : "") + ". Left and right change the amount", RK_SELL_PRODUCT, int(i));
 	}
 	ck_add_row("Sell everything", RK_SELL_ALL);
 	ck_add_row("Extend storage by " + ck_storage_extension_size(game) + " for " + ck_fmt(ck_storage_extension_price(game)) + " gold", RK_EXTEND);
@@ -132,6 +143,7 @@ void ck_build_princess() {
 	else
 		ck_add_row("Today's gift is already taken. The next one is after midnight UTC.", RK_NONE);
 	ck_add_row("Favour adds " + game.princess_favour + " percent to every sale price, and resets if you miss a day.", RK_NONE);
+	ck_add_row(ck_princess_countdown_text(game, ck_now_ms()), RK_NONE);
 	ck_add_row("Back to the map", RK_BACK);
 }
 
@@ -145,6 +157,7 @@ void ck_build_estate() {
 	int[] count;
 	int64 gold = ck_estate_requirements(game, pos, count);
 	ck_add_row(ck_estate_needs_text(game), RK_NONE);
+	ck_add_row(ck_estate_held_text(game), RK_NONE);
 	if (gold >= 0) {
 		ck_add_row("Build it with the goods", RK_BUILD_GOODS);
 		ck_add_row("Build it with gold, " + ck_fmt(gold), RK_BUILD_GOLD);
@@ -214,20 +227,29 @@ void ck_refresh_other(bool speak) {
 void ck_activate_other(int kind, int a, int b) {
 	int64 now = ck_now_ms();
 	if (kind == RK_SELL_PRODUCT) {
-		ck_say_message(ck_sell(game, a, game.storage[a]));
+		int amount = ck_sell_amount_for(a);
+		CkMsg@ sold = ck_sell(game, a, amount);
+		if (sold.cue != "error") ck_remember("sell", a, amount);
+		ck_say_message(sold);
 		return;
 	}
 	if (kind == RK_SELL_ALL) {
-		ck_say_message(ck_sell_all(game));
+		CkMsg@ sold = ck_sell_all(game);
+		if (sold.cue != "error") ck_remember("sell_all");
+		ck_say_message(sold);
 		return;
 	}
 	if (kind == RK_EXTEND) {
-		ck_say_message(ck_extend_storage(game));
+		CkMsg@ grown = ck_extend_storage(game);
+		if (grown.cue != "error") ck_remember("extend");
+		ck_say_message(grown);
 		return;
 	}
 	if (kind == RK_QUEST) {
 		if (ck_is_complete(game, a) and !game.claims[a]) {
-			ck_say_message(ck_claim(game, a));
+			CkMsg@ claimed = ck_claim(game, a);
+			if (claimed.cue != "error") ck_remember("claim", a);
+			ck_say_message(claimed);
 		} else if (game.claims[a]) {
 			ck_say("That one is done. Reroll it with R for a new quest, or move on.");
 		} else {
@@ -328,6 +350,49 @@ void ck_change_volume(bool music, int delta) {
 }
 
 bool ck_key_other(int key) {
+	if (ck_screen == SC_MAP and key >= KEY_1 and key <= KEY_8) {
+		int pos = key - KEY_1;
+		if (pos >= int(ck_sites.length())) return true;
+		if (!game.locs[pos].owned) {
+			ck_say("The " + ck_sites[pos].name + " costs " + ck_fmt(ck_sites[pos].unlock) + " gold. Move to its row and press enter to buy it.");
+			return true;
+		}
+		ck_site = pos;
+		ck_enter_screen(SC_SITE, 0);
+		ck_need_redraw = true;
+		return true;
+	}
+	if (ck_screen == SC_MAP and key == KEY_P) {
+		ck_produce_all(false);
+		return true;
+	}
+	if (ck_screen == SC_SITE and key == KEY_P) {
+		ck_produce_all(true);
+		return true;
+	}
+	if (ck_screen == SC_MAP and key == KEY_E) {
+		CkMsg@ sold = ck_sell_all(game);
+		if (sold.cue != "error") ck_remember("sell_all");
+		ck_say_message(sold);
+		ck_need_redraw = true;
+		return true;
+	}
+	if (ck_screen == SC_CITY and (key == KEY_LEFT or key == KEY_RIGHT)) {
+		if (key == KEY_RIGHT) {
+			if (ck_sell_choice == 0) ck_sell_choice = 10;
+			else if (ck_sell_choice == 10) ck_sell_choice = 100;
+			else if (ck_sell_choice == 100) ck_sell_choice = 1000;
+			else ck_sell_choice = 0;
+		} else {
+			if (ck_sell_choice == 0) ck_sell_choice = 1000;
+			else if (ck_sell_choice == 1000) ck_sell_choice = 100;
+			else if (ck_sell_choice == 100) ck_sell_choice = 10;
+			else ck_sell_choice = 0;
+		}
+		ck_say(ck_sell_choice == 0 ? "Selling everything of each product." : "Selling " + ck_sell_choice + " of each product.");
+		ck_need_redraw = true;
+		return true;
+	}
 	if (ck_screen == SC_OPTIONS) {
 		if (key == KEY_LEFT or key == KEY_RIGHT) {
 			if (ck_cursor < 0 or ck_cursor >= int(ck_kind.length())) return true;
@@ -383,4 +448,173 @@ bool ck_key_other(int key) {
 		}
 	}
 	return false;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The features that make it quicker to play by ear: one spoken summary, one key to repeat what he
+// just did, one key to start everything, and the sell amount in the city.
+// ---------------------------------------------------------------------------------------------
+
+string ck_summary() {
+	int64 now = ck_now_ms();
+	string text = "You have " + ck_fmt(game.gold) + " gold. Storage " + ck_storage_used(game) + " of " + ck_fmt(game.storage_cap) + ".";
+	if (ck_storage_used(game) >= game.storage_cap) text += " Storage is full, so nothing new can finish.";
+	// what is producing, site by site, and when the next thing is ready
+	string making = "";
+	int making_count = 0;
+	for (uint i = 0; i < game.locs.length(); i++) {
+		if (!game.locs[i].owned) continue;
+		int producing = 0;
+		int64 soonest = -1;
+		for (uint j = 0; j < game.locs[i].slots.length(); j++) {
+			CkSlot@ slot = game.locs[i].slots[j];
+			if (!ck_slot_producing(slot)) continue;
+			producing++;
+			int64 left = (slot.start + int64(slot.dur_sec) * 1000 - now) / 1000;
+			if (left < 0) left = 0;
+			if (soonest < 0 or left < soonest) soonest = left;
+		}
+		making_count += producing;
+		if (making == "") making = ck_sites[i].name + ": ";
+		else making += ", " + ck_sites[i].name + ": ";
+		if (producing == 0) making += "nothing producing";
+		else making += "" + producing + " producing, next ready in " + soonest + " seconds";
+	}
+	text += making_count == 0 ? " Nothing is producing anywhere." : " " + making + ".";
+	// what is worth selling: the three most valuable things in the store
+	int[] best;
+	int64[] value;
+	for (uint i = 0; i < game.storage.length(); i++) {
+		if (game.storage[i] <= 0) continue;
+		int64 worth = ck_sale_price(game, int(i)) * game.storage[i];
+		if (best.length() < 3) {
+			best.insert_last(int(i));
+			value.insert_last(worth);
+		} else {
+			int lowest = 0;
+			for (uint k = 1; k < value.length(); k++) if (value[k] < value[lowest]) lowest = int(k);
+			if (worth > value[lowest]) {
+				best[lowest] = int(i);
+				value[lowest] = worth;
+			}
+		}
+	}
+	if (best.length() == 0) {
+		text += " The store is empty.";
+	} else {
+		string selling = "";
+		int64 total = 0;
+		for (uint i = 0; i < best.length(); i++) {
+			if (selling != "") selling += ", ";
+			selling += game.storage[best[i]] + " " + ck_products[best[i]].display + " for " + ck_fmt(value[i]) + " gold";
+			total += value[i];
+		}
+		text += " Worth selling: " + selling + ".";
+	}
+	int boosts = ck_boosts_active(game);
+	text += boosts == 0 ? " No boosts running." : " " + boosts + " boosts running.";
+	if (ck_chest_available(game, now)) text += " A chest is ready to open.";
+	text += ck_princess_can_claim(game, now) ? " The princess's gift is ready." : "";
+	text += " Round " + (game.ascensions + 1) + ".";
+	return text;
+}
+
+// Backspace: do the last thing again, if it still makes sense.
+void ck_repeat_last() {
+	if (ck_last_kind == "") {
+		ck_say("There is nothing to repeat yet.");
+		return;
+	}
+	if (ck_last_kind == "start") {
+		if (ck_last_a < 0 or ck_last_a >= int(game.locs.length())) {
+			ck_say("That workshop is not there any more.");
+			return;
+		}
+		CkMsg@ m = ck_start_production(game, ck_sites[ck_last_a].name, ck_last_b, ck_now_ms());
+		ck_say("Again. " + m.text);
+		if (m.cue != "error" and cues !is null) cues.production_for(ck_sites[ck_last_a].name);
+		else ck_play(m.cue);
+		ck_need_redraw = true;
+		return;
+	}
+	if (ck_last_kind == "sell") {
+		CkMsg@ m = ck_sell(game, ck_last_a, ck_last_b);
+		ck_say("Again. " + m.text);
+		ck_play(m.cue);
+		ck_need_redraw = true;
+		return;
+	}
+	if (ck_last_kind == "sell_all") {
+		CkMsg@ m = ck_sell_all(game);
+		ck_say("Again. " + m.text);
+		ck_play(m.cue);
+		ck_need_redraw = true;
+		return;
+	}
+	if (ck_last_kind == "claim") {
+		CkMsg@ m = ck_claim(game, ck_last_a);
+		ck_say("Again. " + m.text);
+		ck_play(m.cue);
+		ck_need_redraw = true;
+		return;
+	}
+	if (ck_last_kind == "automate") {
+		CkMsg@ m = ck_automate(game, ck_sites[ck_last_a].name, ck_last_b, ck_now_ms());
+		ck_say("Again. " + m.text);
+		ck_play(m.cue);
+		ck_need_redraw = true;
+		return;
+	}
+	if (ck_last_kind == "buy_slot") {
+		CkMsg@ m = ck_buy_slot(game, ck_sites[ck_last_a].name);
+		ck_say("Again. " + m.text);
+		ck_play(m.cue);
+		ck_need_redraw = true;
+		return;
+	}
+	if (ck_last_kind == "extend") {
+		CkMsg@ m = ck_extend_storage(game);
+		ck_say("Again. " + m.text);
+		ck_play(m.cue);
+		ck_need_redraw = true;
+		return;
+	}
+	if (ck_last_kind == "start_all") {
+		ck_produce_all(false);
+		return;
+	}
+	if (ck_last_kind == "choose") {
+		ck_say("The last thing was choosing a product. Press Enter on the slot to start it.");
+		return;
+	}
+	ck_say("There is nothing to repeat yet.");
+}
+
+// P: start everything that is ready, on this site or on every owned site.
+void ck_produce_all(bool this_site_only) {
+	int started = 0;
+	int failed = 0;
+	for (uint i = 0; i < game.locs.length(); i++) {
+		if (this_site_only and int(i) != ck_site) continue;
+		if (!game.locs[i].owned) continue;
+		for (uint j = 0; j < game.locs[i].slots.length(); j++) {
+			CkSlot@ slot = game.locs[i].slots[j];
+			if (slot.product < 0 or ck_slot_producing(slot)) continue;
+			CkMsg@ m = ck_start_production(game, ck_sites[i].name, int(j), ck_now_ms());
+			if (m.cue == "error") failed++;
+			else started++;
+		}
+	}
+	if (started == 0 and failed == 0) {
+		ck_say("There is nothing to start.");
+		return;
+	}
+	string text = "Started " + started + (started == 1 ? " slot" : " slots") + ".";
+	if (failed > 0) text += " " + failed + " could not start, because of storage or ingredients.";
+	ck_say(text);
+	if (started > 0) {
+		ck_remember("start_all");
+		if (cues !is null) cues.cue(cues.production);
+	}
+	ck_need_redraw = true;
 }

@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3, December 2026
+
+Four things to make it quicker to play by ear, and one to make it clearer. No balance changes.
+
+- **S speaks a summary**: gold, what each workshop is producing and when the next thing is ready,
+  the three most valuable things in the store and their worth, the running boosts, whether a chest
+  or the princess's gift is waiting, and the round.
+- **Backspace repeats the last action**: starting a slot, selling, claiming, automating, buying a
+  slot or extending storage, whatever it was.
+- **P starts everything that is ready**, at the workshop he is on or, from the map, everywhere at
+  once, and says how many started and how many could not.
+- **The city sells an amount**: left and right choose 10, 100, 1000 or all, and the row says what
+  that amount is worth before Enter sells it.
+- **Idle slots say why**: waiting for ingredients, waiting for room in the store, or not started.
+- **The estate says what he already holds** of each good it wants, and **the princess says when
+  her next gift is**.
+- The number keys on the map jump straight to a workshop, and E on the map sells everything.
+
 ## 1.2, December 2026
 
 - Sound is now the original game's: the effects and the music are the files the Android port

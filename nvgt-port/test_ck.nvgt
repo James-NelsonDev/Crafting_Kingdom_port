@@ -300,6 +300,27 @@ void test_ascend_keeps_what_the_source_keeps() {
 	check(m.text.find("Round 2") >= 0, "and says which round it is");
 }
 
+// The princess says when the next gift is, and the estate says what he already holds.
+void test_new_spoken_state() {
+	CkState s;
+	ck_state_init(s);
+	int64 day = 86400000;
+	int64 now = 20000 * day + 3600000 * 3;   // three hours into a UTC day
+	s.princess_last_gift_day = 20000;
+	string countdown = ck_princess_countdown_text(s, now);
+	check(countdown.find("21 hours") >= 0, "the princess countdown says 21 hours when three have passed: got " + countdown);
+	s.princess_last_gift_day = 19999;
+	check_text(ck_princess_countdown_text(s, now), "Her gift is ready to take.", "and says so when the gift is ready");
+	// the estate line names each good and how many are held
+	int logs = ck_product_pos("Logs");
+	int timber = ck_product_pos("Timber");
+	s.storage[logs] = 40;
+	s.storage[timber] = 5;
+	string held = ck_estate_held_text(s);
+	check(held.find("Logs 40 of 100") >= 0, "the estate line says how many logs are held: got " + held);
+	check(held.find("Timber 5 of 100") >= 0, "and how much timber: got " + held);
+}
+
 void main() {
 	ck_data_init();
 	println("tables loaded: " + ck_products.length() + " products, " + ck_quests.length() + " quests");
@@ -313,6 +334,7 @@ void main() {
 	test_save_round_trip();
 	test_ascend();
 	test_ascend_keeps_what_the_source_keeps();
+	test_new_spoken_state();
 	if (failed) {
 		println("CRAFTING KINGDOM FAILED after " + checks_run + " checks");
 	} else {

@@ -34,7 +34,12 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
 | C | In a workshop: choose a different product for the slot |
 | A | In a workshop: buy or restart that slot's automation. In the castle: ascend |
 | R | In the castle: reroll the quest under the cursor |
-| Left and right arrows | In the options: change a volume |
+| Left and right arrows | In the options: change a volume. In the city: how much of each product Enter sells (10, 100, 1000, or all) |
+| S | Say a summary: your gold, what each workshop is making and when the next thing is ready, what is worth selling, your boosts, the chest and the princess |
+| Backspace | Do the last thing again (start a slot, sell, claim, automate, buy a slot, extend storage) |
+| 1 to 8 | On the map: jump straight to a workshop. In the castle: pick a quest category |
+| P | Start every slot that is ready, on the map for every workshop or on a workshop for its own |
+| E | On the map: sell everything in the store |
 | 1 to 8 | In the castle: pick a quest category (All, Selling, Boosts, Gold, Chests, Storage, Automations, Slots) |
 | H | Read the keys again |
 | F1 | Read the introduction again |
@@ -63,6 +68,12 @@ line says how far it got. `crafting_kingdom_save.txt` beside the executable is t
   while the quest rewards you have claimed stay, and every gold price and reward scales with the
   round number. Your estate, the princess's favour, any boost still running and the chest on the
   map carry over, exactly as they do in the Android port.
+- **A spoken summary on S**: one sentence with the gold, what each workshop is producing and when
+  the next thing is ready, the three most valuable things in the store and what they are worth,
+  the running boosts, whether a chest or the princess's gift is waiting, and the round.
+- **Repeat on Backspace**: the last action again, whatever it was.
+- **Idle reasons**: a slot that is not working says why, whether it is waiting for ingredients, for
+  room in the store, or simply has not been started.
 - **Options** on the map: music volume, effects volume, mute switches for each, production
   announcements on or off, and exporting or importing the save (the export goes to a file beside
   the executable and to the clipboard).
