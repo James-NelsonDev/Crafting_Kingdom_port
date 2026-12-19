@@ -159,7 +159,11 @@ string ck_quest_reward_text(int qpos) {
 	if (type == "ExpansionAndAutomationCosts") return "" + (-v) + " percent cheaper slots and automation at " + ck_quests[qpos].affected_location;
 	if (type == "RecipeCost") return "" + (-v) + " percent cheaper unlocking " + ck_display(ck_product_pos(ck_quests[qpos].affected_product));
 	if (type == "StoragePrices") return "" + (-v) + " percent cheaper storage";
-	if (type == "InstantMoney") return "" + v + " gold";
+	if (type == "InstantMoney") {
+		// A bank rung's reward is not gold: it doubles what Bag of Gold pays a minute.
+		if (ck_quests[qpos].task_type == "MinMoneyInBank") return "double your Bag of Gold rate";
+		return "" + v + " gold";
+	}
 	if (type == "QuickBoostSlots") return "one more boost slot";
 	if (type == "QuickBoostDuration") return "" + v + " minutes longer boosts";
 	if (type == "TreasureChestValue") return "" + v + " percent more gold in chests";

@@ -467,6 +467,7 @@ void test_zero_point_nine_twenty_two() {
 	CkMsg@ m = ck_claim(b, rung);
 	check_eq(b.gold, 100000, "claiming a bank rung pays no gold of its own");
 	check(m.text.find("Bag of Gold now pays") >= 0, "it says what Bag of Gold pays now instead");
+	check(ck_describe_quest(b, rung).find("double your Bag of Gold rate") >= 0, "and the quest reads as a doubling, not as 100 gold");
 	check_eq(ck_bag_rate(b), 400, "and one rung doubles the rate to 400");
 	for (uint i = 0; i < ck_quests.length(); i++) {
 		if (ck_quests[i].task_type != "MinMoneyInBank") continue;
