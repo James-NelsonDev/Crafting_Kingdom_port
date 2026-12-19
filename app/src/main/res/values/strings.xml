@@ -111,11 +111,11 @@
     <string name="slot_idle">Slot %1$d, %2$s, idle</string>
     <string name="slot_idle_store_full">Slot %1$d, %2$s, idle. The store is full, so nothing is made until you sell something</string>
     <string name="slot_idle_needs">Slot %1$d, %2$s, idle. Not enough for the ingredients</string>
-    <string name="slot_producing">Slot %1$d, producing %2$s, %3$s seconds left</string>
+    <string name="slot_producing">Slot %1$d, producing %2$s, %3$s left</string>
     <string name="slot_idle_automated">Slot %1$d, %2$s, idle, automated for %3$s more minutes</string>
-    <string name="slot_producing_automated">Slot %1$d, producing %2$s, %3$s seconds left, automated for %4$s more minutes</string>
-    <string name="slot_producing_many">Slot %1$d, producing %2$s, %3$s seconds left, %4$d each cycle</string>
-    <string name="slot_producing_automated_many">Slot %1$d, producing %2$s, %3$s seconds left, %4$d each cycle, automated for %5$s more minutes</string>
+    <string name="slot_producing_automated">Slot %1$d, producing %2$s, %3$s left, automated for %4$s more minutes</string>
+    <string name="slot_producing_many">Slot %1$d, producing %2$s, %3$s left, %4$d each cycle</string>
+    <string name="slot_producing_automated_many">Slot %1$d, producing %2$s, %3$s left, %4$d each cycle, automated for %5$s more minutes</string>
     <string name="slot_change_product">Slot %1$d, choose a different product</string>
     <string name="automation_restart_free">Restart automation for slot %1$d, free, %2$d minutes</string>
     <string name="automation_buy">Buy automation for slot %1$d for %2$s gold, %3$d minutes</string>
@@ -124,8 +124,8 @@
     <string name="back">Back</string>
 
     <!-- ===== choosing a product ===== -->
-    <string name="product_line">%1$s, %2$s gold each, %3$d seconds</string>
-    <string name="product_line_needs">%1$s, %2$s gold each, %3$d seconds. Needs %4$s</string>
+    <string name="product_line">%1$s, %2$s gold each, %3$s</string>
+    <string name="product_line_needs">%1$s, %2$s gold each, %3$s. Needs %4$s</string>
     <string name="product_locked_line">%1$s, locked, unlock for %2$s gold</string>
     <string name="picker_header">Choose a product for slot %1$d.</string>
 
@@ -140,6 +140,7 @@
     <string name="princess_header">Princess. Favour %1$d percent on every sale price. Stamp %2$d.</string>
     <string name="princess_take">Take today\'s gift, %1$s gold</string>
     <string name="princess_taken">Today\'s gift is already taken. The next one is in %1$s.</string>
+    <string name="duration_seconds">%1$d seconds</string>
     <string name="duration_less_minute">less than a minute</string>
     <string name="duration_minute">1 minute</string>
     <string name="duration_minutes">%1$d minutes</string>

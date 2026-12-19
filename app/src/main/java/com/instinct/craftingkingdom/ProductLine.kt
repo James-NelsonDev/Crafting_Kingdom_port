@@ -9,13 +9,13 @@ object ProductLine {
 
     fun of(p: Prod): String =
         if (p.ingredients.isEmpty()) {
-            Texts.s(R.string.product_line, p.display, Engine.fmt(p.sale), p.timeSec)
+            Texts.s(R.string.product_line, p.display, Engine.fmt(p.sale), Durations.spoken(p.timeSec.toLong()))
         } else {
             Texts.s(
                 R.string.product_line_needs,
                 p.display,
                 Engine.fmt(p.sale),
-                p.timeSec,
+                Durations.spoken(p.timeSec.toLong()),
                 needs(p)
             )
         }

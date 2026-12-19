@@ -23,7 +23,7 @@ class SlotLineTest {
     @Test
     fun oneUnitA_cycleReadsAsBefore() {
         assertEquals(
-            Texts.s(R.string.slot_producing, 2, logs.display, 12L),
+            Texts.s(R.string.slot_producing, 2, logs.display, Durations.spoken(12L)),
             SlotLine.producing(2, logs, 12L, units = 1, minutesLeft = null)
         )
     }
@@ -46,7 +46,7 @@ class SlotLineTest {
     @Test
     fun theAutomatedLineWithOneUnitIsUnchanged() {
         assertEquals(
-            Texts.s(R.string.slot_producing_automated, 3, logs.display, 5L, 9L),
+            Texts.s(R.string.slot_producing_automated, 3, logs.display, Durations.spoken(5L), 9L),
             SlotLine.producing(3, logs, 5L, units = 1, minutesLeft = 9L)
         )
     }
@@ -62,6 +62,19 @@ class SlotLineTest {
         assertTrue("the reward did not raise the output", boosted.unitsPerCycle(product) > plain.unitsPerCycle(product))
         val line = SlotLine.producing(1, product, 3L, boosted.unitsPerCycle(product), null)
         assertTrue("the line did not follow the raised output: $line", line.contains("each cycle"))
+    }
+
+    @Test
+    fun aLongWaitIsSaidInMinutes() {
+        val crown = Data.productNamed("Crown")!!
+        val line = SlotLine.producing(1, crown, 300L, units = 1, minutesLeft = null)
+        assertTrue("still counting in seconds: $line", line.contains("5 minutes"))
+    }
+
+    @Test
+    fun aShortWaitStaysInSeconds() {
+        val line = SlotLine.producing(1, logs, 45L, units = 1, minutesLeft = null)
+        assertTrue("seconds were lost: $line", line.contains("45 seconds"))
     }
 
     @Test

@@ -11,6 +11,10 @@ object Durations {
      * How long until [ms] milliseconds from now. Rounded up, so it never promises something sooner
      * than it comes.
      */
+    /** A length of time he is told about: "45 seconds", "5 minutes", "1 hour 10 minutes" */
+    fun spoken(seconds: Long): String =
+        if (seconds < 60L) Texts.s(R.string.duration_seconds, seconds) else until(seconds * 1000L)
+
     fun until(ms: Long): String {
         if (ms <= 0L) return Texts.s(R.string.duration_less_minute)
         val minutes = (ms + 59_999L) / 60_000L

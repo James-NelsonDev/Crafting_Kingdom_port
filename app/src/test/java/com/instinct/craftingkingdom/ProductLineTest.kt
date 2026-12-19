@@ -36,7 +36,7 @@ class ProductLineTest {
         val plain = Data.products.first { it.ingredients.isEmpty() }
         val line = ProductLine.of(plain)
         assertFalse("it promised needs it does not have: $line", line.contains("Needs"))
-        assertEquals(Texts.s(R.string.product_line, plain.display, Engine.fmt(plain.sale), plain.timeSec), line)
+        assertEquals(Texts.s(R.string.product_line, plain.display, Engine.fmt(plain.sale), Durations.spoken(plain.timeSec.toLong())), line)
     }
 
     @Test
@@ -45,7 +45,7 @@ class ProductLineTest {
             val line = ProductLine.of(p)
             assertTrue("$line lost the name", line.contains(p.display))
             assertTrue("$line lost the price", line.contains(Engine.fmt(p.sale)))
-            assertTrue("$line lost the time", line.contains(p.timeSec.toString()))
+            assertTrue("$line lost the time", line.contains(Durations.spoken(p.timeSec.toLong())))
         }
     }
 
@@ -65,6 +65,15 @@ class ProductLineTest {
             val line = ProductLine.of(p)
             assertFalse("an id leaked into: $line", Regex("[a-z][A-Z]").containsMatchIn(line))
         }
+    }
+
+    @Test
+    fun aLongProductionIsSaidInMinutes() {
+        // the Crown takes 300 seconds; nobody wants to hear "300 seconds"
+        val crown = Data.productNamed("Crown")!!
+        val line = ProductLine.of(crown)
+        assertTrue("still counting in seconds: $line", line.contains("minutes"))
+        assertFalse("still counting in seconds: $line", line.contains("300 seconds"))
     }
 
     @Test

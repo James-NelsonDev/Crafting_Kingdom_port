@@ -8,15 +8,16 @@ object SlotLine {
 
     fun producing(number: Int, product: Prod, secondsLeft: Long, units: Int, minutesLeft: Long?): String {
         val many = units > 1
+        val left = Durations.spoken(secondsLeft)
         return when {
             minutesLeft != null && many ->
-                Texts.s(R.string.slot_producing_automated_many, number, product.display, secondsLeft, units, minutesLeft)
+                Texts.s(R.string.slot_producing_automated_many, number, product.display, left, units, minutesLeft)
             minutesLeft != null ->
-                Texts.s(R.string.slot_producing_automated, number, product.display, secondsLeft, minutesLeft)
+                Texts.s(R.string.slot_producing_automated, number, product.display, left, minutesLeft)
             many ->
-                Texts.s(R.string.slot_producing_many, number, product.display, secondsLeft, units)
+                Texts.s(R.string.slot_producing_many, number, product.display, left, units)
             else ->
-                Texts.s(R.string.slot_producing, number, product.display, secondsLeft)
+                Texts.s(R.string.slot_producing, number, product.display, left)
         }
     }
 }
