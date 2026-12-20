@@ -40,12 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -193,7 +191,6 @@ fun App(speech: Speech, sound: Sound) {
     var state by remember { mutableStateOf(loaded.state) }
     var stack by remember { mutableStateOf(listOf<Screen>(Screen.Map)) }
     var focusIndex by remember { mutableIntStateOf(0) }
-    var message by remember { mutableStateOf<String?>(loaded.note?.text()) }
     var announcement by remember { mutableStateOf(loaded.note?.text() ?: "") }
     var revision by remember { mutableIntStateOf(0) }
     var questCategory by remember { mutableStateOf("Selling") }
@@ -204,17 +201,40 @@ fun App(speech: Speech, sound: Sound) {
     var focusedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var selectedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val selfVoiced = remember { !talkBackRunning(ctx) }
+    val announcer = remember { Announcer(ctx) }
 
     fun persist() { Engine.save(ctx, state) }
+
+    /**
+     * A message that has just happened: it goes to the screen reader as an announcement, straight
+     * away and without moving its focus, and it stays in the line at the top of the screen so he
+     * can read it again. With no screen reader running the app says it itself.
+     */
+    fun say(text: String) {
+        if (text.isBlank()) return
+        announcement = text
+        // the announcement goes out whenever any accessibility service is listening
+        announcer.announce(text)
+        // and the app speaks for itself when there is no screen reader to do it, which is also what
+        // covers a service that is enabled but is not a screen reader
+        if (Announcement.route(text, screenReaderOn = !selfVoiced) == AnnounceRoute.SELF_VOICE) {
+            speech.speak(text)
+        }
+    }
 
     /** the engine says what happened and which sound belongs to it; nothing is guessed from words */
     fun act(result: Msg) {
         val text = result.text()
-        message = text
-        announcement = text
+        say(text)
         revision++
         persist()
         sound.play(result.sound)
+    }
+
+    // A save that had to fall back, or could not be read at all, is said when the game opens
+    // rather than waiting to be found in the line at the top of the screen.
+    LaunchedEffect(Unit) {
+        loaded.note?.let { say(it.text()) }
     }
 
     fun exportSave(): Msg {
@@ -257,10 +277,7 @@ fun App(speech: Speech, sound: Sound) {
                 if (r != null) {
                     // a quiet tick has nothing to say: automation finishing a cycle is not news
                     val spoken = r.message?.text()
-                    if (spoken != null) {
-                        announcement = spoken
-                        if (selfVoiced) speech.speak(spoken)
-                    }
+                    if (spoken != null) say(spoken)
                     val onSite = (stack.last() as? Screen.Location)?.name
                     val focused = selectedSlot ?: focusedSlot
                     if (focused != null && onSite == focused.first && r.slots.contains(focused)) {
@@ -326,12 +343,7 @@ fun App(speech: Speech, sound: Sound) {
     LaunchedEffect(focusIndex, items.size) {
         if (selfVoiced && items.isNotEmpty()) {
             val i = focusIndex.coerceIn(0, items.size - 1)
-            val extra = message
-            speech.speak(
-                if (extra != null && i == 0) Texts.s(R.string.message_then_item, extra, items[i].text)
-                else items[i].text
-            )
-            message = null
+            speech.speak(items[i].text)
         }
     }
 
@@ -378,13 +390,13 @@ fun App(speech: Speech, sound: Sound) {
                 detectTapGestures(onDoubleTap = { items.getOrNull(focusIndex)?.action?.invoke() })
             }
     ) {
-        if (!selfVoiced) {
+        // The last thing that happened, kept on screen so it can be read again. It is said by the
+        // announcement, not by a live region: a live region here would speak every message twice.
+        if (announcement.isNotEmpty()) {
             Text(
                 text = announcement,
                 fontSize = 1.sp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { liveRegion = LiveRegionMode.Polite }
+                modifier = Modifier.fillMaxWidth()
             )
         }
         items.forEachIndexed { index, item ->

@@ -22,6 +22,21 @@ class AccessibilityAuditTest {
     }
 
     @Test
+    fun noLiveRegionSpeaksTheMessageASecondTime() {
+        // the message is said by an accessibility announcement; a live region carrying the same
+        // text would say every action twice
+        val src = uiSource()
+        assertEquals("the message line must not be a live region", 0, Regex("liveRegion").findAll(src).count())
+    }
+
+    @Test
+    fun everyActionMessageGoesThroughTheAnnouncer() {
+        val src = uiSource()
+        assertTrue("the app must announce through the accessibility route", src.contains("announcer.announce("))
+        assertTrue("every action message must be said, not only written", src.contains("say(text)"))
+    }
+
+    @Test
     fun everySpokenLineComesFromTheItemText() {
         val src = uiSource()
         // the label of every control is its Item text, never a second string
