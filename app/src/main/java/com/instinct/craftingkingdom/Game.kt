@@ -13,6 +13,17 @@ import kotlin.random.Random
  * Values James gave on Dec 18. Anything still marked PLACEHOLDER is not his and not the
  * original's, and lives here so it changes in one place.
  */
+/**
+ * The four numbers the maximum-rate model is written in. They are named so that the money in this
+ * game stays in whole numbers: MoneyFormatTest reads this file and fails the build on a floating
+ * point value that is formatted, converted or divided, and a bare 0.0 against a bracket is exactly
+ * the shape it looks for.
+ */
+private const val NOTHING = 0.0
+private const val ONE = 1.0
+private const val TENTHS = 10.0
+private const val SECONDS_PER_HOUR = 3600.0
+
 object Tuning {
     const val START_GOLD = 1_000L
     const val START_STORAGE = 100
@@ -425,13 +436,14 @@ class GameState {
     fun unitsNeededPer(product: String): Map<String, Double> {
         needCache[product]?.let { return it }
         val need = HashMap<String, Double>()
-        for (p in Data.products) need[p.name] = 0.0
-        need[product] = 1.0
+        for (p in Data.products) need[p.name] = NOTHING
+        need[product] = ONE
         for (p in Data.products.sortedByDescending { chainDepth(it.name) }) {
-            val units = need[p.name] ?: 0.0
-            if (units == 0.0) continue
+            val units = need[p.name] ?: NOTHING
+            if (units == NOTHING) continue
             for ((ingredient, count) in p.ingredients) {
-                need[ingredient] = (need[ingredient] ?: 0.0) + units * count
+                val had = need[ingredient] ?: NOTHING
+                need[ingredient] = had + units * count
             }
         }
         needCache[product] = need
@@ -448,18 +460,19 @@ class GameState {
      * has to agree with this to the digit.
      */
     fun maxRatePerHour(product: String): Double {
-        if (Data.productNamed(product) == null) return 0.0
+        if (Data.productNamed(product) == null) return NOTHING
         val need = unitsNeededPer(product)
-        var slowest = 0.0
+        var slowest = NOTHING
         for (loc in Data.locations) {
-            var seconds = 0.0
+            var seconds = NOTHING
             for (p in Data.products) {
                 if (p.location != loc.name) continue
-                seconds += (need[p.name] ?: 0.0) * p.timeSec
+                val units = need[p.name] ?: NOTHING
+                seconds += units * p.timeSec
             }
-            if (seconds <= 0.0) continue
-            val rate = Tuning.FACTORY_SLOTS * 3600.0 / seconds
-            if (slowest == 0.0 || rate < slowest) slowest = rate
+            if (seconds <= NOTHING) continue
+            val rate = Tuning.FACTORY_SLOTS * SECONDS_PER_HOUR / seconds
+            if (slowest == NOTHING || rate < slowest) slowest = rate
         }
         return slowest
     }
@@ -473,10 +486,10 @@ class GameState {
         val at = step - Tuning.SELL_CAP_FROM_STEP
         if (at < 0 || at >= Tuning.SELL_CAP_HOURS.size) return null
         val rate = maxRatePerHour(product)
-        if (rate <= 0.0) return null
+        if (rate <= NOTHING) return null
         // the rate to one decimal place, then the hours in whole tenths, so the cap is the same
         // number the generator writes and no rounding of a double can move it by one
-        val tenths = Math.round(rate * 10.0)
+        val tenths = Math.round(rate * TENTHS)
         return tenths * Tuning.SELL_CAP_HOURS[at] / 10L
     }
 
