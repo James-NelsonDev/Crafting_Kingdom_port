@@ -12,6 +12,8 @@ import java.io.File
  */
 class AutomationMinutesTest {
 
+    private val now = 1_000_000_000_000L
+
     @Before
     fun setUp() {
         TestStrings.install()
@@ -24,10 +26,25 @@ class AutomationMinutesTest {
         val mine = Data.quests.first { it.rewardType == "AutomationDuration" && it.affectedLocation == "Farm" }
         s.claims.add(mine.id)
         s.invalidateSums()
-        // Engine.automate pays the whole-map total, so the row has to say the same number
-        assertEquals(s.automationMinutes(), s.automationMinutesAt("Farm"))
-        assertEquals(s.automationMinutes(), s.automationMinutesAt("Quarry"))
-        assertEquals(Tuning.AUTOMATION_MINUTES + mine.rewardValue, s.automationMinutesAt("Quarry"))
+        // a duration reward names the site whose minutes it buys, and the row says what
+        // Engine.automate actually pays there, so the row and the purchase agree
+        assertEquals(Tuning.AUTOMATION_MINUTES + mine.rewardValue, s.automationMinutesAt("Farm"))
+        assertEquals(Tuning.AUTOMATION_MINUTES, s.automationMinutesAt("Quarry"))
+    }
+
+    @Test
+    fun theAutomationHeBuysAtTheFarmRunsForTheFarmsMinutes() {
+        val s = GameState()
+        s.gold = 1_000_000L
+        val mine = Data.quests.first { it.rewardType == "AutomationDuration" && it.affectedLocation == "Farm" }
+        s.claims.add(mine.id)
+        s.invalidateSums()
+        Engine.openLocation(s, "Farm")
+        val grain = Data.productNamed("Grain")!!
+        Engine.selectProduct(s, "Farm", 0, grain.id)
+        Engine.automate(s, "Farm", 0, now)
+        val slot = s.loc("Farm").slots[0]
+        assertEquals(now + (Tuning.AUTOMATION_MINUTES + mine.rewardValue) * 60_000L, slot.autoUntil)
     }
 
     @Test
