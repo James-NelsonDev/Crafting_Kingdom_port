@@ -1179,6 +1179,16 @@ fun locationRows(
     val items = mutableListOf<Item>()
     val st = s.loc(name)
     items.add(Item(Texts.s(R.string.screen_header, Data.siteName(name), st.slots.size), isHeading = true))
+    // a slot the estate has given him has to be placeable where he is already looking at his
+    // slots, or the reward is one he can be told about and never spend
+    if (s.freeSlots > 0) {
+        items.add(
+            Item(
+                if (s.freeSlots == 1) Texts.s(R.string.place_free_slot_row_one)
+                else Texts.s(R.string.place_free_slot_row, s.freeSlots)
+            ) { act(placeFreeSlot(s, name)) }
+        )
+    }
     // one tap restarts every automation he has already paid for at this site, instead of a swipe to
     // each automation row in turn
     val restartable = restartableSlots(s, name).size

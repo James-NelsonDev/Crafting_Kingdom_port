@@ -156,13 +156,15 @@
     <string name="estate_done">Perkebunanmu sudah terbangun sepenuhnya.</string>
     <string name="estate_need">Kamu perlu %1$d %2$s di penyimpanan dan baru punya %3$d.</string>
     <string name="estate_built">Perkebunanmu sekarang tingkat %1$d. Perluasan penyimpanan kini menambah %2$d.</string>
-    <string name="estate_built_with_slot">Perkebunanmu sekarang tingkat %1$d. Perluasan penyimpanan kini menambah %2$d. Slot gratis untuk ditempatkan: %3$d.</string>
+    <string name="estate_built_with_slot">Slot gratis untuk ditempatkan: %3$d. Perkebunanmu sekarang tingkat %1$d. Perluasan penyimpanan kini menambah %2$d.</string>
     <string name="estate_slot_none">Kamu tidak punya slot gratis untuk ditempatkan.</string>
     <string name="estate_slot_unowned">Slot gratis hanya bisa ditempatkan di tempat yang sudah kamu beli. %1$s belum jadi milikmu.</string>
+    <string name="place_free_slot_row_one">Taruh slot gratismu di sini</string>
+    <string name="place_free_slot_row">Taruh slot gratis di sini, %1$d menunggu</string>
     <string name="estate_slot_placed">Slot gratis itu sekarang slot %1$d di %2$s. Slot gratis untuk ditempatkan: %3$d.</string>
     <string name="estate_gold_costs">Membangun tingkat ini dengan emas berharga %1$s. Kamu punya %2$s.</string>
     <string name="estate_gold_paid">Kamu membayar %1$s emas. Perkebunanmu sekarang tingkat %2$d.</string>
-    <string name="estate_gold_paid_with_slot">Kamu membayar %1$s emas. Perkebunanmu sekarang tingkat %2$d. Slot gratis untuk ditempatkan: %3$d.</string>
+    <string name="estate_gold_paid_with_slot">Slot gratis untuk ditempatkan: %3$d. Kamu membayar %1$s emas. Perkebunanmu sekarang tingkat %2$d.</string>
     <string name="boosts_header">Peningkatan. %1$d aktif dari %2$d. Aktivasi berharga %3$s emas untuk %4$d menit.</string>
     <string name="boost_slot_active">Slot %1$d, %2$s, %3$s menit lagi</string>
     <string name="boost_slot_active_effect">Slot %1$d, %2$s, %3$s menit lagi, %4$s</string>
