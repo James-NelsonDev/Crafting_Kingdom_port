@@ -56,7 +56,9 @@ data class TickResult(
     /** slots that finished and stopped by themselves, so the site screen can play its sound */
     val slots: List<Pair<String, Int>>,
     /** the store is full and a slot is waiting for room */
-    val full: Boolean
+    val full: Boolean,
+    /** every cycle that finished, including the ones automation restarted on its own */
+    val finished: Int = 0
 )
 
 data class BoostSlot(
@@ -232,6 +234,15 @@ class GameState {
     fun unitsPerCycle(p: Prod): Int = Tuning.UNITS_PER_CYCLE + outputBonus(p.name)
 
     fun automationMinutes(): Int = Tuning.AUTOMATION_MINUTES + automationBonusMinutes()
+
+    /**
+     * The minutes of automation one site gets. A duration reward that names a site only buys its
+     * minutes there, so a single total over every site over-reports the rest of the map.
+     */
+    fun automationMinutesAt(site: String): Int =
+        Tuning.AUTOMATION_MINUTES + claimsOf("AutomationDuration")
+            .filter { it.affectedLocation == site || it.affectedLocation == "None" }
+            .sumOf { it.rewardValue.toInt() }
 
     fun boostDurationBonus(): Int = claimsOf("QuickBoostDuration").sumOf { it.rewardValue.toInt() }
 
@@ -731,17 +742,19 @@ object Engine {
             return TickResult(
                 Msg(R.string.storage_full, listOf(storageContents(s)), urgency = Urgency.LATER),
                 emptyList(),
-                true
+                true,
+                finished
             )
         }
         if (finished == 0) return null
         // only automation finished: quiet, so a three second cycle does not talk every three seconds
-        if (names.isEmpty()) return TickResult(null, emptyList(), false)
+        if (names.isEmpty()) return TickResult(null, emptyList(), false, finished)
         val summary = names.groupingBy { it }.eachCount().entries.joinToString(", ") { "${it.value} ${it.key}" }
         return TickResult(
             Msg(R.string.production_finished, listOf(summary), urgency = Urgency.LATER),
             done,
-            false
+            false,
+            finished
         )
     }
 

@@ -389,4 +389,5 @@
     <string name="nav_statistics">Statistik, quest selesai dan semua yang sudah kamu kumpulkan</string>
     <string name="nav_help">Bantuan, cara bergerak dan isi setiap layar</string>
     <string name="import_newer">Simpanan itu berasal dari versi %1$d permainan, lebih baru dari versi ini. Simpanan tidak dimuat, dan tidak ada yang diubah.</string>
+    <string name="away_store_full">gudang penuh, jadi produksi berhenti</string>
 </resources>

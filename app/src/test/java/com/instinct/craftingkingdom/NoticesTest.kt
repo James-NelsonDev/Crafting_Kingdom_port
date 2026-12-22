@@ -39,7 +39,8 @@ class NoticesTest {
         val s = quietState()
         notices.diff(s, now)
         s.gold = 1_000_000_000L
-        val msg = notices.diff(s, now)
+        // the ladder is only walked again after a few seconds, so the look is a moment later
+        val msg = notices.diff(s, now + 12_000L)
         assertNotNull("a claimable quest went unmentioned", msg)
         assertTrue("it did not say a quest is ready", msg!!.text().contains(Texts.s(R.string.notice_quest_ready)))
     }
@@ -59,7 +60,7 @@ class NoticesTest {
         }
         val ready = notices.claimableCount(s)
         assertTrue("the test needs several quests to finish", ready > 1)
-        val msg = notices.diff(s, now)!!
+        val msg = notices.diff(s, now + 12_000L)!!
         assertEquals("more than one line was said", 1, msg.text().lines().size)
         assertTrue("the count is missing: ${msg.text()}", msg.text().contains(Texts.s(R.string.notice_quests_ready, ready)))
     }

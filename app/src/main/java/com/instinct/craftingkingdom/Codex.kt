@@ -136,7 +136,7 @@ object Codex {
                 st.slots.size,
                 Engine.fmt(s.slotPrice(loc.name, st.slots.size)),
                 Engine.fmt(s.automationPrice(loc.name, 0)),
-                s.automationMinutes()
+                s.automationMinutesAt(loc.name)
             )
         }
     }

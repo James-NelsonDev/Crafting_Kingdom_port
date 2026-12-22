@@ -93,6 +93,30 @@ class AwayReportTest {
     }
 
     @Test
+    fun aFullStoreIsSaidFirst() {
+        val s = GameState()
+        s.storageCap = 5
+        s.storage[1] = 5
+        val text = AwayReport.build(s, now(), now() - hour, 0)!!.text()
+        assertTrue("a full store went unmentioned: $text", text.contains(Texts.s(R.string.away_store_full)))
+    }
+
+    @Test
+    fun whatAutomationFinishedIsCountedToo() {
+        // automation restarts its own cycles, and the tick's done list never held those, so the
+        // away report said nothing had finished while a whole round had been produced
+        val s = GameState()
+        s.loc("Lumberyard").owned = true
+        s.loc("Lumberyard").slots.add(
+            Slot(product = 1, start = now() - 10 * 60_000L, durSec = 60, autoUntil = now(), count = 1)
+        )
+        val r = Engine.tick(s, now())
+        assertTrue("the catch-up did not finish any cycle", (r?.finished ?: 0) > 0)
+        val text = AwayReport.build(s, now(), now() - hour, r!!.finished)!!.text()
+        assertTrue("finished cycles went unmentioned: $text", text.contains(Texts.s(R.string.away_finished, r.finished)))
+    }
+
+    @Test
     fun oneSecondIsNotOneSeconds() {
         assertEquals(Texts.s(R.string.duration_second), Durations.spoken(1))
         assertEquals(Texts.s(R.string.duration_seconds, 2L), Durations.spoken(2))

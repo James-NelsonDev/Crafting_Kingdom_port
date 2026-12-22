@@ -170,3 +170,8 @@ object SaveOnPause {
     fun clear() { save = null }
     fun run() { save?.invoke() }
 }
+
+/** Whether the app is in front, so the clock only counts the time he is actually playing. */
+object AppLifecycle {
+    @Volatile var inForeground: Boolean = true
+}

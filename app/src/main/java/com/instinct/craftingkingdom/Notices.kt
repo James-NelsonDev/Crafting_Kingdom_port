@@ -17,6 +17,15 @@ class Notices {
     private var chest = false
     private var gift = false
     private var started = false
+    private var lastLineAt = 0L
+    private var scannedAt = 0L
+    private var scannedClaims = -1
+    private var scanned = 0
+
+    /** at most one line this often, however busy the game is */
+    private val gapMs = 20_000L
+    /** the ladder is only walked this often, and at once when a claim changes it */
+    private val scanMs = 10_000L
 
     /** forget what was last seen: the next look is the baseline and says nothing */
     fun reset() {
@@ -24,8 +33,8 @@ class Notices {
     }
 
     /** at most one line, or null when nothing has changed since the last look */
-    fun diff(s: GameState, now: Long): Msg? {
-        val ready = claimableCount(s)
+    fun diff(s: GameState, now: Long, onMap: Boolean = false): Msg? {
+        val ready = claimableNow(s, now)
         val running = automatedCount(s, now)
         val active = activeBoosts(s, now)
         val chestWaiting = Engine.chestAvailable(s, now)
@@ -35,7 +44,8 @@ class Notices {
         claimable = ready
         automated = running
         boosts = active
-        chest = chestWaiting
+        // a chest he is standing next to is not counted as told: it is news when he leaves the map
+        chest = chestWaiting && (!onMap || before.chest)
         gift = giftWaiting
         // the first look is where he already is: it is not news
         if (!started) {
@@ -53,9 +63,21 @@ class Notices {
         }
         if (running < before.automated) parts.add(Texts.s(R.string.notice_automation_done))
         if (active < before.boosts) parts.add(Texts.s(R.string.notice_boost_ended))
-        if (chestWaiting && !before.chest) parts.add(Texts.s(R.string.notice_chest))
+        // a chest is only news while he is not standing on the map, where he can already hear it
+        if (chestWaiting && !before.chest && !onMap) parts.add(Texts.s(R.string.notice_chest))
         if (giftWaiting && !before.gift) parts.add(Texts.s(R.string.notice_gift))
         if (parts.isEmpty()) return null
+        // one line at a time: what changed during the gap is still here for the next line, because
+        // the snapshot above is only kept when a line is actually said
+        if (now - lastLineAt < gapMs && lastLineAt != 0L) {
+            claimable = before.claimable
+            automated = before.automated
+            boosts = before.boosts
+            chest = before.chest
+            gift = before.gift
+            return null
+        }
+        lastLineAt = now
 
         return Msg(
             R.string.notice_line,
@@ -65,6 +87,19 @@ class Notices {
     }
 
     private data class Snapshot(val claimable: Int, val automated: Int, val boosts: Int, val chest: Boolean, val gift: Boolean)
+
+    /**
+     * The claimable count, without walking the whole ladder every second: it is taken when a claim
+     * changes it, and otherwise at most every ten seconds. This runs on the drawing thread.
+     */
+    private fun claimableNow(s: GameState, now: Long): Int {
+        val claimsChanged = s.claims.size != scannedClaims
+        if (!claimsChanged && scannedAt != 0L && now - scannedAt < scanMs) return scanned
+        scanned = claimableCount(s)
+        scannedClaims = s.claims.size
+        scannedAt = now
+        return scanned
+    }
 
     /** every step that is open, unfinished and already complete: what he could claim right now */
     fun claimableCount(s: GameState): Int {

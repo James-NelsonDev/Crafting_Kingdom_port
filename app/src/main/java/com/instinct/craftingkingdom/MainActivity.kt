@@ -171,6 +171,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        AppLifecycle.inForeground = false
         // whatever is still unwritten goes to disk now, before anything else happens
         SaveOnPause.run()
         speech.stop()
@@ -180,6 +181,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        AppLifecycle.inForeground = true
         sound.resumeAll()
         WatchService.stop(this)
     }
@@ -276,6 +278,8 @@ fun App(speech: Speech, sound: Sound) {
     fun say(text: String, urgency: Urgency = Urgency.NOW) {
         if (text.isBlank()) return
         if (urgency == Urgency.LATER) {
+            // it lands in the row now, even if something he does drops it before it is spoken
+            announcement = text
             routine = text
             return
         }
@@ -337,21 +341,23 @@ fun App(speech: Speech, sound: Sound) {
     // The catch-up tick says nothing on its own, so he hears the report once instead of a report
     // followed by a burst of finished lines.
     LaunchedEffect(Unit) {
-        loaded.note?.let { say(it.text()) }
         // a newer save is a question for him first, so nothing is caught up behind the question
-        if (loaded.newerVersion != null) return@LaunchedEffect
-        val now = System.currentTimeMillis()
-        val lastOpen = state.lastOpenMs
-        Engine.ensureBaselines(state)
-        val caughtUp = Engine.tick(state, now)
-        Engine.tickBoosts(state, now)
-        Engine.tickChest(state, now)
-        AwayReport.build(state, now, lastOpen, caughtUp?.slots?.size ?: 0)?.let { say(it.text()) }
-        // the away report has said what happened while the app was shut, so the notices start from here
-        notices.reset()
-        state.lastOpenMs = now
-        revision++
-        persist()
+        if (loaded.newerVersion == null) {
+            val now = System.currentTimeMillis()
+            val lastOpen = state.lastOpenMs
+            Engine.ensureBaselines(state)
+            val caughtUp = Engine.tick(state, now)
+            Engine.tickBoosts(state, now)
+            Engine.tickChest(state, now)
+            AwayReport.build(state, now, lastOpen, caughtUp?.finished ?: 0)?.let { say(it.text()) }
+            // the away report has said what happened while the app was shut, so the notices start here
+            notices.reset()
+            state.lastOpenMs = now
+            revision++
+            persist()
+        }
+        // a save that had to be rolled back is the last thing said, so it is the line left in the row
+        loaded.note?.let { say(it.text()) }
     }
 
     fun exportSave(): Msg {
@@ -425,10 +431,11 @@ fun App(speech: Speech, sound: Sound) {
             } else if (stack.last() is Screen.Location) {
                 revision++
             }
-            // the time he has played, and a new best, kept as he goes
-            if (Engine.noteSecond(state)) persist()
+            // the time he has played, and a new best, kept as he goes. Sitting in the background
+            // is not playing, so the clock stops counting for him the moment the app leaves the front
+            if (AppLifecycle.inForeground && Engine.noteSecond(state)) persist()
             // everything that changed while he was looking elsewhere, as one line
-            notices.diff(state, now)?.let { say(it.text(), it.urgency) }
+            notices.diff(state, now, onMap = stack.last() is Screen.Map)?.let { say(it.text(), it.urgency) }
             kotlinx.coroutines.delay(1000)
         }
     }
@@ -470,8 +477,19 @@ fun App(speech: Speech, sound: Sound) {
             codex = CodexNav(
                 section = codexSection,
                 site = codexSite,
-                selectSection = { codexSection = it; revision++ },
-                selectSite = { codexSite = it; revision++ }
+                selectSection = { section ->
+                    codexSection = section
+                    revision++
+                    // choosing used to be silent: no sound, nothing said, and the row he pressed gone
+                    sound.play("button_tap")
+                    say(Texts.s(R.string.codex_chosen, Codex.sectionName(section)))
+                },
+                selectSite = { site ->
+                    codexSite = site
+                    revision++
+                    sound.play("button_tap")
+                    say(Texts.s(R.string.codex_chosen, Data.siteName(site)))
+                }
             ),
             newerVersion = loaded.newerVersion,
             playAnyway = { stack = listOf(Screen.Map) },

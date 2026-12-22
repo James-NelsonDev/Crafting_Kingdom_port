@@ -30,7 +30,9 @@ object AwayReport {
 
         val parts = mutableListOf<String>()
         if (finished > 0) parts.add(Texts.s(R.string.away_finished, finished))
-        if (stocked > 0) parts.add(Texts.s(R.string.away_store, stocked, Engine.fmt(worth)))
+        // a full store is the one thing that actually stopped the game, so it is said before the rest
+        if (stocked >= s.storageCap) parts.add(Texts.s(R.string.away_store_full))
+        else if (stocked > 0) parts.add(Texts.s(R.string.away_store, stocked, Engine.fmt(worth)))
         if (automated > 0) parts.add(Texts.s(R.string.away_automated, automated))
         if (gift) parts.add(Texts.s(R.string.away_gift))
 

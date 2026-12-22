@@ -426,4 +426,5 @@
     <string name="nav_statistics">Statistics, quests done and everything you have run up</string>
     <string name="nav_help">Help, how to move and what each screen holds</string>
     <string name="import_newer">That save comes from version %1$d of the game, which is newer than this one. It was not loaded, and nothing was changed.</string>
+    <string name="away_store_full">the store is full, so production has stopped</string>
 </resources>
