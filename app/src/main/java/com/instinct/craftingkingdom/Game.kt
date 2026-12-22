@@ -236,21 +236,28 @@ class GameState {
 
     fun unitsPerCycle(p: Prod): Int = Tuning.UNITS_PER_CYCLE + outputBonus(p.name)
 
-    /** how long automation runs: the base, the ladder's rewards, and the site's own refresh rewards */
-    fun automationMinutes(location: String? = null): Int =
-        Tuning.AUTOMATION_MINUTES + automationBonusMinutes() + refreshBonusMinutes(location)
+    /** the ladder's own minutes, for a caller with no site in hand: they name no site */
+    fun automationMinutes(): Int = Tuning.AUTOMATION_MINUTES + automationBonusMinutes()
+
+    /**
+     * The minutes of automation one site gets. A duration reward that names a site only buys its
+     * minutes there, so a single total over every site over-reports the rest of the map, and the
+     * RefreshAll rewards belong to the one site each of them names.
+     */
+    fun automationMinutesAt(site: String): Int =
+        Tuning.AUTOMATION_MINUTES + claimsOf("AutomationDuration")
+            .filter { it.affectedLocation == site || it.affectedLocation == "None" }
+            .sumOf { it.rewardValue.toInt() } + refreshBonusMinutes(site)
 
     /**
      * The RefreshAll rewards he has claimed for one site. They used to be a spoken line and nothing
      * else; each one now adds five minutes to every automation bought at the site it names.
      */
-    private fun refreshBonusMinutes(location: String?): Int {
-        if (location == null) return 0
-        return claims.count { id ->
+    private fun refreshBonusMinutes(site: String): Int =
+        claims.count { id ->
             val q = Data.quest(id)
-            q != null && q.rewardType == "RefreshAll" && q.affectedLocation == location
+            q != null && q.rewardType == "RefreshAll" && q.affectedLocation == site
         } * Tuning.AUTOMATION_MINUTES_PER_REFRESH
-    }
 
     fun boostDurationBonus(): Int = claimsOf("QuickBoostDuration").sumOf { it.rewardValue.toInt() }
 
@@ -632,7 +639,7 @@ object Engine {
         val st = s.loc(name)
         val slot = st.slots.getOrNull(slotIndex) ?: return Msg(R.string.no_such_slot, sound = "error")
         if (slot.product < 0) return Msg(R.string.choose_product_first, sound = "error")
-        val minutes = s.automationMinutes(name)
+        val minutes = s.automationMinutesAt(name)
         if (!slot.automationOwned) {
             val price = s.automationPrice(name, slotIndex)
             if (s.gold < price) return Msg(R.string.automation_costs, listOf(fmt(price), fmt(s.gold)), "error")

@@ -33,11 +33,11 @@ class RefreshRewardTest {
     @Test
     fun aRefreshRewardAddsFiveMinutesAtItsOwnSiteOnly() {
         val s = GameState()
-        assertEquals(10, s.automationMinutes("Furnace"))
-        assertEquals(10, s.automationMinutes("Farm"))
+        assertEquals(10, s.automationMinutesAt("Furnace"))
+        assertEquals(10, s.automationMinutesAt("Farm"))
         s.claims.add(Data.quest("RefreshAll_Furnace")!!.id)
-        assertEquals("the Furnace did not get its five minutes", 15, s.automationMinutes("Furnace"))
-        assertEquals("the Farm got the Furnace's reward", 10, s.automationMinutes("Farm"))
+        assertEquals("the Furnace did not get its five minutes", 15, s.automationMinutesAt("Furnace"))
+        assertEquals("the Farm got the Furnace's reward", 10, s.automationMinutesAt("Farm"))
         assertEquals("the reward leaked into the ladder's own minutes", 10, s.automationMinutes())
     }
 
