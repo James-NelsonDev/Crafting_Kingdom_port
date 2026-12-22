@@ -192,7 +192,8 @@ object Codex {
         if (others.isEmpty()) {
             return Texts.s(R.string.codex_chain_line, p.display, spine.size, names)
         }
-        val also = others.joinToString(Texts.s(R.string.list_separator)) { (name, count) ->
+        // a semicolon, so "from" cannot be read as the start of the next ingredient
+        val also = others.joinToString(Texts.s(R.string.chain_item_separator)) { (name, count) ->
             val made = Data.productNamed(name)
             // an ingredient that is itself made says what it is made of, so the branch of the
             // chain that the deepest run does not follow is not left as a name on its own

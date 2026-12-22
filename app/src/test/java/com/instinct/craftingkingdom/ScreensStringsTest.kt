@@ -55,7 +55,7 @@ class ScreensStringsTest {
         val en = ScreensStrings.load("src/main/res/values/strings_screens.xml")
         val idn = ScreensStrings.load("src/main/res/values-in/strings_screens.xml")
         val mine = R.string::class.java.fields.map { it.name }
-            .filter { it.startsWith("codex_") || it.startsWith("stats_") || it.startsWith("help_") || it == "chain_separator" }
+            .filter { it.startsWith("codex_") || it.startsWith("stats_") || it.startsWith("help_") || it.startsWith("chain_") }
         assertTrue("no keys were found at all", mine.size > 40)
         for (key in mine) {
             assertTrue("$key is missing from English", en.containsKey(key))
