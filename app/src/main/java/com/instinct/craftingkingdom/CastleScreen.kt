@@ -7,6 +7,37 @@ package com.instinct.craftingkingdom
  * is still running. A finished quest he can claim has no reroll row beneath it, one swipe away from
  * losing the step he just completed.
  */
+
+/**
+ * The quests on the board he could claim right now: the same set the castle heading counts, so the
+ * count in the heading and the one-tap row can never disagree.
+ */
+fun claimableFrom(board: List<Pair<QuestDef, Boolean>>, s: GameState): List<QuestDef> =
+    board.filter { (q, blocked) -> !blocked && Engine.isComplete(s, q) }.map { it.first }
+
+/**
+ * Claims every finished quest on the board in one tap. Each quest goes through Engine.claim, the
+ * same call its own row makes, so the gold and the claims left behind are exactly what claiming
+ * them one at a time leaves. An unfinished quest is never touched, so the reroll trick is untouched
+ * too, and the summary names how many were claimed and what the claims paid.
+ */
+fun claimAll(s: GameState, quests: List<QuestDef>): Msg {
+    val before = s.gold
+    var claimed = 0
+    for (q in quests) {
+        Engine.claim(s, q.id)
+        if (s.claims.contains(q.id)) claimed++
+    }
+    if (claimed == 0) return Msg(R.string.claim_all_nothing, sound = "error")
+    val paid = s.gold - before
+    return when {
+        claimed == 1 && paid > 0L -> Msg(R.string.claim_all_one_paid, listOf(Engine.fmt(paid)), "boost_activated")
+        claimed == 1 -> Msg(R.string.claim_all_one, sound = "boost_activated")
+        paid > 0L -> Msg(R.string.claim_all_paid, listOf(claimed, Engine.fmt(paid)), "boost_activated")
+        else -> Msg(R.string.claim_all_free, listOf(claimed), "boost_activated")
+    }
+}
+
 fun castleRows(
     s: GameState,
     questCategory: String,
@@ -20,13 +51,24 @@ fun castleRows(
     val items = mutableListOf<Item>()
     val board = Engine.questBoard(s, questCategory)
     // how many on this board he could claim right now, so he does not have to scan for them
-    val readyToClaim = board.count { (q, blocked) -> !blocked && Engine.isComplete(s, q) }
+    val ready = claimableFrom(board, s)
+    val readyToClaim = ready.size
     items.add(
         Item(
             Texts.s(R.string.castle_header, categoryName(questCategory), readyToClaim),
             isHeading = true
         )
     )
+    // one tap for every finished quest on this board, instead of a search through all of them. It
+    // sits directly under the heading, above the category rows, so it is the first thing he reaches.
+    if (ready.isNotEmpty()) {
+        items.add(
+            Item(
+                if (ready.size == 1) Texts.s(R.string.claim_all_row_one)
+                else Texts.s(R.string.claim_all_row, ready.size)
+            ) { act(claimAll(s, ready)) }
+        )
+    }
     for (cat in listOf("All", "Selling", "Boosts", "Gold", "Chests", "Storage", "Automations", "Slots")) {
         items.add(
             Item(

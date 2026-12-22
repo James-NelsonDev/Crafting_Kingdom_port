@@ -228,6 +228,9 @@ fun App(speech: Speech, sound: Sound) {
     var importRevision by remember { mutableIntStateOf(0) }
     var focusedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var selectedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    // the one sentence a new player gets on the map heading, kept on the phone so it survives a
+    // restart of the app until the ladder is finished
+    var onboardStep by remember { mutableIntStateOf(Onboarding.step(ctx, loaded.state)) }
     // TalkBack can be switched on or off while he is playing, so this is not read once and kept
     val selfVoicedState = remember { mutableStateOf(!talkBackRunning(ctx)) }
     val selfVoiced = selfVoicedState.value
@@ -432,8 +435,17 @@ fun App(speech: Speech, sound: Sound) {
 
     val screen = stack.last()
 
+    // a real event in the round moves the ladder on, and the step is kept for the next launch
+    LaunchedEffect(revision) {
+        val reached = Onboarding.reached(state)
+        if (reached > onboardStep) {
+            onboardStep = reached
+            Onboarding.remember(ctx, reached)
+        }
+    }
+
     val items: List<Item> = remember(
-        revision, screen, questCategory, codexSection, codexSite, ascendRevision, importRevision
+        revision, screen, questCategory, codexSection, codexSite, ascendRevision, importRevision, onboardStep
     ) {
         buildItems(
             state, screen, questCategory, ctx, ::act,
@@ -485,7 +497,8 @@ fun App(speech: Speech, sound: Sound) {
             ),
             newerVersion = loaded.newerVersion,
             playAnyway = { stack = listOf(Screen.Map) },
-            exitApp = { (ctx as? android.app.Activity)?.finish() }
+            exitApp = { (ctx as? android.app.Activity)?.finish() },
+            onboard = onboardStep
         )
     }
 
@@ -710,17 +723,149 @@ fun categoryName(category: String): String = when (category) {
     else -> category
 }
 
+/**
+ * The one sentence a brand new player gets on the map heading. It names the next thing to do and
+ * nothing else, so the first screen is not a wall of numbers with no way in.
+ *
+ * It is a ladder of six steps, and each one is left behind by a real event in the save rather than
+ * by a clock: the site bought, the product chosen, the first production started, the first sale,
+ * the first automation, the first storage extension. At the last step there is nothing left to say
+ * and the heading is the heading again. A save that has already been played starts at the end, so
+ * a returning player never hears a word of it.
+ *
+ * The step is kept in the phone's own settings rather than in the save, because the save belongs to
+ * another section this round; it is seeded once from the save, which is what the migration would
+ * do: a save that owns a site or holds a claim starts at the end.
+ */
+object Onboarding {
+
+    /** the step at which there is nothing left to say */
+    const val DONE = 6
+
+    private const val PREFS = "onboarding"
+    private const val KEY = "step"
+
+    /** where a save he has already played starts: the end, so it says nothing */
+    fun startFor(s: GameState): Int =
+        if (s.locations.values.any { it.owned } || s.claims.isNotEmpty()) DONE else 0
+
+    /** the furthest step the save itself proves he has reached, from the events that leave a mark */
+    fun reached(s: GameState): Int {
+        val owned = s.locations.values.filter { it.owned }
+        val slots = owned.flatMap { it.slots }
+        return when {
+            s.storageExtensions > 0 -> 6
+            slots.any { it.automationOwned } -> 5
+            s.sold.values.any { it > 0L } -> 4
+            slots.any { it.start > 0L } || s.produced.values.any { it > 0L } -> 3
+            slots.any { it.product >= 0 } -> 2
+            owned.isNotEmpty() -> 1
+            else -> 0
+        }
+    }
+
+    /** where he is: the step on the phone, seeded the first time from the save itself */
+    fun step(ctx: Context, s: GameState): Int {
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!prefs.contains(KEY)) return startFor(s)
+        return prefs.getInt(KEY, DONE)
+    }
+
+    fun remember(ctx: Context, step: Int) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY, step).apply()
+    }
+
+    /** the sentence for a step, with every number read from the game itself so it cannot drift */
+    fun sentence(step: Int, s: GameState): String? {
+        val yard = "Lumberyard"
+        val logs = Data.productNamed("Logs")
+        return when (step) {
+            0 -> Texts.s(
+                R.string.onboard_buy_site,
+                Data.siteName(yard),
+                Engine.fmt(Data.location(yard)?.unlock ?: 0L)
+            )
+            1 -> Texts.s(
+                R.string.onboard_choose_product,
+                Data.siteName(yard),
+                logs?.display ?: "",
+                logs?.timeSec ?: 0
+            )
+            2 -> Texts.s(R.string.onboard_start_production, logs?.display ?: "")
+            3 -> Texts.s(
+                R.string.onboard_automation,
+                Engine.fmt(s.automationPrice(yard, 0)),
+                s.automationMinutesAt(yard)
+            )
+            4 -> Texts.s(
+                R.string.onboard_storage,
+                Engine.fmt(s.storageCap.toLong()),
+                Engine.fmt(s.storageExtensionPrice())
+            )
+            5 -> Texts.s(R.string.onboard_quests)
+            else -> null
+        }
+    }
+
+    /** the heading with the ladder's sentence after it, or the heading alone at the end */
+    fun heading(base: String, step: Int, s: GameState): String {
+        val hint = sentence(step, s) ?: return base
+        return Texts.s(R.string.onboard_join, base, hint)
+    }
+}
+
+/**
+ * The slots a restart would start again: the ones that already own automation. A slot he has not
+ * bought automation for is never in this list, so a restart can never buy one, and a site he does
+ * not own is never touched.
+ */
+fun restartableSlots(s: GameState, site: String?): List<Pair<String, Int>> {
+    val names = if (site != null) listOf(site) else mapOrder()
+    val out = mutableListOf<Pair<String, Int>>()
+    for (name in names) {
+        val st = s.locations[name] ?: continue
+        if (!st.owned) continue
+        st.slots.forEachIndexed { index, slot ->
+            if (slot.automationOwned && slot.product >= 0) out.add(name to index)
+        }
+    }
+    return out
+}
+
+/**
+ * Restarts every automation he already owns, through the same Engine.automate its own row calls, so
+ * a restart leaves the round exactly as pressing each row would and no gold is spent. It never
+ * reaches a slot that has no automation, so it cannot buy one.
+ */
+fun restartAll(s: GameState, site: String?, now: Long): Msg {
+    val slots = restartableSlots(s, site)
+    if (slots.isEmpty()) return Msg(R.string.restart_all_nothing, sound = "error")
+    for ((name, index) in slots) Engine.automate(s, name, index, now)
+    return if (slots.size == 1) Msg(R.string.restart_all_one, sound = "automate_building")
+    else Msg(R.string.restart_all_done, listOf(slots.size), "automate_building")
+}
+
 /** The map screen: one list of spoken rows, built without a Context so it can be tested. */
-fun mapRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) -> Unit): List<Item> {
+fun mapRows(
+    s: GameState,
+    now: Long,
+    act: (Msg) -> Unit,
+    navigate: (Screen) -> Unit,
+    onboard: Int = Onboarding.DONE
+): List<Item> {
     val items = mutableListOf<Item>()
     items.add(
         Item(
-            Texts.s(
-                R.string.map_header,
-                Engine.fmt(s.gold),
-                Engine.fmt(s.storageUsed().toLong()),
-                Engine.fmt(s.storageCap.toLong()),
-                s.ascensions + 1
+            Onboarding.heading(
+                Texts.s(
+                    R.string.map_header,
+                    Engine.fmt(s.gold),
+                    Engine.fmt(s.storageUsed().toLong()),
+                    Engine.fmt(s.storageCap.toLong()),
+                    s.ascensions + 1
+                ),
+                onboard,
+                s
             ),
             isHeading = true
         )
@@ -756,6 +901,18 @@ fun mapRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) -> U
         items.add(at, Item(Texts.s(R.string.nav_chest, Engine.fmt(Engine.chestValue(s)))) { act(Engine.openChest(s, now)) })
     }
 
+    // every automation he has already paid for, restarted from the map in one tap, three rows down
+    val restartable = restartableSlots(s, null).size
+    if (restartable > 0) {
+        items.add(
+            2.coerceAtMost(items.size),
+            Item(
+                if (restartable == 1) Texts.s(R.string.restart_all_map_row_one)
+                else Texts.s(R.string.restart_all_map_row, restartable)
+            ) { act(restartAll(s, null, System.currentTimeMillis())) }
+        )
+    }
+
     for (name in mapOrder()) {
         val loc = Data.location(name) ?: continue
         val st = s.loc(name)
@@ -773,6 +930,87 @@ fun mapRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) -> U
         }
     }
 
+    return items
+}
+
+/**
+ * The rows of one site, built without a Context so the slots and the restart row can be tested. The
+ * way back is put first here, so the restart row sits third, directly under it.
+ */
+fun locationRows(
+    s: GameState,
+    name: String,
+    now: Long,
+    act: (Msg) -> Unit,
+    navigate: (Screen) -> Unit
+): List<Item> {
+    val items = mutableListOf<Item>()
+    val st = s.loc(name)
+    items.add(Item(Texts.s(R.string.screen_header, Data.siteName(name), st.slots.size), isHeading = true))
+    // one tap restarts every automation he has already paid for at this site, instead of a swipe to
+    // each automation row in turn
+    val restartable = restartableSlots(s, name).size
+    if (restartable > 0) {
+        items.add(
+            Item(
+                if (restartable == 1) Texts.s(R.string.restart_all_row_one)
+                else Texts.s(R.string.restart_all_row, restartable)
+            ) { act(restartAll(s, name, System.currentTimeMillis())) }
+        )
+    }
+    st.slots.forEachIndexed { index, slot ->
+        val product = Data.product(slot.product)
+        if (product == null) {
+            items.add(
+                Item(
+                    Texts.s(R.string.slot_empty, index + 1),
+                    slotIndex = index,
+                    locationName = name
+                ) { navigate(Screen.Picker(name, index)) }
+            )
+        } else {
+            val minutesLeft = ((slot.autoUntil - now) / 60000L).coerceAtLeast(0L)
+            val automated = slot.autoUntil > now
+            val line = if (slot.producing) {
+                val left = ((slot.start + slot.durSec * 1000L - now) / 1000L).coerceAtLeast(0L)
+                SlotLine.producing(
+                    index + 1,
+                    product,
+                    left,
+                    s.unitsPerCycle(product),
+                    if (automated) minutesLeft else null
+                )
+            } else {
+                // a stopped slot says which product it is for, and why it stopped, so he does not
+                // have to press it and be told
+                val why = SlotStatus.idleReason(s, product)
+                when {
+                    automated -> Texts.s(R.string.slot_idle_automated, index + 1, product.display, minutesLeft)
+                    why != null -> Texts.s(why, index + 1, product.display)
+                    else -> Texts.s(R.string.slot_idle, index + 1, product.display)
+                }
+            }
+            items.add(Item(line, slotIndex = index, locationName = name) {
+                act(Engine.startProduction(s, name, index, System.currentTimeMillis()))
+            })
+            items.add(
+                Item(
+                    Texts.s(R.string.slot_change_product, index + 1),
+                    slotIndex = index,
+                    locationName = name
+                ) { navigate(Screen.Picker(name, index)) }
+            )
+            val autoLabel = AutomationLabel.of(s, index + 1, name, index)
+            items.add(Item(autoLabel, slotIndex = index, locationName = name) {
+                act(Engine.automate(s, name, index, System.currentTimeMillis()))
+            })
+        }
+    }
+    items.add(Item(Texts.s(R.string.buy_slot, Engine.fmt(s.slotPrice(name, st.slots.size)))) {
+        act(Engine.buySlot(s, name))
+    })
+    items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
+    MenuOrder.backFirst(items)
     return items
 }
 
@@ -845,7 +1083,8 @@ fun buildItems(
     codex: CodexNav = CodexNav(),
     newerVersion: Int? = null,
     playAnyway: () -> Unit = {},
-    exitApp: () -> Unit = {}
+    exitApp: () -> Unit = {},
+    onboard: Int = Onboarding.DONE
 ): List<Item> {
     val items = mutableListOf<Item>()
     val now = System.currentTimeMillis()
@@ -859,64 +1098,9 @@ fun buildItems(
             items.add(Item(Texts.s(R.string.save_newer_back, v)) { exitApp() })
         }
 
-        is Screen.Map -> items.addAll(mapRows(s, now, act, navigate))
+        is Screen.Map -> items.addAll(mapRows(s, now, act, navigate, onboard))
 
-        is Screen.Location -> {
-            val st = s.loc(screen.name)
-            items.add(Item(Texts.s(R.string.screen_header, Data.siteName(screen.name), st.slots.size), isHeading = true))
-            st.slots.forEachIndexed { index, slot ->
-                val product = Data.product(slot.product)
-                if (product == null) {
-                    items.add(
-                        Item(
-                            Texts.s(R.string.slot_empty, index + 1),
-                            slotIndex = index,
-                            locationName = screen.name
-                        ) { navigate(Screen.Picker(screen.name, index)) }
-                    )
-                } else {
-                    val minutesLeft = ((slot.autoUntil - now) / 60000L).coerceAtLeast(0L)
-                    val automated = slot.autoUntil > now
-                    val line = if (slot.producing) {
-                        val left = ((slot.start + slot.durSec * 1000L - now) / 1000L).coerceAtLeast(0L)
-                        SlotLine.producing(
-                            index + 1,
-                            product,
-                            left,
-                            s.unitsPerCycle(product),
-                            if (automated) minutesLeft else null
-                        )
-                    } else {
-                        // a stopped slot says which product it is for, and why it stopped, so he
-                        // does not have to press it and be told
-                        val why = SlotStatus.idleReason(s, product)
-                        when {
-                            automated -> Texts.s(R.string.slot_idle_automated, index + 1, product.display, minutesLeft)
-                            why != null -> Texts.s(why, index + 1, product.display)
-                            else -> Texts.s(R.string.slot_idle, index + 1, product.display)
-                        }
-                    }
-                    items.add(Item(line, slotIndex = index, locationName = screen.name) {
-                        act(Engine.startProduction(s, screen.name, index, System.currentTimeMillis()))
-                    })
-                    items.add(
-                        Item(
-                            Texts.s(R.string.slot_change_product, index + 1),
-                            slotIndex = index,
-                            locationName = screen.name
-                        ) { navigate(Screen.Picker(screen.name, index)) }
-                    )
-                    val autoLabel = AutomationLabel.of(s, index + 1, screen.name, index)
-                    items.add(Item(autoLabel, slotIndex = index, locationName = screen.name) {
-                        act(Engine.automate(s, screen.name, index, System.currentTimeMillis()))
-                    })
-                }
-            }
-            items.add(Item(Texts.s(R.string.buy_slot, Engine.fmt(s.slotPrice(screen.name, st.slots.size)))) {
-                act(Engine.buySlot(s, screen.name))
-            })
-            items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
-        }
+        is Screen.Location -> items.addAll(locationRows(s, screen.name, now, act, navigate))
 
         is Screen.Picker -> {
             items.add(Item(Texts.s(R.string.picker_header, screen.slot + 1), isHeading = true))

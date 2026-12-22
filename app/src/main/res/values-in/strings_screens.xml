@@ -90,4 +90,31 @@
     <string name="help_screen_statistics">Statistik. Quest selesai dari seluruh tangga, barang yang dibuat dan terjual, emas terbanyak, peti, peningkatan, ronde, dan waktu bermain.</string>
     <string name="help_screen_help">Bantuan. Layar ini.</string>
     <string name="codex_chosen">%1$s, ditampilkan</string>
+
+    <!-- ===== satu ketukan untuk semua quest yang selesai ===== -->
+    <string name="claim_all_row">Ambil %1$d quest yang selesai</string>
+    <string name="claim_all_row_one">Ambil quest yang selesai</string>
+    <string name="claim_all_paid">%1$d quest selesai diambil, %2$s emas.</string>
+    <string name="claim_all_one_paid">Quest yang selesai sudah diambil, %1$s emas.</string>
+    <string name="claim_all_free">%1$d quest selesai diambil. Tidak ada emas di dalamnya.</string>
+    <string name="claim_all_one">Quest yang selesai sudah diambil. Tidak ada emas di dalamnya.</string>
+    <string name="claim_all_nothing">Belum ada quest di daftar ini yang selesai.</string>
+
+    <!-- ===== satu ketukan untuk menjalankan ulang semua otomasi miliknya ===== -->
+    <string name="restart_all_row">Jalankan ulang %1$d otomasi di sini, gratis</string>
+    <string name="restart_all_row_one">Jalankan ulang otomasi di sini, gratis</string>
+    <string name="restart_all_map_row">Jalankan ulang %1$d otomasi di semua tempat, gratis</string>
+    <string name="restart_all_map_row_one">Jalankan ulang otomasi di tempatmu, gratis</string>
+    <string name="restart_all_done">%1$d otomasi dijalankan ulang. Tidak ada emas yang dipakai.</string>
+    <string name="restart_all_one">Otomasi dijalankan ulang. Tidak ada emas yang dipakai.</string>
+    <string name="restart_all_nothing">Belum ada slot di sini yang punya otomasi.</string>
+
+    <!-- ===== satu kalimat untuk pemain baru di judul peta ===== -->
+    <string name="onboard_join">%1$s %2$s</string>
+    <string name="onboard_buy_site">Beli %1$s: %2$s emas, dan hanya tempat itu yang bisa dibeli dengan emasmu.</string>
+    <string name="onboard_choose_product">Buka %1$s dan pilih %2$s untuk slotnya: gratis, %3$d detik per %2$s.</string>
+    <string name="onboard_start_production">Mulai slot 1, lalu jual %1$s di kota.</string>
+    <string name="onboard_automation">Otomasi untuk slot 1 berharga %1$s emas dan berjalan sendiri %2$d menit.</string>
+    <string name="onboard_storage">Penyimpanan menampung %1$s. Kota bisa memperluasnya seharga %2$s emas.</string>
+    <string name="onboard_quests">Quest di kastil memberi bonus permanen.</string>
 </resources>

@@ -97,4 +97,32 @@
     <string name="help_screen_statistics">Statistics. Quests done out of the whole ladder, the goods you have made and sold, your best gold, chests, boosts, the round and the time you have played.</string>
     <string name="help_screen_help">Help. This screen.</string>
     <string name="codex_chosen">%1$s, shown</string>
+
+    <!-- ===== one tap for every finished quest ===== -->
+    <string name="claim_all_row">Claim %1$d finished quests</string>
+    <string name="claim_all_row_one">Claim the finished quest</string>
+    <string name="claim_all_paid">Claimed %1$d finished quests, %2$s gold.</string>
+    <string name="claim_all_one_paid">Claimed the finished quest, %1$s gold.</string>
+    <string name="claim_all_free">Claimed %1$d finished quests. No gold in those.</string>
+    <string name="claim_all_one">Claimed the finished quest. No gold in it.</string>
+    <string name="claim_all_nothing">Nothing on this board is finished yet.</string>
+
+    <!-- ===== one tap to restart every automation he already owns ===== -->
+    <string name="restart_all_row">Restart all %1$d automations here, free</string>
+    <string name="restart_all_row_one">Restart the automation here, free</string>
+    <string name="restart_all_map_row">Restart all %1$d automations at every site, free</string>
+    <string name="restart_all_map_row_one">Restart the automation at your site, free</string>
+    <string name="restart_all_done">Restarted %1$d automations. No gold spent.</string>
+    <string name="restart_all_one">Restarted the automation. No gold spent.</string>
+    <string name="restart_all_nothing">No slot here has automation yet.</string>
+
+    <!-- ===== the one sentence a new player gets on the map heading ===== -->
+    <!-- two whole sentences, each already ending in a full stop -->
+    <string name="onboard_join">%1$s %2$s</string>
+    <string name="onboard_buy_site">Buy the %1$s: %2$s gold, and it is the only site your gold will buy.</string>
+    <string name="onboard_choose_product">Open the %1$s and choose %2$s for its slot: free, %3$d seconds a %2$s.</string>
+    <string name="onboard_start_production">Start slot 1, then sell the %1$s in the city.</string>
+    <string name="onboard_automation">Automation for slot 1 costs %1$s gold and runs %2$d minutes by itself.</string>
+    <string name="onboard_storage">Storage holds %1$s. The city extends it for %2$s gold.</string>
+    <string name="onboard_quests">The quests in the castle pay permanent bonuses.</string>
 </resources>

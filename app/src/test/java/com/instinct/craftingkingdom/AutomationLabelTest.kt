@@ -74,6 +74,6 @@ class AutomationLabelTest {
     @Test
     fun theSiteScreenUsesIt() {
         val src = File("src/main/java/com/instinct/craftingkingdom/MainActivity.kt").readText()
-        assertTrue("the site screen does not use it", src.contains("AutomationLabel.of(s, index + 1, screen.name, index)"))
+        assertTrue("the site screen does not use it", src.contains("AutomationLabel.of(s, index + 1, name, index)"))
     }
 }
