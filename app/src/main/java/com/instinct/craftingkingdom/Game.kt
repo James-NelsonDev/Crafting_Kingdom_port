@@ -25,6 +25,7 @@ object Tuning {
     const val MAX_STORAGE_PRICE = 1_000_000_000_000_000L
     const val AUTOMATION_MINUTES = 10
     const val AUTOMATION_MINUTES_PER_QUEST = 5
+    const val AUTOMATION_MINUTES_PER_REFRESH = 5   // the RefreshAll reward, at the one site it names
     const val UNITS_PER_CYCLE = 1
     const val REROLL_BASE_COST = 50L               // designed curve, scales with progress
     const val BOOST_BASE_COST = 200L               // designed curve, scales with progress
@@ -232,7 +233,21 @@ class GameState {
 
     fun unitsPerCycle(p: Prod): Int = Tuning.UNITS_PER_CYCLE + outputBonus(p.name)
 
-    fun automationMinutes(): Int = Tuning.AUTOMATION_MINUTES + automationBonusMinutes()
+    /** how long automation runs: the base, the ladder's rewards, and the site's own refresh rewards */
+    fun automationMinutes(location: String? = null): Int =
+        Tuning.AUTOMATION_MINUTES + automationBonusMinutes() + refreshBonusMinutes(location)
+
+    /**
+     * The RefreshAll rewards he has claimed for one site. They used to be a spoken line and nothing
+     * else; each one now adds five minutes to every automation bought at the site it names.
+     */
+    private fun refreshBonusMinutes(location: String?): Int {
+        if (location == null) return 0
+        return claims.count { id ->
+            val q = Data.quest(id)
+            q != null && q.rewardType == "RefreshAll" && q.affectedLocation == location
+        } * Tuning.AUTOMATION_MINUTES_PER_REFRESH
+    }
 
     fun boostDurationBonus(): Int = claimsOf("QuickBoostDuration").sumOf { it.rewardValue.toInt() }
 
@@ -252,7 +267,9 @@ class GameState {
     fun automationPrice(locName: String, slotIndex: Int): Long {
         val table = Data.priceTables[locName] ?: return 1L
         val base = table.automationPrices.getOrNull(slotIndex) ?: table.automationPrices.lastOrNull() ?: 1L
-        return applyFactor(base, automationFactor(locName))
+        // the discounts can take it a long way down, but never below a hundredth of the table
+        // price: automation at the site with the most rewards should still cost something
+        return max((base + 99L) / 100L, applyFactor(base, automationFactor(locName)))
     }
 
     fun recipePrice(p: Prod): Long =
@@ -617,7 +634,7 @@ object Engine {
         val st = s.loc(name)
         val slot = st.slots.getOrNull(slotIndex) ?: return Msg(R.string.no_such_slot, sound = "error")
         if (slot.product < 0) return Msg(R.string.choose_product_first, sound = "error")
-        val minutes = s.automationMinutes()
+        val minutes = s.automationMinutes(name)
         if (!slot.automationOwned) {
             val price = s.automationPrice(name, slotIndex)
             if (s.gold < price) return Msg(R.string.automation_costs, listOf(fmt(price), fmt(s.gold)), "error")
@@ -884,10 +901,14 @@ object Engine {
         return Msg(R.string.rerolled, listOf(describeQuest(next), fmt(cost)))
     }
 
-    /** what a reroll could move this quest to: another group, same step, same kind of task */
+    /**
+     * what a reroll could move this quest to: another group, same step, same kind of task, and
+     * only one he can act on. A move onto a product whose site he does not own, or whose recipe he
+     * has not unlocked, used to take the step off the board altogether.
+     */
     fun rerollPool(s: GameState, q: QuestDef): List<QuestDef> = Data.quests.filter {
         it.group != q.group && it.index == q.index && it.taskType == q.taskType &&
-            !s.claims.contains(it.id) && chainUnlocked(s, it)
+            !s.claims.contains(it.id) && chainUnlocked(s, it) && actionable(s, it)
     }
 
     /** a reroll row is only offered where there is somewhere to reroll to */

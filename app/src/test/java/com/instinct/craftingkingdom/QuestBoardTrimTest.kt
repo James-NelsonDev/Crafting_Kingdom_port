@@ -105,6 +105,26 @@ class QuestBoardTrimTest {
     }
 
     @Test
+    fun aRerollOnlyOffersAStepHeCanActOn() {
+        // a move onto a product whose site he does not own, or whose recipe he has not unlocked,
+        // used to take the step off the board altogether
+        val s = GameState()
+        s.gold = 1_000_000_000_000L
+        for (loc in Data.locations) Engine.openLocation(s, loc.name)
+        Engine.ensureBaselines(s)
+        var offered = 0
+        for ((q, _) in board(s).filter { it.first.taskType == "MinSold" }) {
+            for (target in Engine.rerollPool(s, q)) {
+                offered++
+                val p = Data.productNamed(target.taskProduct) ?: continue
+                assertTrue("${target.id} is at a site he does not own", s.locations[p.location]?.owned == true)
+                assertTrue("${target.id} needs a recipe he has not unlocked", !p.needsRecipe || s.recipes.contains(p.id))
+            }
+        }
+        assertTrue("nothing was offered to check", offered > 0)
+    }
+
+    @Test
     fun theRerollTrickStillWorks() {
         // claim, reroll, leave the castle, come back: the rerolled step is still there, about the
         // new product, counting from zero, and nothing is paid twice

@@ -20,7 +20,11 @@ class RerollClaimTest {
 
     private fun stateWithGold(): GameState {
         val s = GameState()
-        s.gold = 10_000_000
+        s.gold = 10_000_000_000_000L
+        for (loc in Data.locations) Engine.openLocation(s, loc.name)
+        for (p in Data.products.filter { it.needsRecipe && it.recipePrice > 0 }) {
+            Engine.unlockRecipe(s, p.location, p.id)
+        }
         return s
     }
 

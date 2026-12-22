@@ -60,6 +60,18 @@ class RewardStackTest {
     /** the last slot the tables price, which is where a percentage is worth the most gold */
     private fun topSlot(site: String): Int = (Data.priceTables[site]?.buildingPrices?.size ?: 1) - 1
 
+    /** the hundredth of the table price that automation never goes below */
+    private fun floorOf(site: String, slot: Int): Long =
+        (Data.priceTables[site]!!.automationPrices[slot] + 99) / 100
+
+    /**
+     * An automation reward lands while the price is still above its floor. Past the floor it cannot
+     * move the price any more, which is the price of keeping automation worth buying at the site
+     * with thirty of these rewards.
+     */
+    private fun automationLanded(before: Long, after: Long, floor: Long): Boolean =
+        after < before || (after == floor && before == floor)
+
     @Test
     fun noPercentageRewardIsLostWithTheRestOfItsStackClaimed() {
         val dead = mutableListOf<String>()
@@ -73,7 +85,13 @@ class RewardStackTest {
             val with = GameState()
             with.claims.addAll(without.claims)
             with.claims.add(q.id)
-            if (probe(without, q) == probe(with, q)) dead.add(q.id)
+            val before = probe(without, q)
+            val after = probe(with, q)
+            val automation = q.rewardType in setOf("AutomationCosts", "ExpansionAndAutomationCosts")
+            val floor = if (automation) floorOf(q.affectedLocation, topSlot(q.affectedLocation)) else 0L
+            if (automation) {
+                if (!automationLanded(before, after, floor)) dead.add(q.id)
+            } else if (before == after) dead.add(q.id)
         }
         assertTrue("rewards that change nothing: ${dead.size} of ${rewards().size}, e.g. ${dead.take(5)}", dead.isEmpty())
     }
@@ -83,7 +101,13 @@ class RewardStackTest {
         val dead = rewards().filter { q ->
             val with = GameState()
             with.claims.add(q.id)
-            probe(GameState(), q) == probe(with, q)
+            val before = probe(GameState(), q)
+            val after = probe(with, q)
+            if (q.rewardType in setOf("AutomationCosts", "ExpansionAndAutomationCosts")) {
+                !automationLanded(before, after, floorOf(q.affectedLocation, topSlot(q.affectedLocation)))
+            } else {
+                before == after
+            }
         }.map { it.id }
         assertTrue("rewards that change nothing on their own: ${dead.take(5)}", dead.isEmpty())
     }
@@ -110,15 +134,34 @@ class RewardStackTest {
             it.affectedLocation == site && it.rewardType in setOf("AutomationCosts", "ExpansionAndAutomationCosts")
         }
         assertTrue("no automation rewards at $site", ladder.size >= 12)
+        val floor = floorOf(site, topSlot(site))
         val s = GameState()
         var last = s.automationPrice(site, topSlot(site))
         for (q in ladder) {
             s.claims.add(q.id)
             val now = s.automationPrice(site, topSlot(site))
-            assertTrue("${q.id} did not lower the price: $last then $now", now < last)
+            assertTrue("${q.id} did not lower the price: $last then $now", now < last || (now == floor && last == floor))
             last = now
         }
-        assertTrue("the price went below one gold", last >= 1)
+        assertTrue("the price went below the floor", last >= floor)
+    }
+
+    @Test
+    fun automationNeverGoesBelowAHundredthOfTheTablePrice() {
+        // the deepest site has thirty automation rewards, so its discounts would take the price to
+        // nothing; a hundredth of the table price is the floor, and it is what he pays there
+        val s = GameState()
+        s.claims.addAll(Data.quests.map { it.id })
+        for (site in Data.locations.map { it.name }) {
+            val prices = Data.priceTables[site]!!.automationPrices
+            for (i in prices.indices) {
+                assertTrue(
+                    "$site slot $i is under a hundredth of its table price",
+                    s.automationPrice(site, i) >= (prices[i] + 99) / 100
+                )
+            }
+        }
+        assertEquals("the Jeweler's floor is not what he pays", (165_000 + 99) / 100, s.automationPrice("Jeweler", 35))
     }
 
     @Test

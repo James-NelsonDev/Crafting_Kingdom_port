@@ -77,19 +77,22 @@ class AutomationQuestTest {
 
     @Test
     fun everyStepOfTheLadderCanBeReached() {
-        // the top step asks for a thousand automated slots. The tables price 36 slots per site
-        // (8 defaults plus 288 prices), and the engine keeps selling past that at the last table
-        // price, so the ladder can be climbed all the way with gold
+        // the tables price 36 slots a site, 8 defaults plus 288 prices: 296 in all
+        val priced = Data.priceTables.values.sumOf { it.buildingPrices.size } + Data.locations.size
+        assertEquals("the priced slot count changed", 296, priced)
         val top = steps().maxBy { it.taskValue }
-        assertEquals("the ladder changed shape", 1_000L, top.taskValue)
-        val s = stateWithSlots(1_000)
-        assertEquals(1_000L, Engine.rawProgress(s, top))
+        assertEquals("the top step asks for more slots than the game prices", 296L, top.taskValue)
+        val s = stateWithSlots(296)
+        assertEquals(296L, Engine.rawProgress(s, top))
         assertTrue("the top automation step is still out of reach", Engine.isComplete(s, top))
         for (q in steps()) assertTrue("${q.id} is out of reach", Engine.isComplete(s, q))
     }
 
     @Test
-    fun theLadderStartsWhereItAlwaysDid() {
-        assertEquals(listOf(5L, 25L, 50L, 150L, 250L, 500L, 1_000L), steps().map { it.taskValue })
+    fun theLadderSitsInsideTheSlotsTheGamePrices() {
+        // it used to end at 500 and 1,000, which meant buying a thousand slots to finish a ladder
+        val priced = Data.priceTables.values.sumOf { it.buildingPrices.size } + Data.locations.size
+        assertEquals(listOf(5L, 25L, 50L, 150L, 250L, 280L, 296L), steps().map { it.taskValue })
+        assertTrue("a step asks for more slots than the game prices", steps().all { it.taskValue <= priced })
     }
 }

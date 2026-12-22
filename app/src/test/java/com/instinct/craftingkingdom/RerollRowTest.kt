@@ -19,11 +19,14 @@ class RerollRowTest {
         Data.loadFromText(File("src/main/assets/gamedata.json").readText())
     }
 
-    /** a state with one site open, so the board has real quest rows on it */
+    /** every site and recipe, so a reroll always has a step he can act on to move to */
     private fun state(): GameState {
         val s = GameState()
-        s.gold = 10_000_000
-        Engine.openLocation(s, "Lumberyard")
+        s.gold = 10_000_000_000_000L
+        for (loc in Data.locations) Engine.openLocation(s, loc.name)
+        for (p in Data.products.filter { it.needsRecipe && it.recipePrice > 0 }) {
+            Engine.unlockRecipe(s, p.location, p.id)
+        }
         return s
     }
 

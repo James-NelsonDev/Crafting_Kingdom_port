@@ -19,11 +19,14 @@ class RerollBaselineTest {
         Data.loadFromText(File("src/main/assets/gamedata.json").readText())
     }
 
-    /** gold to spend and one site open, so the board has quests on it to reroll */
+    /** gold, every site and every recipe, so a reroll has somewhere he can actually act on */
     private fun stateWithGold(): GameState {
         val s = GameState()
-        s.gold = 10_000_000
-        Engine.openLocation(s, "Lumberyard")
+        s.gold = 10_000_000_000_000L
+        for (loc in Data.locations) Engine.openLocation(s, loc.name)
+        for (p in Data.products.filter { it.needsRecipe && it.recipePrice > 0 }) {
+            Engine.unlockRecipe(s, p.location, p.id)
+        }
         return s
     }
 
