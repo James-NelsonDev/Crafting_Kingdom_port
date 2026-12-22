@@ -13,6 +13,20 @@ gradle-8.7-bin.zip.
 
 Output: app/build/outputs/apk/debug/app-debug.apk
 
+## 0.9.24 - round three
+
+- Boosts: every row says what the boost does and what it costs, and the unlock rows are readable
+  before the slot is bought.
+- Princess: her favour is given in gold, not only as a percentage - what it is worth on the best
+  good he holds and on the best he could make - plus the countdown to the next gift.
+- Factory picker: the picker says what the chosen product needs, whether the slot can run it, and
+  how many it can make.
+- Storage: a full store is said once, on the tick it fills. The "was not full last tick" flag lives
+  in SharedPreferences rather than the save.
+- Estate: the shortfall in goods and in gold is named on the estate screen before he tries to build.
+- City: the best sale row explains its own price, attributing quests, princess favour and boosts
+  separately. Back now closes only a sub-tab that is actually on screen.
+
 ## Source map
 - app/src/main/assets/gamedata.json  - the tables extracted from the original APK (32 products,
   8 sites with 36-step price curves, 501 quests, boosts, estate levels). Regenerate from
