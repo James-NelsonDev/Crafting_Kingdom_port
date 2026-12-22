@@ -82,6 +82,32 @@ class BoostCostTest {
     }
 
     @Test
+    fun thePriceFollowsTheDurationToo() {
+        // otherwise one minute of gold bought fifty-five minutes of payout at the end of the ladder
+        val s = rich()
+        val base = Engine.boostCost(s)
+        assertEquals("ten minutes of boost should cost one minute of the rate", Engine.bagOfGoldRate(s), base)
+        for (q in Data.quests.filter { it.rewardType == "QuickBoostDuration" }) s.claims.add(q.id)
+        val minutes = Engine.boostDurationMinutes(s)
+        assertTrue("the duration rewards did nothing", minutes > Tuning.BOOST_MINUTES)
+        assertEquals(
+            "the price did not follow the duration",
+            Engine.bagOfGoldRate(s) * minutes / Tuning.BOOST_MINUTES,
+            Engine.boostCost(s)
+        )
+        // and a full activation still returns ten times its price
+        val paid = Engine.tickBoosts(
+            s.apply {
+                gold = Engine.boostCost(s) * 2
+                Engine.activateBoost(this, 0, goldBoost().id, now)
+                gold = 0
+            },
+            now + minutes * 60_000L
+        )
+        assertEquals("an activation at full duration pays something else", Engine.bagOfGoldRate(s) * minutes, paid)
+    }
+
+    @Test
     fun ascensionsStillMultiplyIt() {
         val s = rich()
         s.ascensions = 2

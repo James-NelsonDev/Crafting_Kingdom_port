@@ -75,6 +75,26 @@ class QuestBoardTrimTest {
     }
 
     @Test
+    fun aStepHeCannotActOnYetStaysOnTheBoardMarked() {
+        // a fresh game owns no site, so the selling chains are on the board but out of reach: they
+        // stay, marked, instead of disappearing until the site is bought
+        val s = GameState()
+        s.gold = 10_000_000
+        Engine.ensureBaselines(s)
+        val selling = board(s, "Selling")
+        assertTrue("the selling chains vanished", selling.isNotEmpty())
+        assertTrue("an out of reach step is not marked", selling.all { it.second })
+        val texts = rows(s, "Selling")
+        val blocked = Texts.s(R.string.quest_blocked, Engine.describeQuest(s, selling.first().first))
+        assertTrue("the marked line is not drawn: ${texts.take(4)}", texts.contains(blocked))
+        // and once the site is his, the same step is a normal row again
+        Engine.openLocation(s, "Lumberyard")
+        val after = board(s, "Selling").filter { it.first.taskProduct == "Logs" }
+        assertEquals(1, after.size)
+        assertTrue("the step is still marked after the site was bought", !after[0].second)
+    }
+
+    @Test
     fun theEndgameBoardIsEmpty() {
         val s = state()
         s.claims.addAll(Data.quests.map { it.id })

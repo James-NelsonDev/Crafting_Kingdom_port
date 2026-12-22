@@ -76,27 +76,20 @@ class NewGoodsRoundTest {
     }
 
     @Test
-    fun aNewGoodQuestIsHiddenUntilHeCanActuallyMakeTheGood() {
+    fun aNewGoodQuestIsMarkedUntilHeCanActuallyMakeTheGood() {
+        // it used to be hidden outright, which made a chain vanish the moment the step under it was
+        // claimed; it now stays on the board, marked, until the site and the recipe are his
         val s = GameState() // nothing owned, no recipes
-        val board = Engine.questBoard(s, "All").map { it.first }
-        assertTrue(
-            "a Reliquary quest shows before he can make a Reliquary",
-            board.none { it.taskProduct == "Reliquary" }
-        )
+        fun reliquary(): Pair<QuestDef, Boolean>? =
+            Engine.questBoard(s, "All").firstOrNull { it.first.taskProduct == "Reliquary" }
+        assertTrue("a Reliquary quest is not on the board at all", reliquary() != null)
+        assertTrue("a Reliquary quest is not marked before he can make one", reliquary()!!.second)
         s.gold = 100_000_000_000L
         Engine.openLocation(s, "Jeweler")
         assertTrue("the Jeweler was not opened", s.loc("Jeweler").owned)
-        val afterSite = Engine.questBoard(s, "All").map { it.first }
-        assertTrue(
-            "a Reliquary quest shows with the recipe still locked",
-            afterSite.none { it.taskProduct == "Reliquary" }
-        )
+        assertTrue("a Reliquary quest is not marked with the recipe still locked", reliquary()!!.second)
         s.recipes.add(Data.productNamed("Reliquary")!!.id)
-        val afterRecipe = Engine.questBoard(s, "All").map { it.first }
-        assertTrue(
-            "the Reliquary quest never opens once he can make it",
-            afterRecipe.any { it.taskProduct == "Reliquary" }
-        )
+        assertTrue("the Reliquary quest is still marked once he can make it", !reliquary()!!.second)
     }
 
     @Test

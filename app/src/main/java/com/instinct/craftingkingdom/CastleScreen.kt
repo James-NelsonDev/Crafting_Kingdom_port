@@ -20,7 +20,7 @@ fun castleRows(
     val items = mutableListOf<Item>()
     val board = Engine.questBoard(s, questCategory)
     // how many on this board he could claim right now, so he does not have to scan for them
-    val readyToClaim = board.count { (q, _) -> Engine.isComplete(s, q) }
+    val readyToClaim = board.count { (q, blocked) -> !blocked && Engine.isComplete(s, q) }
     items.add(
         Item(
             Texts.s(R.string.castle_header, categoryName(questCategory), readyToClaim),
@@ -36,11 +36,15 @@ fun castleRows(
         )
     }
     items.add(Item(Texts.s(R.string.quests_in_category, board.size)))
-    for ((q, _) in board) {
+    for ((q, blocked) in board) {
         val progress = Engine.questProgress(s, q)
         val done = progress >= q.taskValue
         val desc = Engine.describeQuest(s, q)
-        if (done) {
+        if (blocked) {
+            // a chain whose next step needs a site or a recipe he has not got yet: it stays on the
+            // board and says so, instead of vanishing when the step under it is claimed
+            items.add(Item(Texts.s(R.string.quest_blocked, desc)))
+        } else if (done) {
             items.add(
                 Item(
                     Texts.s(

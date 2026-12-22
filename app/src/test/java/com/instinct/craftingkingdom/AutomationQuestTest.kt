@@ -84,8 +84,24 @@ class AutomationQuestTest {
         assertEquals("the top step asks for more slots than the game prices", 296L, top.taskValue)
         val s = stateWithSlots(296)
         assertEquals(296L, Engine.rawProgress(s, top))
+        // with a baseline recorded for every step, the way opening a step records one. Counting
+        // from zero here would ask for another 296 automations on top of the 296 he owns.
+        Engine.ensureBaselines(s)
         assertTrue("the top automation step is still out of reach", Engine.isComplete(s, top))
         for (q in steps()) assertTrue("${q.id} is out of reach", Engine.isComplete(s, q))
+    }
+
+    @Test
+    fun aStepCountsWhatHeOwnsEvenAfterItsBaselineWasTaken() {
+        // automation is a stock he owns, like storage and slots, not a tally of what he did: a step
+        // that opened while he already had four automated slots is four slots done
+        val s = stateWithSlots(4)
+        Engine.ensureBaselines(s)
+        val q = steps().first()
+        assertEquals("a step counted from zero again", 4L, Engine.questProgress(s, q))
+        assertTrue("four owned automations did not finish the five step? they should not", !Engine.isComplete(s, q))
+        Engine.ensureBaselines(s)
+        assertEquals(4L, Engine.questProgress(s, q))
     }
 
     @Test
@@ -94,5 +110,7 @@ class AutomationQuestTest {
         val priced = Data.priceTables.values.sumOf { it.buildingPrices.size } + Data.locations.size
         assertEquals(listOf(5L, 25L, 50L, 150L, 250L, 280L, 296L), steps().map { it.taskValue })
         assertTrue("a step asks for more slots than the game prices", steps().all { it.taskValue <= priced })
+        // and every one of them is reachable at once, which is what the baselines used to break
+        assertTrue("the steps add up to more than the game has", steps().maxOf { it.taskValue } <= priced)
     }
 }

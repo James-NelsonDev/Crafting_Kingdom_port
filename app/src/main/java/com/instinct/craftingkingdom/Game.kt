@@ -118,10 +118,6 @@ class GameState {
     var chestsOpened: Int = 0
     var boostsUsed: Int = 0
 
-    // the statistics screen: the most gold he has ever held, and the time he has played for
-    var bestGold: Long = 0L
-    var playMillis: Long = 0L
-
     fun storageUsed(): Int = storage.values.sum()
 
     fun loc(name: String): LocState = locations.getOrPut(name) { LocState() }
@@ -172,9 +168,16 @@ class GameState {
      * below the one gold floor in [applyFactor], so nothing becomes free.
      */
     private fun factorFor(type: String, location: String? = null, product: String? = null): Long {
+        // RecipeCost is the one type whose data says "cheaper" with a positive number, because the
+        // words have always read "fifty percent cheaper unlocking X". Every other percentage is a
+        // plain change to the number it names, so only this one is turned round. Reading it as a
+        // rise made twenty-four rewards and the FastLearner boost raise the price the line promised
+        // to lower.
+        val sign = if (type == "RecipeCost") -1L else 1L
         var factor = 1_000_000L
         var plus = 0L
-        for (v in valuesFor(type, location, product)) {
+        for (reward in valuesFor(type, location, product)) {
+            val v = reward * sign
             if (v >= 0L) {
                 plus += v
                 continue
@@ -331,8 +334,6 @@ class GameState {
         o.put("chestIndex", chestIndex)
         o.put("chestsOpened", chestsOpened)
         o.put("boostsUsed", boostsUsed)
-        o.put("bestGold", bestGold)
-        o.put("playMillis", playMillis)
         o.put("boostSlots", JSONArray().also { arr ->
             boostSlots.forEach { b ->
                 arr.put(JSONObject().apply {
@@ -396,9 +397,6 @@ class GameState {
             s.chestIndex = o.optInt("chestIndex", -1)
             s.chestsOpened = o.optInt("chestsOpened", 0)
             s.boostsUsed = o.optInt("boostsUsed", 0)
-            // a save written before the statistics screen has no best, so his current gold is it
-            s.bestGold = o.optLong("bestGold", s.gold)
-            s.playMillis = o.optLong("playMillis", 0L)
             o.optJSONArray("boostSlots")?.let { arr ->
                 for (i in 0 until min(arr.length(), s.boostSlots.size)) {
                     val b = arr.getJSONObject(i)
@@ -714,9 +712,15 @@ object Engine {
 
     // ---- quests ---------------------------------------------------------------------------
 
+    /**
+     * The task types that count what he does from the moment the step opens, rather than what he
+     * has. Selling, producing, boosts, chests and rounds are tallies; storage, slots, gold and
+     * automation are a stock, and asking for a stock to start from zero made the top of the
+     * automation ladder need more automations than the game has slots: a step counted from zero
+     * wanted another 296 on top of the 296 already owned.
+     */
     private fun accumulating(type: String): Boolean = type in setOf(
-        "MinSold", "MinProduced", "MinQuickBoostsUsed", "MinTreasureChestsFound",
-        "MinResetCount", "MinAutomationCount"
+        "MinSold", "MinProduced", "MinQuickBoostsUsed", "MinTreasureChestsFound", "MinResetCount"
     )
 
     /** called whenever the board changes: a step that has just opened starts counting from zero */
@@ -790,15 +794,16 @@ object Engine {
      *
      * Finished steps used to stay listed above the one in progress so he could see where he was,
      * but that made a mid-game board over a hundred rows and the endgame board 789, so a claimed
-     * step now leaves the board the moment it is claimed. The flag is kept for the rows that are
-     * drawn from this list and is always false now.
+     * step now leaves the board the moment it is claimed. The flag says whether the step is one he
+     * cannot act on yet, so a chain never disappears without a word: it stays, marked, until the
+     * site or the recipe he is missing turns up.
      */
     fun questBoard(s: GameState, category: String): List<Pair<QuestDef, Boolean>> {
         val out = mutableListOf<Pair<QuestDef, Boolean>>()
         for ((_, steps) in categoryPool(category).groupBy { it.group }) {
             val ordered = steps.sortedBy { it.index }
             val current = ordered.firstOrNull { !s.claims.contains(it.id) && chainUnlocked(s, it) } ?: continue
-            if (actionable(s, current)) out.add(current to false)
+            out.add(current to !actionable(s, current))
         }
         return out
     }
@@ -1077,7 +1082,9 @@ object Engine {
     fun boostCost(s: GameState): Long {
         val minute = Data.boosts.firstOrNull { it.rewardType == "InstantMoney" }
             ?.let { boostGoldRate(s, it) } ?: Tuning.BOOST_BASE_COST
-        return minute * (1 + s.ascensions)
+        // one minute of the rate for every ten minutes it runs, so the duration rewards raise the
+        // price with the payout instead of turning one minute of gold into fifty-five
+        return minute * boostDurationMinutes(s) / Tuning.BOOST_MINUTES * (1 + s.ascensions)
     }
 
     fun boostDurationMinutes(s: GameState): Int = Tuning.BOOST_MINUTES + s.boostDurationBonus()

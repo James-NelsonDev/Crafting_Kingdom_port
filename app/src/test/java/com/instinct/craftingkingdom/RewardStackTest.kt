@@ -186,6 +186,35 @@ class RewardStackTest {
     }
 
     @Test
+    fun aCheaperRecipeRewardLowersThePrice() {
+        // the data says "cheaper" with a positive number, because the line reads "fifty percent
+        // cheaper unlocking X". Read as a plain percentage it raised the price the line promised
+        // to lower, on twenty-four quests and on the FastLearner boost he pays gold for.
+        val q = Data.quests.first { it.rewardType == "RecipeCost" && it.rewardValue > 0 }
+        val p = Data.productNamed(q.affectedProduct)!!
+        assertTrue("no reward to check", p.recipePrice > 0)
+        val bare = GameState().recipePrice(p)
+        val with = GameState().apply { claims.add(q.id) }
+        assertTrue("${q.id} did not lower the recipe price: $bare then ${with.recipePrice(p)}", with.recipePrice(p) < bare)
+        assertEquals("the reward does not pay what its words say", bare * (100 - q.rewardValue) / 100, with.recipePrice(p))
+    }
+
+    @Test
+    fun theFastLearnerBoostLowersThePriceToo() {
+        val b = Data.boosts.first { it.rewardType == "RecipeCost" }
+        assertTrue("the boost says it makes recipes dearer", b.value > 0)
+        val p = Data.products.filter { it.recipePrice > 0 }.maxBy { it.recipePrice }
+        // the engine reads the wall clock for a running boost, so this one is started now
+        val now = System.currentTimeMillis()
+        val bare = GameState().recipePrice(p)
+        val boosted = GameState().apply {
+            gold = 1_000_000_000_000L
+            boostSlots[0] = BoostSlot(boostId = b.id, startedAt = now, expiresAt = now + 600_000L)
+        }
+        assertTrue("the boost he pays for raised the recipe price", boosted.recipePrice(p) < bare)
+    }
+
+    @Test
     fun aRewardThatNamesEverySiteAppliesAtEverySite() {
         // the bank's five percent sale price reward names no site, and used to apply to none
         val q = Data.quest("Bank0")!!
