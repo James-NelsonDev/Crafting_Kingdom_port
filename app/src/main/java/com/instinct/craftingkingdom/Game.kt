@@ -117,6 +117,10 @@ class GameState {
     var chestsOpened: Int = 0
     var boostsUsed: Int = 0
 
+    // the statistics screen: the most gold he has ever held, and the time he has played for
+    var bestGold: Long = 0L
+    var playMillis: Long = 0L
+
     fun storageUsed(): Int = storage.values.sum()
 
     fun loc(name: String): LocState = locations.getOrPut(name) { LocState() }
@@ -310,6 +314,8 @@ class GameState {
         o.put("chestIndex", chestIndex)
         o.put("chestsOpened", chestsOpened)
         o.put("boostsUsed", boostsUsed)
+        o.put("bestGold", bestGold)
+        o.put("playMillis", playMillis)
         o.put("boostSlots", JSONArray().also { arr ->
             boostSlots.forEach { b ->
                 arr.put(JSONObject().apply {
@@ -373,6 +379,9 @@ class GameState {
             s.chestIndex = o.optInt("chestIndex", -1)
             s.chestsOpened = o.optInt("chestsOpened", 0)
             s.boostsUsed = o.optInt("boostsUsed", 0)
+            // a save written before the statistics screen has no best, so his current gold is it
+            s.bestGold = o.optLong("bestGold", s.gold)
+            s.playMillis = o.optLong("playMillis", 0L)
             o.optJSONArray("boostSlots")?.let { arr ->
                 for (i in 0 until min(arr.length(), s.boostSlots.size)) {
                     val b = arr.getJSONObject(i)
