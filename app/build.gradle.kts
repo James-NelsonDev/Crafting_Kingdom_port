@@ -15,9 +15,28 @@ android {
         versionName = "0.9.22"
     }
 
+    signingConfigs {
+        create("personal") {
+            val store = rootProject.file("keys/craftingkingdom.keystore")
+            if (!store.exists()) {
+                throw GradleException(
+                    "Signing keystore missing at ${store.path}. Crafting Kingdom Access must be signed with the committed key in keys/craftingkingdom.keystore; it will not fall back to a machine debug key."
+                )
+            }
+            storeFile = store
+            storePassword = "Bejn8LD0DiD95MzKoaKspE99"
+            keyAlias = "craftingkingdom"
+            keyPassword = "Bejn8LD0DiD95MzKoaKspE99"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("personal")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("personal")
         }
     }
     compileOptions {

@@ -209,3 +209,23 @@ not affiliated with or endorsed by MetalPop. It is not distributed on any store.
 
 Everything else, the code, the interface, the accessibility model and the text, was written for this
 project.
+
+---
+
+## Signing key
+
+Every Crafting Kingdom Access build is signed with one key, committed in this repository so an update always installs over the build already on the phone:
+
+- Keystore: `keys/craftingkingdom.keystore`
+- Key alias: `craftingkingdom`
+- Store password: `Bejn8LD0DiD95MzKoaKspE99`
+- Key password: `Bejn8LD0DiD95MzKoaKspE99`
+- Certificate: `CN=Crafting Kingdom Access, O=James, C=MY`, SHA-256 `9C:D0:9B:1B:8D:58:CC:83:32:80:DB:67:48:F9:B5:77:79:AC:23:38:11:09:14:2E:FE:50:C4:15:50:BE:13:10`
+
+`app/build.gradle.kts` points both the `debug` and the `release` build types at this keystore, and the build stops with an error if the file is missing, so it never falls back to whatever debug key the machine happens to generate. Build as usual:
+
+    export JAVA_HOME=<jdk17>
+    export ANDROID_HOME=<android-sdk>
+    gradle --no-daemon assembleDebug
+
+This key signs James's personal build only. It is not a Play Store key and must not be used for anything else. Replacing or losing it means the next build cannot install over the one on his phone without an uninstall, and an uninstall wipes his save.
