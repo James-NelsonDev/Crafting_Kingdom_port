@@ -150,3 +150,8 @@ music and effects: mute never touches the stored level, so unmute restores it, a
 header shows the effective level. Muting effects stops running loops. 14 new strings written in
 Indonesian by me (pending James's review). 47 tests pass; five new in OptionsTest.
 Uploaded 0.9.2; 0.9.1 trashed (first trash call used a mangled id and 404'd, retried with the real one).
+
+## Known gaps, for the next round
+
+- The 1.5x price rule for slots past 36 lives in the Kotlin engine only; the Windows port (nvgt-port) does not carry it.
+- nvgt-port/gamedata.json is a stale second copy of the tables (it differs from app/src/main/assets/gamedata.json); nothing reads it at build time, but regenerate ck_data.nvgt only from the Android file.
