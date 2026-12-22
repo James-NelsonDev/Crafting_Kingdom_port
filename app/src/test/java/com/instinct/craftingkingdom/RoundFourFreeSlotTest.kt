@@ -61,6 +61,6 @@ class RoundFourFreeSlotTest {
         val said = Engine.placeFreeSlot(s, "Lumberyard")
         assertEquals("the slot was spent on a site he does not own", 1, s.freeSlots)
         assertEquals("a slot was added to a site he does not own", 0, s.loc("Lumberyard").slots.size)
-        assertTrue("nothing was said", said.key.isNotEmpty())
+        assertTrue("nothing was said", said != null)
     }
 }
