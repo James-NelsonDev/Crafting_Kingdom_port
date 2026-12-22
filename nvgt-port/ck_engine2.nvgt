@@ -34,10 +34,12 @@ int64 ck_raw_progress(CkState@ s, int qpos) {
 		return s.locs[pos].slots.length();
 	}
 	if (type == "MinAutomationCount") {
+		// slots that own automation, not slots busy this second: a slot keeps its automation
+		// through every cycle and every stop, and there are only so many slots in the game
 		int64 total = 0;
 		for (uint i = 0; i < s.locs.length(); i++)
 			for (uint j = 0; j < s.locs[i].slots.length(); j++)
-				if (s.locs[i].slots[j].auto_until > 0) total++;
+				if (s.locs[i].slots[j].automation_owned) total++;
 		return total;
 	}
 	if (type == "MinQuickBoostsUsed") return s.boosts_used;
@@ -207,6 +209,9 @@ CkMsg@ ck_reroll(CkState@ s, int qpos) {
 		if (ck_quests[i].task_type != ck_quests[qpos].task_type) continue;
 		if (s.claims[i]) continue;
 		if (!ck_chain_unlocked(s, int(i))) continue;
+		// only a step he can act on: a move onto a product whose site he does not own, or whose
+		// recipe he has not unlocked, used to take the step off the board altogether
+		if (!ck_quest_actionable(s, int(i))) continue;
 		pool.insert_last(int(i));
 	}
 	if (pool.length() == 0) return ck_msg("There is no other quest of that step to reroll into.", "error");

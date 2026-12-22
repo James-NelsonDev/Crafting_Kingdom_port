@@ -184,6 +184,7 @@
     <string name="quests_in_category">%1$d quests in this category.</string>
     <string name="quest_completed">%1$s. Completed.</string>
     <string name="quest_progress">%1$s. Progress %2$s of %3$s.</string>
+    <string name="quest_blocked">%1$s. Not yet: it needs a site or a recipe you do not have.</string>
     <string name="quest_progress_claim">%1$s. Progress %2$s of %3$s. Complete. Claim</string>
     <string name="ascend_ask">Ascend and start a new round? Your sites, gold and storage reset, and you keep %1$d quest rewards. Double tap to confirm.</string>
     <string name="ascend_cancel">Keep playing, do not ascend</string>

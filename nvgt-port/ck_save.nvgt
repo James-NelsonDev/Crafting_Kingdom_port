@@ -63,6 +63,7 @@ string ck_save_text(CkState@ s) {
 	}
 	buf += "ch " + s.chest_at + " " + s.chest_gold + " " + s.chest_index + " " + s.chests_opened + " " + s.boosts_used + "\n";
 	buf += "pt " + s.play_ms + "\n";
+	buf += "best " + s.best_gold + "\n";
 	return buf;
 }
 

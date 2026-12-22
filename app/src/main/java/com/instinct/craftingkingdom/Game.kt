@@ -26,6 +26,7 @@ object Tuning {
     const val MAX_STORAGE_PRICE = 1_000_000_000_000_000L
     const val AUTOMATION_MINUTES = 10
     const val AUTOMATION_MINUTES_PER_QUEST = 5
+    const val AUTOMATION_MINUTES_PER_REFRESH = 5   // the RefreshAll reward, at the one site it names
     const val UNITS_PER_CYCLE = 1
     const val REROLL_BASE_COST = 50L               // designed curve, scales with progress
     const val BOOST_BASE_COST = 200L               // designed curve, scales with progress
@@ -130,7 +131,7 @@ class GameState {
 
     fun loc(name: String): LocState = locations.getOrPut(name) { LocState() }
 
-    // ---- scoped modifiers, integer percentages only ---------------------------------------
+    // ---- scoped modifiers ------------------------------------------------------------------
 
     /**
      * The claims that give this kind of reward. It used to look every claim up through all 789
@@ -166,6 +167,44 @@ class GameState {
         return b.toString()
     }
 
+    /**
+     * Every reward of one type in one scope, each on its own rather than added up: the claimed
+     * quests, then the boosts running now. The percentage rewards need the values separately so
+     * that stacked discounts compound, which is why this sits under the cached [sumFor].
+     */
+    private fun valuesFor(
+        type: String,
+        location: String? = null,
+        product: String? = null,
+        now: Long = System.currentTimeMillis()
+    ): List<Long> {
+        val fromQuests = claimsOf(type).filter { q ->
+            // "None" is the data's way of saying every site or every product, the same way a
+            // boost with no site applies everywhere. It used to mean no site at all, which left
+            // the bank's five percent sale price reward doing nothing anywhere.
+            (location == null || q.affectedLocation == location || q.affectedLocation == "None") &&
+                (product == null || q.affectedProduct == product || q.affectedProduct == "None")
+        }.map { it.rewardValue.toLong() }
+        // active boosts add on top, per slot, so five of the same boost is five times the effect
+        val fromBoosts = boostSlots.filter { it.active && it.expiresAt > now }
+            .mapNotNull { Data.boost(it.boostId) }
+            .filter { it.rewardType == type }
+            .filter { b ->
+                when {
+                    b.affectedProduct != "None" -> product == b.affectedProduct
+                    b.affectedLocation != "None" -> location == b.affectedLocation
+                    else -> true
+                }
+            }
+            .map { it.value.toLong() }
+        return fromQuests + fromBoosts
+    }
+
+    /**
+     * The rewards of one type in one scope added up: for the ones that count rather than scale.
+     * Every city row asks for the same totals, and each one used to walk every claim and every
+     * quest, so the total is cached under the boosts that are running as well as the claims.
+     */
     private fun sumFor(type: String, location: String? = null, product: String? = null): Long {
         val now = System.currentTimeMillis()
         // a claim is only ever added, so its count says whether the totals can still stand, and a
@@ -180,25 +219,50 @@ class GameState {
         return total
     }
 
-    private fun computeSum(type: String, location: String?, product: String?, now: Long): Long {
-        val fromQuests = claimsOf(type).filter { q ->
-            (location == null || q.affectedLocation == location) &&
-                (product == null || q.affectedProduct == product)
-        }.sumOf { it.rewardValue.toLong() }
-        // active boosts add on top, per slot, so five of the same boost is five times the effect
-        val fromBoosts = boostSlots.filter { it.active && it.expiresAt > now }
-            .mapNotNull { Data.boost(it.boostId) }
-            .filter { it.rewardType == type }
-            .filter { b ->
-                when {
-                    b.affectedProduct != "None" -> product == b.affectedProduct
-                    b.affectedLocation != "None" -> location == b.affectedLocation
-                    else -> true
-                }
+    private fun computeSum(type: String, location: String?, product: String?, now: Long): Long =
+        valuesFor(type, location, product, now).sum()
+
+    /**
+     * What a stack of percentage rewards comes to, as a factor in millionths: 1_000_000 is no
+     * change, 500_000 is half.
+     *
+     * These used to be added together and the total clamped at -90 percent, and that is what made
+     * about 220 of the 789 rewards worth nothing: one site's automation discounts come to -390
+     * percent between them, so every one claimed after the cap changed no number at all. A
+     * discount now applies to what is left, the way stacked discounts really do, so every reward
+     * moves the number it promises however many are claimed before it. Money can still never fall
+     * below the one gold floor in [applyFactor], so nothing becomes free.
+     */
+    private fun factorFor(type: String, location: String? = null, product: String? = null): Long {
+        // RecipeCost is the one type whose data says "cheaper" with a positive number, because the
+        // words have always read "fifty percent cheaper unlocking X". Every other percentage is a
+        // plain change to the number it names, so only this one is turned round. Reading it as a
+        // rise made twenty-four rewards and the FastLearner boost raise the price the line promised
+        // to lower.
+        val sign = if (type == "RecipeCost") -1L else 1L
+        var factor = 1_000_000L
+        var plus = 0L
+        for (reward in valuesFor(type, location, product)) {
+            val v = reward * sign
+            if (v >= 0L) {
+                plus += v
+                continue
             }
-            .sumOf { it.value.toLong() }
-        return fromQuests + fromBoosts
+            factor = factor * (100L + v) / 100L
+        }
+        return factor * (100L + plus) / 100L
     }
+
+    /** a price with its stacked discounts on it, rounded down and never below one gold */
+    private fun applyFactor(base: Long, factor: Long): Long {
+        if (factor <= 0L) return 1L
+        return if (base <= Long.MAX_VALUE / factor) max(1L, base * factor / 1_000_000L)
+        else max(1L, (base / 1_000L) * (factor / 1_000L))
+    }
+
+    /** money he receives, rounded up, so a small percentage is never worth nothing */
+    private fun applyFactorUp(base: Long, factor: Long): Long =
+        max(1L, (base * factor + 999_999L) / 1_000_000L)
 
     private fun applyPct(base: Long, percent: Long): Long = max(1L, base * (100L + percent) / 100L)
 
@@ -212,37 +276,55 @@ class GameState {
         return max(1L, (scaled + 99L) / 100L)
     }
 
-    fun salesPct(location: String): Long = sumFor("SalesPrice", location = location).coerceIn(-90L, 900L)
-    fun speedPct(location: String): Long = sumFor("ProductionSpeed", location = location).coerceIn(-90L, 900L)
-    fun slotCostPct(location: String): Long =
-        (sumFor("BuildingCosts", location = location) + sumFor("ExpansionAndAutomationCosts", location = location))
-            .coerceIn(-90L, 900L)
-    fun automationCostPct(location: String): Long =
-        (sumFor("AutomationCosts", location = location) + sumFor("ExpansionAndAutomationCosts", location = location))
-            .coerceIn(-90L, 900L)
-    fun recipeCostPct(product: String): Long = sumFor("RecipeCost", product = product).coerceIn(-90L, 900L)
-    fun storageCostPct(): Long = sumFor("StoragePrices").coerceIn(-90L, 900L)
+    /** the sale-price rewards at a site as a whole percentage, which is how a reward words it */
+    fun salesPct(location: String): Long =
+        factorFor("SalesPrice", location = location) / 10_000L - 100L
+
+    /** the two automation discounts at a site, one after the other */
+    private fun automationFactor(location: String): Long =
+        factorFor("AutomationCosts", location = location) *
+            factorFor("ExpansionAndAutomationCosts", location = location) / 1_000_000L
+
+    /** the extra slots' own discount, and the one it shares with automation */
+    private fun slotFactor(location: String): Long =
+        factorFor("BuildingCosts", location = location) *
+            factorFor("ExpansionAndAutomationCosts", location = location) / 1_000_000L
+
     fun outputBonus(product: String): Int = sumFor("ProductionOutput", product = product).toInt()
     fun automationBonusMinutes(): Int =
         claimsOf("AutomationDuration").sumOf { it.rewardValue.toInt() }
 
     fun salePrice(p: Prod): Long =
-        applyPctUp(p.sale, salesPct(p.location) + princessFavour.toLong())
+        applyFactorUp(p.sale, factorFor("SalesPrice", location = p.location) * (100L + princessFavour) / 100L)
 
     fun productionTimeSec(p: Prod): Int =
-        max(1L, p.timeSec.toLong() * (100L + speedPct(p.location)) / 100L).toInt()
+        max(1L, p.timeSec.toLong() * factorFor("ProductionSpeed", location = p.location) / 1_000_000L).toInt()
 
     fun unitsPerCycle(p: Prod): Int = Tuning.UNITS_PER_CYCLE + outputBonus(p.name)
 
+    /** the ladder's own minutes, for a caller with no site in hand: they name no site */
     fun automationMinutes(): Int = Tuning.AUTOMATION_MINUTES + automationBonusMinutes()
 
     /**
-     * The minutes of automation one site gets. This has to be the number he is actually paid by
-     * [automate], or the row promises one figure and the purchase says another: every duration
-     * reward counts, wherever it names a site, and the site's own RefreshAll bonus will count here
-     * too once that reward does something.
+     * The minutes of automation one site gets, and the number [automate] actually pays there, so
+     * the row and the purchase can never say different things. A duration reward that names a site
+     * only buys its minutes there, so a single total over every site would over-report the rest of
+     * the map, and the RefreshAll rewards belong to the one site each of them names.
      */
-    fun automationMinutesAt(site: String): Int = automationMinutes()
+    fun automationMinutesAt(site: String): Int =
+        Tuning.AUTOMATION_MINUTES + claimsOf("AutomationDuration")
+            .filter { it.affectedLocation == site || it.affectedLocation == "None" }
+            .sumOf { it.rewardValue.toInt() } + refreshBonusMinutes(site)
+
+    /**
+     * The RefreshAll rewards he has claimed for one site. They used to be a spoken line and nothing
+     * else; each one now adds five minutes to every automation bought at the site it names.
+     */
+    private fun refreshBonusMinutes(site: String): Int =
+        claims.count { id ->
+            val q = Data.quest(id)
+            q != null && q.rewardType == "RefreshAll" && q.affectedLocation == site
+        } * Tuning.AUTOMATION_MINUTES_PER_REFRESH
 
     fun boostDurationBonus(): Int = claimsOf("QuickBoostDuration").sumOf { it.rewardValue.toInt() }
 
@@ -256,21 +338,24 @@ class GameState {
     fun slotPrice(locName: String, slotIndex: Int): Long {
         val table = Data.priceTables[locName] ?: return 1L
         val base = table.buildingPrices.getOrNull(slotIndex) ?: table.buildingPrices.lastOrNull() ?: 1L
-        return applyPct(base, slotCostPct(locName))
+        return applyFactor(base, slotFactor(locName))
     }
 
     fun automationPrice(locName: String, slotIndex: Int): Long {
         val table = Data.priceTables[locName] ?: return 1L
         val base = table.automationPrices.getOrNull(slotIndex) ?: table.automationPrices.lastOrNull() ?: 1L
-        return applyPct(base, automationCostPct(locName))
+        // the discounts can take it a long way down, but never below a hundredth of the table
+        // price: automation at the site with the most rewards should still cost something
+        return max((base + 99L) / 100L, applyFactor(base, automationFactor(locName)))
     }
 
-    fun recipePrice(p: Prod): Long = max(0L, p.recipePrice * (100L - recipeCostPct(p.name)) / 100L)
+    fun recipePrice(p: Prod): Long =
+        max(0L, p.recipePrice * factorFor("RecipeCost", product = p.name) / 1_000_000L)
 
     /** one extension adds 100 plus 10 per estate level, and costs more each time */
     fun storageExtensionSize(): Int = Tuning.STORAGE_PER_EXTENSION + 10 * estateLevel
 
-    fun storageExtensionPrice(): Long = applyPct(nextStoragePrice, storageCostPct())
+    fun storageExtensionPrice(): Long = applyFactor(nextStoragePrice, factorFor("StoragePrices"))
 
     fun rerollCost(): Long {
         val progress = 1 + locations.values.count { it.owned } + (recipes.size / 8)
@@ -780,7 +865,7 @@ object Engine {
         val st = s.loc(name)
         val slot = st.slots.getOrNull(slotIndex) ?: return Msg(R.string.no_such_slot, sound = "error")
         if (slot.product < 0) return Msg(R.string.choose_product_first, sound = "error")
-        val minutes = s.automationMinutes()
+        val minutes = s.automationMinutesAt(name)
         if (!slot.automationOwned) {
             val price = s.automationPrice(name, slotIndex)
             if (s.gold < price) return Msg(R.string.automation_costs, listOf(fmt(price), fmt(s.gold)), "error")
@@ -860,9 +945,15 @@ object Engine {
 
     // ---- quests ---------------------------------------------------------------------------
 
+    /**
+     * The task types that count what he does from the moment the step opens, rather than what he
+     * has. Selling, producing, boosts, chests and rounds are tallies; storage, slots, gold and
+     * automation are a stock, and asking for a stock to start from zero made the top of the
+     * automation ladder need more automations than the game has slots: a step counted from zero
+     * wanted another 296 on top of the 296 already owned.
+     */
     private fun accumulating(type: String): Boolean = type in setOf(
-        "MinSold", "MinProduced", "MinQuickBoostsUsed", "MinTreasureChestsFound",
-        "MinResetCount", "MinAutomationCount"
+        "MinSold", "MinProduced", "MinQuickBoostsUsed", "MinTreasureChestsFound", "MinResetCount"
     )
 
     /** called whenever the board changes: a step that has just opened starts counting from zero */
@@ -896,7 +987,9 @@ object Engine {
             if (site == "None") s.locations.values.sumOf { if (it.owned) it.slots.size else 0 }.toLong()
             else (s.locations[site]?.takeIf { it.owned }?.slots?.size ?: 0).toLong()
         }
-        "MinAutomationCount" -> s.locations.values.sumOf { st -> st.slots.count { it.autoUntil > 0 } }.toLong()
+        // slots that own automation, not slots busy this second: a slot keeps its automation
+        // through every cycle and every stop, and there are only so many slots in the game
+        "MinAutomationCount" -> s.locations.values.sumOf { st -> st.slots.count { it.automationOwned } }.toLong()
         "MinQuickBoostsUsed" -> s.boostsUsed.toLong()
         "MinTreasureChestsFound" -> s.chestsOpened.toLong()
         "MinResetCount" -> s.ascensions.toLong()
@@ -929,22 +1022,21 @@ object Engine {
         return chain.all { it.index >= q.index || s.claims.contains(it.id) }
     }
 
-    /** Every quest that is currently the next one in its chain and has not been claimed. */
-    /** the full ladder per chain: claimed steps plus the one in progress, in order */
+    /**
+     * The quests on the board: the one step of each chain he is on, and nothing else.
+     *
+     * Finished steps used to stay listed above the one in progress so he could see where he was,
+     * but that made a mid-game board over a hundred rows and the endgame board 789, so a claimed
+     * step now leaves the board the moment it is claimed. The flag says whether the step is one he
+     * cannot act on yet, so a chain never disappears without a word: it stays, marked, until the
+     * site or the recipe he is missing turns up.
+     */
     fun questBoard(s: GameState, category: String): List<Pair<QuestDef, Boolean>> {
-        val pool = categoryPool(category)
-        val byGroup = pool.groupBy { it.group }
         val out = mutableListOf<Pair<QuestDef, Boolean>>()
-        for ((_, steps) in byGroup) {
+        for ((_, steps) in categoryPool(category).groupBy { it.group }) {
             val ordered = steps.sortedBy { it.index }
-            val current = ordered.firstOrNull { !s.claims.contains(it.id) && chainUnlocked(s, it) }
-            for (q in ordered) {
-                val claimed = s.claims.contains(q.id)
-                if (claimed) out.add(q to true)
-                else if (current != null && q.id == current.id) {
-                    if (actionable(s, q)) out.add(q to false)
-                }
-            }
+            val current = ordered.firstOrNull { !s.claims.contains(it.id) && chainUnlocked(s, it) } ?: continue
+            out.add(current to !actionable(s, current))
         }
         return out
     }
@@ -1048,10 +1140,14 @@ object Engine {
         return Msg(R.string.rerolled, listOf(describeQuest(next), fmt(cost)))
     }
 
-    /** what a reroll could move this quest to: another group, same step, same kind of task */
+    /**
+     * what a reroll could move this quest to: another group, same step, same kind of task, and
+     * only one he can act on. A move onto a product whose site he does not own, or whose recipe he
+     * has not unlocked, used to take the step off the board altogether.
+     */
     fun rerollPool(s: GameState, q: QuestDef): List<QuestDef> = Data.quests.filter {
         it.group != q.group && it.index == q.index && it.taskType == q.taskType &&
-            !s.claims.contains(it.id) && chainUnlocked(s, it)
+            !s.claims.contains(it.id) && chainUnlocked(s, it) && actionable(s, it)
     }
 
     /** a reroll row is only offered where there is somewhere to reroll to */
@@ -1207,9 +1303,22 @@ object Engine {
     fun bagOfGoldRate(s: GameState): Long =
         Data.boosts.firstOrNull { it.rewardType == "InstantMoney" }?.let { boostGoldRate(s, it) } ?: 0L
 
+    /**
+     * What one activation costs: one minute of what the boost pays.
+     *
+     * The payout doubles with every have-gold quest he claims, so the price follows that same
+     * count. It used to follow sites and recipes instead, which came to about three thousand gold
+     * while a single activation at the top of the ladder paid two hundred and nine million, so one
+     * boost row was worth the whole game. One minute of the rate keeps it cheap at the start (two
+     * hundred gold, against two thousand paid out over the first ten minutes) and keeps it a
+     * decision at the top.
+     */
     fun boostCost(s: GameState): Long {
-        val progress = 1 + s.locations.values.count { it.owned } + (s.recipes.size / 8)
-        return Tuning.BOOST_BASE_COST * progress * (1 + s.ascensions)
+        val minute = Data.boosts.firstOrNull { it.rewardType == "InstantMoney" }
+            ?.let { boostGoldRate(s, it) } ?: Tuning.BOOST_BASE_COST
+        // one minute of the rate for every ten minutes it runs, so the duration rewards raise the
+        // price with the payout instead of turning one minute of gold into fifty-five
+        return minute * boostDurationMinutes(s) / Tuning.BOOST_MINUTES * (1 + s.ascensions)
     }
 
     fun boostDurationMinutes(s: GameState): Int = Tuning.BOOST_MINUTES + s.boostDurationBonus()

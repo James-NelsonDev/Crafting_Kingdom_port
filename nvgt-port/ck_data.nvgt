@@ -60,7 +60,7 @@ void ck_data_init() {
 	ck_sites.insert_last(site); }
 	ck_add_product(13, "Coal", "Coal", "Quarry", 4, 0, false, 15);
 	ck_add_product(6, "Meat", "Meat", "Farm", 7, 5000, true, 10);
-	ck_add_product(3, "Ladder", "Ladder", "Lumberyard", 30, 25000, true, 36);
+	ck_add_product(3, "Ladder", "Ladder", "Lumberyard", 45, 25000, true, 36);
 	ck_add_ingredient("Timber", 2);
 	ck_add_ingredient("Leather", 2);
 	ck_add_product(9, "Salt", "Salt", "Mine", 10, 0, false, 25);
@@ -99,7 +99,7 @@ void ck_data_init() {
 	ck_add_ingredient("Leather", 1);
 	ck_add_ingredient("Metal", 2);
 	ck_add_ingredient("MetalParts", 2);
-	ck_add_product(4, "FishingRod", "Fishing Rod", "Lumberyard", 41, 50000, true, 40);
+	ck_add_product(4, "FishingRod", "Fishing Rod", "Lumberyard", 62, 50000, true, 40);
 	ck_add_ingredient("Timber", 1);
 	ck_add_ingredient("Wool", 1);
 	ck_add_ingredient("MetalParts", 1);
@@ -129,21 +129,21 @@ void ck_data_init() {
 	ck_add_product(33, "Barrel", "Barrel", "Lumberyard", 55, 75000, true, 45);
 	ck_add_ingredient("Timber", 2);
 	ck_add_ingredient("MetalParts", 1);
-	ck_add_product(34, "Cart", "Cart", "Lumberyard", 150, 3000000, true, 120);
+	ck_add_product(34, "Cart", "Cart", "Lumberyard", 210, 3000000, true, 120);
 	ck_add_ingredient("Barrel", 1);
 	ck_add_ingredient("Ladder", 2);
 	ck_add_ingredient("Metal", 1);
-	ck_add_product(35, "Cheese", "Cheese", "Farm", 25, 150000, true, 30);
+	ck_add_product(35, "Cheese", "Cheese", "Farm", 40, 150000, true, 30);
 	ck_add_ingredient("Meat", 2);
 	ck_add_ingredient("Salt", 1);
 	ck_add_product(36, "Stew", "Stew", "Farm", 90, 1200000, true, 70);
 	ck_add_ingredient("Meat", 2);
 	ck_add_ingredient("Cheese", 1);
 	ck_add_ingredient("Salt", 1);
-	ck_add_product(37, "Cut Stone", "Cut Stone", "Quarry", 45, 250000, true, 60);
+	ck_add_product(37, "Cut Stone", "Cut Stone", "Quarry", 90, 250000, true, 60);
 	ck_add_ingredient("Stone", 4);
 	ck_add_ingredient("MetalParts", 1);
-	ck_add_product(38, "Marble Block", "Marble Block", "Quarry", 120, 1500000, true, 100);
+	ck_add_product(38, "Marble Block", "Marble Block", "Quarry", 260, 1500000, true, 100);
 	ck_add_ingredient("Cut Stone", 2);
 	ck_add_ingredient("Copper", 1);
 	ck_add_product(39, "Quartz", "Quartz", "Mine", 60, 600000, true, 65);
@@ -156,7 +156,7 @@ void ck_data_init() {
 	ck_add_ingredient("IronOre", 2);
 	ck_add_ingredient("Coal", 1);
 	ck_add_ingredient("Copper", 1);
-	ck_add_product(42, "Alloy", "Alloy", "Furnace", 150, 5000000, true, 120);
+	ck_add_product(42, "Alloy", "Alloy", "Furnace", 220, 5000000, true, 120);
 	ck_add_ingredient("Steel", 1);
 	ck_add_ingredient("Silver", 1);
 	ck_add_ingredient("Gold", 1);
@@ -174,7 +174,7 @@ void ck_data_init() {
 	ck_add_ingredient("Tiara", 1);
 	ck_add_ingredient("Gold", 2);
 	ck_add_ingredient("DiamondRing", 1);
-	ck_add_product(47, "Rug", "Rug", "Workshop", 180, 8000000, true, 140);
+	ck_add_product(47, "Rug", "Rug", "Workshop", 240, 8000000, true, 140);
 	ck_add_ingredient("Fabric", 3);
 	ck_add_ingredient("Wool", 1);
 	ck_add_product(48, "Gown", "Gown", "Workshop", 700, 30000000, true, 260);
@@ -849,7 +849,7 @@ void ck_data_init() {
 	ck_add_quest("Sell_RawDiamonds_10", "Sell_RawDiamonds_", 10, "MinSold", "RawDiamonds", 750000, "ProductionOutput", 2, "RawDiamonds", "Mine");
 	ck_add_quest("Sell_Salt_08", "Sell_Salt_", 8, "MinSold", "Salt", 350000, "AutomationDuration", 10, "None", "None");
 	ck_add_quest("Sell_Wool_11", "Sell_Wool_", 11, "MinSold", "Wool", 1000000, "AutomationCosts", -50, "None", "Farm");
-	ck_add_quest("Automate6", "Automate", 6, "MinAutomationCount", "None", 1000, "AutomationDuration", 5, "None", "None");
+	ck_add_quest("Automate6", "Automate", 6, "MinAutomationCount", "None", 296, "AutomationDuration", 5, "None", "None");
 	ck_add_quest("Storage2", "Storage", 2, "MinStorage", "None", 1000, "StoragePrices", -10, "None", "None");
 	ck_add_quest("Sell_GoldOre_03", "Sell_GoldOre_", 3, "MinSold", "GoldOre", 10000, "ProductionOutput", 1, "GoldOre", "Mine");
 	ck_add_quest("Sell_Leather_12", "Sell_Leather_", 12, "MinSold", "Leather", 1500000, "SalesPrice", 10, "Leather", "Farm");
@@ -974,7 +974,7 @@ void ck_data_init() {
 	ck_add_quest("Sell_Logs_01", "Sell_Logs_", 1, "MinSold", "Logs", 1000, "ExpansionAndAutomationCosts", -15, "Logs", "Lumberyard");
 	ck_add_quest("Sell_IronOre_05", "Sell_IronOre_", 5, "MinSold", "IronOre", 50000, "AutomationCosts", -15, "None", "Quarry");
 	ck_add_quest("Sell_Weapon_08", "Sell_Weapon_", 8, "MinSold", "Weapon", 350000, "AutomationDuration", 10, "None", "None");
-	ck_add_quest("Automate5", "Automate", 5, "MinAutomationCount", "None", 500, "AutomationDuration", 5, "None", "None");
+	ck_add_quest("Automate5", "Automate", 5, "MinAutomationCount", "None", 280, "AutomationDuration", 5, "None", "None");
 	ck_add_quest("Sell_Copper_07", "Sell_Copper_", 7, "MinSold", "Copper", 125000, "RecipeCost", 50, "Copper", "Furnace");
 	ck_add_quest("UseQuickBoosts5", "UseQuickBoosts", 5, "MinQuickBoostsUsed", "None", 150, "QuickBoostDuration", 5, "None", "None");
 	ck_add_quest("Sell_Stone_08", "Sell_Stone_", 8, "MinSold", "Stone", 350000, "AutomationDuration", 10, "None", "None");

@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.1, December 2026
+
+The rules are the Android build's rules again. Nothing here has been run under NVGT yet: the harness
+(`run_test.sh`) needs the runtime, so these are written to match `Game.kt` and `test_logic_fixes()`
+in `test_ck.nvgt` is the verdict to run first.
+
+- **Percentage rewards stack** instead of being added up and clamped at -90 percent, so no reward is
+  lost behind the cap, and money still never falls below one gold.
+- **Automation never goes below a hundredth of the table price**, so the site with thirty of those
+  rewards still charges something for it.
+- **The automation ladder counts slots that own automation**, not slots running this second, and ends
+  at 280 and 296, inside the 296 slots the tables price.
+- **A boost costs one minute of what it pays**, so the price follows the same count the payout does.
+- **A RefreshAll reward gives five minutes longer automation at the site it names.**
+- **A claimed step leaves the quest board**, and a reroll only offers a step he can act on.
+- **Eight crafts are repriced** so each sells for more than its ingredients; the tables were
+  regenerated from the Android game's `gamedata.json`.
+
 ## 2.0, December 2026
 
 The Android port's 0.9.22 tables, and the three fixes that change what a player earns.

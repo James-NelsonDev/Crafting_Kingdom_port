@@ -17,6 +17,7 @@ const int64 CK_STORAGE_EXTENSION_BASE_PRICE = 300;
 // the Android port caps it. A quadrillion is far past anything he can earn.
 const int64 CK_MAX_STORAGE_PRICE = 1000000000000000;
 const int CK_AUTOMATION_MINUTES = 10;
+const int CK_AUTOMATION_MINUTES_PER_REFRESH = 5;   // the RefreshAll reward, at the one site it names
 const int CK_UNITS_PER_CYCLE = 1;
 const int64 CK_REROLL_BASE_COST = 50;
 const int64 CK_BOOST_BASE_COST = 200;
@@ -178,9 +179,12 @@ bool ck_slot_producing(CkSlot@ slot) {
 
 // ---- scoped modifiers, integer percentages only -----------------------------------------------
 
+// The task types that count what he does from the moment the step opens, rather than what he
+// has. Storage, slots, gold and automation are a stock, and asking a stock to start from zero made
+// the top of the automation ladder need more automations than the game has slots.
 bool ck_accumulating(const string &in type) {
 	return type == "MinSold" or type == "MinProduced" or type == "MinQuickBoostsUsed"
-		or type == "MinTreasureChestsFound" or type == "MinResetCount" or type == "MinAutomationCount";
+		or type == "MinTreasureChestsFound" or type == "MinResetCount";
 }
 
 int64 ck_sum_for(CkState@ s, const string &in type, const string &in location, const string &in product) {
@@ -188,8 +192,11 @@ int64 ck_sum_for(CkState@ s, const string &in type, const string &in location, c
 	for (uint i = 0; i < ck_quests.length(); i++) {
 		if (!s.claims[i]) continue;
 		if (ck_quests[i].reward_type != type) continue;
-		if (location != "" and ck_quests[i].affected_location != location) continue;
-		if (product != "" and ck_quests[i].affected_product != product) continue;
+		// "None" is the data's way of saying every site or every product, the way a boost with
+		// no site applies everywhere. It used to mean no site at all, which left the bank's five
+		// percent sale price reward doing nothing anywhere.
+		if (location != "" and ck_quests[i].affected_location != location and ck_quests[i].affected_location != "None") continue;
+		if (product != "" and ck_quests[i].affected_product != product and ck_quests[i].affected_product != "None") continue;
 		total += ck_quests[i].reward_value;
 	}
 	int64 now = ck_now_ms();
@@ -206,6 +213,61 @@ int64 ck_sum_for(CkState@ s, const string &in type, const string &in location, c
 		total += ck_boosts[bi].value;
 	}
 	return total;
+}
+
+// What a stack of percentage rewards comes to, as a factor in millionths: 1_000_000 is no change,
+// 500_000 is half.
+//
+// These used to be added up and the total clamped at -90 percent, and that is what made about 220
+// of the 789 rewards worth nothing: one site's automation discounts come to -390 percent between
+// them, so every one claimed after the cap changed no number at all. A discount now applies to
+// what is left, the way stacked discounts really do, so every reward moves the number it promises
+// however many are claimed before it.
+int64 ck_factor_for(CkState@ s, const string &in type, const string &in location, const string &in product) {
+	// RecipeCost is the one type whose data says "cheaper" with a positive number, because the
+	// words have always read "fifty percent cheaper unlocking X". Every other percentage is a
+	// plain change to the number it names, so only this one is turned round.
+	int64 sign = type == "RecipeCost" ? -1 : 1;
+	int64 factor = 1000000;
+	int64 plus = 0;
+	for (uint i = 0; i < ck_quests.length(); i++) {
+		if (!s.claims[i]) continue;
+		if (ck_quests[i].reward_type != type) continue;
+		if (location != "" and ck_quests[i].affected_location != location and ck_quests[i].affected_location != "None") continue;
+		if (product != "" and ck_quests[i].affected_product != product and ck_quests[i].affected_product != "None") continue;
+		int64 v = ck_quests[i].reward_value * sign;
+		if (v >= 0) plus += v;
+		else factor = factor * (100 + v) / 100;
+	}
+	int64 now = ck_now_ms();
+	for (uint i = 0; i < s.boost_slots.length(); i++) {
+		if (s.boost_slots[i].id == "" or s.boost_slots[i].expires_at <= now) continue;
+		int bi = ck_boost_pos(s.boost_slots[i].id);
+		if (bi < 0) continue;
+		if (ck_boosts[bi].reward_type != type) continue;
+		if (ck_boosts[bi].affected_product != "None") {
+			if (product != ck_boosts[bi].affected_product) continue;
+		} else if (ck_boosts[bi].affected_location != "None") {
+			if (location != ck_boosts[bi].affected_location) continue;
+		}
+		int64 v = ck_boosts[bi].value * sign;
+		if (v >= 0) plus += v;
+		else factor = factor * (100 + v) / 100;
+	}
+	return factor * (100 + plus) / 100;
+}
+
+// A price with its stacked discounts on it, rounded down and never below one gold.
+int64 ck_apply_factor(int64 base, int64 factor) {
+	if (factor <= 0) return 1;
+	int64 v = base * factor / 1000000;
+	return v < 1 ? 1 : v;
+}
+
+// Money he receives, rounded up, so a small percentage is never worth nothing.
+int64 ck_apply_factor_up(int64 base, int64 factor) {
+	int64 v = (base * factor + 999999) / 1000000;
+	return v < 1 ? 1 : v;
 }
 
 int64 ck_clamp_pct(int64 v) {
@@ -227,16 +289,21 @@ int64 ck_apply_pct_up(int64 base, int64 percent) {
 	return v < 1 ? 1 : v;
 }
 
-int64 ck_sales_pct(CkState@ s, const string &in site) { return ck_clamp_pct(ck_sum_for(s, "SalesPrice", site, "")); }
-int64 ck_speed_pct(CkState@ s, const string &in site) { return ck_clamp_pct(ck_sum_for(s, "ProductionSpeed", site, "")); }
-int64 ck_slot_cost_pct(CkState@ s, const string &in site) {
-	return ck_clamp_pct(ck_sum_for(s, "BuildingCosts", site, "") + ck_sum_for(s, "ExpansionAndAutomationCosts", site, ""));
+// The sale-price rewards at a site as a whole percentage, which is how a reward words it.
+int64 ck_sales_pct(CkState@ s, const string &in site) { return ck_factor_for(s, "SalesPrice", site, "") / 10000 - 100; }
+
+// The extra slots' own discount and the one it shares with automation, one after the other.
+int64 ck_slot_factor(CkState@ s, const string &in site) {
+	return ck_factor_for(s, "BuildingCosts", site, "") * ck_factor_for(s, "ExpansionAndAutomationCosts", site, "") / 1000000;
 }
-int64 ck_automation_cost_pct(CkState@ s, const string &in site) {
-	return ck_clamp_pct(ck_sum_for(s, "AutomationCosts", site, "") + ck_sum_for(s, "ExpansionAndAutomationCosts", site, ""));
+
+// The extra slots' discount as a whole percentage, which is how a reward words it.
+int64 ck_slot_cost_pct(CkState@ s, const string &in site) { return ck_slot_factor(s, site) / 10000 - 100; }
+
+// The two automation discounts at a site, one after the other.
+int64 ck_automation_factor(CkState@ s, const string &in site) {
+	return ck_factor_for(s, "AutomationCosts", site, "") * ck_factor_for(s, "ExpansionAndAutomationCosts", site, "") / 1000000;
 }
-int64 ck_recipe_cost_pct(CkState@ s, const string &in product) { return ck_clamp_pct(ck_sum_for(s, "RecipeCost", "", product)); }
-int64 ck_storage_cost_pct(CkState@ s) { return ck_clamp_pct(ck_sum_for(s, "StoragePrices", "", "")); }
 int ck_output_bonus(CkState@ s, const string &in product) { return int(ck_sum_for(s, "ProductionOutput", "", product)); }
 
 int ck_automation_bonus_minutes(CkState@ s) {
@@ -269,13 +336,13 @@ int64 ck_chest_bonus_pct(CkState@ s) {
 int64 ck_sale_price(CkState@ s, int product_pos) {
 	if (product_pos < 0) return 0;
 	string site = ck_products[product_pos].location;
-	return ck_apply_pct_up(ck_products[product_pos].sale, ck_sales_pct(s, site) + s.princess_favour);
+	return ck_apply_factor_up(ck_products[product_pos].sale, ck_factor_for(s, "SalesPrice", site, "") * (100 + s.princess_favour) / 100);
 }
 
 int ck_production_time(CkState@ s, int product_pos) {
 	if (product_pos < 0) return 1;
 	string site = ck_products[product_pos].location;
-	int64 v = ck_products[product_pos].time_sec * (100 + ck_speed_pct(s, site)) / 100;
+	int64 v = ck_products[product_pos].time_sec * ck_factor_for(s, "ProductionSpeed", site, "") / 1000000;
 	return int(v < 1 ? 1 : v);
 }
 
@@ -283,7 +350,26 @@ int ck_units_per_cycle(CkState@ s, int product_pos) {
 	return CK_UNITS_PER_CYCLE + ck_output_bonus(s, ck_products[product_pos].name);
 }
 
-int ck_automation_minutes(CkState@ s) { return CK_AUTOMATION_MINUTES + ck_automation_bonus_minutes(s); }
+// The RefreshAll rewards he has claimed for one site: each one adds five minutes to every
+// automation bought there. They used to be a spoken line and nothing else.
+int ck_refresh_bonus_minutes(CkState@ s, const string &in site) {
+	if (site == "") return 0;
+	int n = 0;
+	for (uint i = 0; i < ck_quests.length(); i++) {
+		if (!s.claims[i]) continue;
+		if (ck_quests[i].reward_type != "RefreshAll") continue;
+		if (ck_quests[i].affected_location != site) continue;
+		n++;
+	}
+	return n * CK_AUTOMATION_MINUTES_PER_REFRESH;
+}
+
+int ck_automation_minutes(CkState@ s, const string &in site) {
+	return CK_AUTOMATION_MINUTES + ck_automation_bonus_minutes(s) + ck_refresh_bonus_minutes(s, site);
+}
+
+// With no site named there is no refresh bonus: those rewards belong to one site each.
+int ck_automation_minutes(CkState@ s) { return ck_automation_minutes(s, ""); }
 int ck_boost_duration_minutes(CkState@ s) { return CK_BOOST_MINUTES + ck_boost_duration_bonus(s); }
 
 int64 ck_slot_price(CkState@ s, int site_pos, int slot_index) {
@@ -293,7 +379,7 @@ int64 ck_slot_price(CkState@ s, int site_pos, int slot_index) {
 	int64 base = 1;
 	if (slot_index < int(ck_price_tables[pi].building.length())) base = ck_price_tables[pi].building[slot_index];
 	else if (ck_price_tables[pi].building.length() > 0) base = ck_price_tables[pi].building[ck_price_tables[pi].building.length() - 1];
-	return ck_apply_pct(base, ck_slot_cost_pct(s, ck_sites[site_pos].name));
+	return ck_apply_factor(base, ck_slot_factor(s, ck_sites[site_pos].name));
 }
 
 int64 ck_automation_price(CkState@ s, int site_pos, int slot_index) {
@@ -303,17 +389,21 @@ int64 ck_automation_price(CkState@ s, int site_pos, int slot_index) {
 	int64 base = 1;
 	if (slot_index < int(ck_price_tables[pi].automation.length())) base = ck_price_tables[pi].automation[slot_index];
 	else if (ck_price_tables[pi].automation.length() > 0) base = ck_price_tables[pi].automation[ck_price_tables[pi].automation.length() - 1];
-	return ck_apply_pct(base, ck_automation_cost_pct(s, ck_sites[site_pos].name));
+	// the discounts can take it a long way down, but never below a hundredth of the table price:
+	// automation at the site with the most rewards should still cost something
+	int64 lowest = (base + 99) / 100;
+	int64 discounted = ck_apply_factor(base, ck_automation_factor(s, ck_sites[site_pos].name));
+	return discounted < lowest ? lowest : discounted;
 }
 
 int64 ck_recipe_price(CkState@ s, int product_pos) {
 	if (product_pos < 0) return 0;
-	int64 v = ck_products[product_pos].recipe_price * (100 - ck_recipe_cost_pct(s, ck_products[product_pos].name)) / 100;
+	int64 v = ck_products[product_pos].recipe_price * ck_factor_for(s, "RecipeCost", "", ck_products[product_pos].name) / 1000000;
 	return v < 0 ? 0 : v;
 }
 
 int ck_storage_extension_size(CkState@ s) { return CK_STORAGE_PER_EXTENSION + 10 * s.estate_level; }
-int64 ck_storage_extension_price(CkState@ s) { return ck_apply_pct(s.next_storage_price, ck_storage_cost_pct(s)); }
+int64 ck_storage_extension_price(CkState@ s) { return ck_apply_factor(s.next_storage_price, ck_factor_for(s, "StoragePrices", "", "")); }
 
 int ck_owned_sites(CkState@ s) {
 	int n = 0;
@@ -332,9 +422,16 @@ int64 ck_reroll_cost(CkState@ s) {
 	return CK_REROLL_BASE_COST * progress * (1 + s.ascensions);
 }
 
+// What one activation costs: one minute of what the boost pays, so the price follows the same
+// count the payout does. It used to follow sites and recipes instead, which came to about three
+// thousand gold while a single activation at the top of the ladder paid two hundred and nine
+// million, so one boost row was worth the whole game.
 int64 ck_boost_cost(CkState@ s) {
-	int progress = 1 + ck_owned_sites(s) + (ck_recipe_count(s) / 8);
-	return CK_BOOST_BASE_COST * progress * (1 + s.ascensions);
+	int64 minute = ck_bag_rate(s);
+	if (minute <= 0) minute = CK_BOOST_BASE_COST;
+	// one minute of the rate for every ten minutes it runs, so the duration rewards raise the
+	// price with the payout instead of turning one minute of gold into fifty-five
+	return minute * ck_boost_duration_minutes(s) / CK_BOOST_MINUTES * (1 + s.ascensions);
 }
 
 // ---- locations --------------------------------------------------------------------------------
@@ -491,7 +588,7 @@ CkMsg@ ck_automate(CkState@ s, const string &in name, int slot_index, int64 now)
 	if (slot_index < 0 or slot_index >= int(s.locs[pos].slots.length())) return ck_msg("No such slot.", "error");
 	CkSlot@ slot = s.locs[pos].slots[slot_index];
 	if (slot.product < 0) return ck_msg("Choose a product for that slot first.", "error");
-	int minutes = ck_automation_minutes(s);
+	int minutes = ck_automation_minutes(s, name);
 	int p = slot.product;
 	if (!slot.automation_owned) {
 		int64 price = ck_automation_price(s, pos, slot_index);
