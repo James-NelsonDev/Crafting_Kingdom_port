@@ -57,7 +57,12 @@ class CityRoundTwoTest {
         assertTrue("the first row is not the heading", rows[0].isHeading)
         assertEquals(Texts.s(R.string.back_to_map), rows[1].text)
         assertEquals(
-            Texts.s(R.string.city_storage, Engine.fmt(s.storageUsed().toLong()), Engine.fmt(10_000)),
+            Texts.s(
+                R.string.city_storage,
+                Engine.fmt(s.storageUsed().toLong()),
+                Engine.fmt(10_000),
+                Engine.fmt((10_000 - s.storageUsed()).coerceAtLeast(0).toLong())
+            ),
             rows[2].text
         )
         val before = rows.take(3).sumOf { it.text.length }

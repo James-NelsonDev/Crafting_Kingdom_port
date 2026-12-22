@@ -46,40 +46,27 @@ fun estateRows(
         // the answer before the arithmetic: can this level be built now, and if not, what is missing
         items.add(
             Item(
-                when {
-                    short.isEmpty() -> Texts.s(R.string.estate_can_build)
-                    short.size == 1 -> Texts.s(
-                        R.string.estate_short_one,
-                        Texts.s(
-                            R.string.estate_short_item,
-                            Engine.fmt((short[0].second - short[0].third).toLong()),
-                            short[0].first
-                        )
-                    )
-                    else -> Texts.s(
-                        R.string.estate_short_many,
-                        short.size,
-                        short.joinToString(Texts.s(R.string.list_separator)) {
-                            Texts.s(
-                                R.string.estate_short_item,
-                                Engine.fmt((it.second - it.third).toLong()),
-                                it.first
-                            )
-                        }
-                    )
-                }
+                estateShortfallLine(
+                    short.map { it.first to (it.second - it.third).toLong() }
+                )
             )
         )
 
-        val needText = needs.joinToString(Texts.s(R.string.list_separator)) {
-            Texts.s(R.string.count_then_name, it.second, Data.displayOf(it.first))
+        // the two joined rows are a glance when a level asks for two or three goods. A level asking
+        // for six would make them a paragraph, and the row per good below already says what each
+        // one wants, what he has and what is short, so above that count the summary and the rows
+        // are the whole answer.
+        if (needs.size <= SUMMARY_NAMES) {
+            val needText = needs.joinToString(Texts.s(R.string.list_separator)) {
+                Texts.s(R.string.count_then_name, it.second, Data.displayOf(it.first))
+            }
+            items.add(Item(Texts.s(R.string.estate_needs, Engine.estateLevel(s), needText)))
+            // what he already has, so he is not left guessing until a build fails
+            val heldText = needs.mapIndexed { i, need ->
+                Texts.s(R.string.count_then_name, held.getOrElse(i) { 0 }, Data.displayOf(need.first))
+            }.joinToString(Texts.s(R.string.list_separator))
+            items.add(Item(Texts.s(R.string.estate_have, heldText)))
         }
-        items.add(Item(Texts.s(R.string.estate_needs, Engine.estateLevel(s), needText)))
-        // what he already has, so he is not left guessing until a build fails
-        val heldText = needs.mapIndexed { i, need ->
-            Texts.s(R.string.count_then_name, held.getOrElse(i) { 0 }, Data.displayOf(need.first))
-        }.joinToString(Texts.s(R.string.list_separator))
-        items.add(Item(Texts.s(R.string.estate_have, heldText)))
 
         // one row per good, so nothing is left to subtract across two lists
         for ((name, need, have) in goods) {
@@ -126,4 +113,38 @@ fun estateRows(
     items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
 
     return items
+}
+
+/** how many short goods the summary names before it counts the rest instead */
+private const val SUMMARY_NAMES = 3
+
+/**
+ * The answer to "can I build this now", in one line.
+ *
+ * One good short names it, two or three name them all, and a level asking for more than that names
+ * the first three and counts the rest, so the top of the estate screen stays a sentence instead of
+ * becoming a paragraph. Every good still has a row of its own underneath, saying what it wants,
+ * what he has and what is missing, so nothing is lost when the summary stops naming them.
+ */
+fun estateShortfallLine(short: List<Pair<String, Long>>): String = when {
+    short.isEmpty() -> Texts.s(R.string.estate_can_build)
+    short.size == 1 -> Texts.s(
+        R.string.estate_short_one,
+        Texts.s(R.string.estate_short_item, Engine.fmt(short[0].second), short[0].first)
+    )
+    short.size <= SUMMARY_NAMES -> Texts.s(
+        R.string.estate_short_many,
+        short.size,
+        short.joinToString(Texts.s(R.string.list_separator)) {
+            Texts.s(R.string.estate_short_item, Engine.fmt(it.second), it.first)
+        }
+    )
+    else -> Texts.s(
+        R.string.estate_short_more,
+        short.size,
+        short.take(SUMMARY_NAMES).joinToString(Texts.s(R.string.list_separator)) {
+            Texts.s(R.string.estate_short_item, Engine.fmt(it.second), it.first)
+        },
+        short.size - SUMMARY_NAMES
+    )
 }

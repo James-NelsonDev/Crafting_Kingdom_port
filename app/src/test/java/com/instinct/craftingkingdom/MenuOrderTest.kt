@@ -78,7 +78,15 @@ class MenuOrderTest {
         val texts = cityTexts(s)
         assertTrue("the city does not start with its heading", texts[0].startsWith("City."))
         assertEquals(back, texts[1])
-        assertEquals(Texts.s(R.string.city_storage, Engine.fmt(s.storageUsed().toLong()), Engine.fmt(1_000)), texts[2])
+        assertEquals(
+            Texts.s(
+                R.string.city_storage,
+                Engine.fmt(s.storageUsed().toLong()),
+                Engine.fmt(1_000),
+                Engine.fmt((1_000 - s.storageUsed()).coerceAtLeast(0).toLong())
+            ),
+            texts[2]
+        )
         // sell everything is the action he repeats every session, so it is the third row he reaches
         assertTrue(
             "sell everything is not the third row: ${texts[3]}",

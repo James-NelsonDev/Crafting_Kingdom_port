@@ -105,7 +105,9 @@
     <string name="nav_chest">Treasure chest on the map, holding %1$s gold. Open it</string>
     <string name="nav_options">Options, volume, notifications and save</string>
     <string name="loc_yours">%1$s, yours, %2$d slots, %3$d producing</string>
-    <string name="loc_price">%1$s, %2$s gold</string>
+    <string name="loc_price_have">%1$s, %2$s gold. You have %3$s, leaving %4$s.</string>
+    <string name="loc_price_short">%1$s, %2$s gold. You have %3$s, short by %4$s.</string>
+    <string name="loc_buy_ask">Buy the %1$s for %2$s gold? Double tap to confirm.</string>
 
     <!-- ===== one production site ===== -->
     <string name="screen_header">%1$s. %2$d slots.</string>
@@ -142,7 +144,7 @@
 
     <!-- ===== the city, where goods are sold ===== -->
     <string name="city_header">City. %1$s gold.</string>
-    <string name="city_storage">Storage, %1$s of %2$s used</string>
+    <string name="city_storage">Storage, %1$s of %2$s used, %3$s free</string>
     <string name="city_line">%1$s, %2$d in storage, %3$s gold each, %4$s for all of them.</string>
     <string name="city_line_estate">%1$s, %2$d in storage, %3$s gold each, %4$s for all of them. The estate wants %5$s of these.</string>
     <string name="city_best_sale">Best sale today: %1$s, %2$s gold base, %3$s gold now.</string>
@@ -184,6 +186,7 @@
     <string name="estate_short_one">You are short of one good: %1$s.</string>
     <string name="estate_short_many">You are short of %1$d goods: %2$s.</string>
     <string name="estate_short_item">%1$s more %2$s</string>
+    <string name="estate_short_more">You are short of %1$d goods: %2$s and %3$d more.</string>
     <string name="estate_good_short">%1$s, needs %2$s, you have %3$s, short by %4$s.</string>
     <string name="estate_good_enough">%1$s, needs %2$s, you have %3$s, enough.</string>
     <string name="estate_build_gold_enough">Build it with gold, %1$s. You have %2$s, enough</string>
@@ -451,6 +454,7 @@
     <string name="duration_second">1 second</string>
     <string name="duration_hour">1 hour</string>
     <string name="notice_line">%1$s</string>
+    <string name="line_more">There is more.</string>
     <string name="notice_quest_ready">a quest is ready to claim</string>
     <string name="notice_quests_ready">%1$d quests are ready to claim</string>
     <string name="notice_automation_done">automation has run out</string>
