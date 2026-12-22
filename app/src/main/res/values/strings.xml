@@ -65,7 +65,7 @@
     <string name="quest_reward_boost_slot">one more boost slot</string>
     <string name="quest_reward_boost_duration">%1$d minutes longer boosts</string>
     <string name="quest_reward_chest">%1$d percent more gold in chests</string>
-    <string name="quest_reward_refresh">restart all automations at %1$s</string>
+    <string name="quest_reward_refresh">five minutes longer automation at %1$s</string>
     <string name="quest_line">%1$s, for %2$s</string>
 
     <!-- ===== princess, estate, boosts, chest, ascension ===== -->

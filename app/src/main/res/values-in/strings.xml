@@ -61,7 +61,7 @@
     <string name="quest_reward_boost_slot">satu slot Peningkatan lagi</string>
     <string name="quest_reward_boost_duration">Peningkatan %1$d menit lebih lama</string>
     <string name="quest_reward_chest">emas di peti %1$d persen lebih banyak</string>
-    <string name="quest_reward_refresh">mulai ulang semua otomasi di %1$s</string>
+    <string name="quest_reward_refresh">lima menit otomasi lebih lama di %1$s</string>
     <string name="quest_line">%1$s, untuk %2$s</string>
     <string name="number_million">%1$s juta</string>
     <string name="number_billion">%1$s miliar</string>
