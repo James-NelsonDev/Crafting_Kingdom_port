@@ -109,6 +109,11 @@
     <string name="city_storage">Penyimpanan, %1$s dari %2$s terpakai</string>
     <string name="city_line">%1$s, %2$d di penyimpanan, %3$s emas per buah, %4$s untuk semuanya.</string>
     <string name="city_line_estate">%1$s, %2$d di penyimpanan, %3$s emas per buah, %4$s untuk semuanya. Perkebunan butuh %5$s.</string>
+    <string name="city_best_sale">Penjualan terbaik hari ini: %1$s, %2$s emas dasar, sekarang %3$s emas.</string>
+    <string name="city_best_sale_why">Penjualan terbaik hari ini: %1$s, %2$s emas dasar, sekarang %3$s emas. %4$s.</string>
+    <string name="city_why_quests">%1$d persen dari quest di %2$s</string>
+    <string name="city_why_princess">%1$d persen dari kemurahan putri</string>
+    <string name="city_why_boosts">%1$d persen dari peningkatan</string>
     <string name="city_sell_keep">Jual semua kecuali %1$s yang dibutuhkan perkebunan, seharga %2$s emas</string>
     <string name="city_sell_keep_none">Jual semua kecuali %1$s yang dibutuhkan perkebunan: kamu punya %2$s, jadi tidak ada yang bisa dijual</string>
     <string name="sell_all_but_estate">Jual semua kecuali yang dibutuhkan perkebunan, seharga %1$s emas</string>
@@ -137,6 +142,14 @@
     <string name="estate_needs">Tingkat %1$d perlu %2$s</string>
     <string name="estate_build_goods">Bangun dengan barangnya</string>
     <string name="estate_build_gold">Bangun dengan emas, %1$s</string>
+    <string name="estate_can_build">Kamu bisa membangun tingkat ini sekarang.</string>
+    <string name="estate_short_one">Kamu kurang satu barang: %1$s.</string>
+    <string name="estate_short_many">Kamu kurang %1$d barang: %2$s.</string>
+    <string name="estate_short_item">%1$s lagi %2$s</string>
+    <string name="estate_good_short">%1$s, perlu %2$s, kamu punya %3$s, kurang %4$s.</string>
+    <string name="estate_good_enough">%1$s, perlu %2$s, kamu punya %3$s, cukup.</string>
+    <string name="estate_build_gold_enough">Bangun dengan emas, %1$s. Kamu punya %2$s, cukup</string>
+    <string name="estate_build_gold_short">Bangun dengan emas, %1$s. Kamu punya %2$s, kurang %3$s</string>
     <string name="estate_done">Perkebunanmu sudah terbangun sepenuhnya.</string>
     <string name="estate_need">Kamu perlu %1$d %2$s di penyimpanan dan baru punya %3$d.</string>
     <string name="estate_built">Perkebunanmu sekarang tingkat %1$d. Perluasan penyimpanan kini menambah %2$d.</string>

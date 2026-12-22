@@ -145,6 +145,11 @@
     <string name="city_storage">Storage, %1$s of %2$s used</string>
     <string name="city_line">%1$s, %2$d in storage, %3$s gold each, %4$s for all of them.</string>
     <string name="city_line_estate">%1$s, %2$d in storage, %3$s gold each, %4$s for all of them. The estate wants %5$s of these.</string>
+    <string name="city_best_sale">Best sale today: %1$s, %2$s gold base, %3$s gold now.</string>
+    <string name="city_best_sale_why">Best sale today: %1$s, %2$s gold base, %3$s gold now. %4$s.</string>
+    <string name="city_why_quests">%1$d percent from quests at %2$s</string>
+    <string name="city_why_princess">%1$d percent from the princess</string>
+    <string name="city_why_boosts">%1$d percent from boosts</string>
     <string name="city_sell_keep">Sell all but the %1$s the estate wants, for %2$s gold</string>
     <string name="city_sell_keep_none">Sell all but the %1$s the estate wants: you hold %2$s, so there is nothing to sell</string>
     <string name="sell_all_but_estate">Sell everything except what the estate needs, for %1$s gold</string>
@@ -175,6 +180,14 @@
     <string name="estate_needs">Level %1$d needs %2$s</string>
     <string name="estate_build_goods">Build it with the goods</string>
     <string name="estate_build_gold">Build it with gold, %1$s</string>
+    <string name="estate_can_build">You can build this level now.</string>
+    <string name="estate_short_one">You are short of one good: %1$s.</string>
+    <string name="estate_short_many">You are short of %1$d goods: %2$s.</string>
+    <string name="estate_short_item">%1$s more %2$s</string>
+    <string name="estate_good_short">%1$s, needs %2$s, you have %3$s, short by %4$s.</string>
+    <string name="estate_good_enough">%1$s, needs %2$s, you have %3$s, enough.</string>
+    <string name="estate_build_gold_enough">Build it with gold, %1$s. You have %2$s, enough</string>
+    <string name="estate_build_gold_short">Build it with gold, %1$s. You have %2$s, short by %3$s</string>
 
     <!-- ===== boosts ===== -->
     <string name="boosts_header">Boosts. %1$d active of %2$d. Activation costs %3$s gold for %4$d minutes.</string>
