@@ -58,8 +58,8 @@ class BigNumbersOnScreensTest {
         s.estateLevelsBuilt = Data.homesteadLevels.size
         s.estateLevel = s.estateLevelsBuilt
         val header = estateRows(s, act = { }, navigate = { }).first().text
-        assertTrue("the estate does not say its ceiling: $header", header.contains("20"))
-        assertTrue("the estate does not say its extension size: $header", header.contains("300"))
+        assertTrue("the estate does not say its ceiling: $header", header.contains("40"))
+        assertTrue("the estate does not say its extension size: $header", header.contains("500"))
     }
 
     @Test

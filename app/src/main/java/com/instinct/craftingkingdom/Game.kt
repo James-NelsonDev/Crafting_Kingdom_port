@@ -47,6 +47,27 @@ object Tuning {
     const val PRINCESS_FAVOUR_PER_GIFT = 10        // designed, percent
     const val PRINCESS_FAVOUR_MAX = 50
     const val ESTATE_GOLD_MULTIPLIER = 50L         // designed: gold route costs this many times the goods' worth
+
+    /**
+     * The first estate level that pays in the deep goods and hands him a slot of his own.
+     *
+     * Levels 1 to 20 are paid in the goods the rest of the game eats; from 21 the estate asks for
+     * Regalia, Sceptre, Throne and Reliquary, which nothing else consumes, so the best chains in
+     * the game finally have a sink. Each of these levels also gives one free slot to place at a
+     * site of his choosing, which is the structural half of it: a Jeweler slot at level 40 costs
+     * about 74 million, so a level is worth more than the goods it asks for.
+     */
+    const val ESTATE_FREE_SLOT_FROM = 21
+
+    /**
+     * What each of the three daily loops is worth in factory time: the gift a whole hour, a chest
+     * half a minute, a reroll a fifth of one. Each pays the larger of its own old price and this
+     * share, so the loops stop being pocket change by the tenth hour without anything ever being
+     * lowered for a round already in play.
+     */
+    const val PRINCESS_GIFT_INCOME_SECONDS = 3600L
+    const val CHEST_INCOME_SECONDS = 30L
+    const val REROLL_INCOME_SECONDS = 20L
     const val CHEST_MIN_MS = 3 * 60_000L
     const val CHEST_MAX_MS = 8 * 60_000L
     const val CHEST_CHIME_MS = 20_000L             // how often a waiting chest announces itself
@@ -158,6 +179,8 @@ class GameState {
 
     // estate
     var estateLevelsBuilt: Int = 0
+    /** slots the estate has given him that he has not placed at a site yet */
+    var freeSlots: Int = 0
 
     // boosts: five slots, each with its own timer and its own Bag of Gold remainder
     val boostSlots: MutableList<BoostSlot> = MutableList(Tuning.BOOST_SLOTS) { BoostSlot() }
@@ -493,6 +516,93 @@ class GameState {
         return tenths * Tuning.SELL_CAP_HOURS[at] / 10L
     }
 
+    /**
+     * What the factory earns in an hour: every slot he owns set to the one good that pays best
+     * there, at the price the city pays today.
+     *
+     * The rate is the same "most of this good the factory can make an hour" the sell ladders are
+     * built on, except that it counts the slots he has actually bought rather than a full factory
+     * of thirty-six at every site, so the figure follows him up the game instead of sitting at the
+     * maximum from the first minute. The chain is what limits it: the slowest site a good passes
+     * through is the ceiling, and a site he does not own stops the chain altogether.
+     *
+     * It is cached under the things that can change it, because the map, the princess screen and
+     * every reroll row ask for it.
+     */
+    fun incomePerHour(): Long {
+        val signature = incomeSignature()
+        if (signature == incomeSignatureCached) return incomeCached
+        val value = computeIncomePerHour()
+        incomeCached = value
+        incomeSignatureCached = signature
+        return value
+    }
+
+    private var incomeCached: Long = 0L
+    private var incomeSignatureCached: String? = null
+
+    private fun incomeSignature(): String {
+        val b = StringBuilder()
+        for ((name, st) in locations) {
+            if (!st.owned) continue
+            b.append(name).append(':').append(st.slots.size).append(';')
+        }
+        return b.append(recipes.size).append('/').append(claims.size).append('/')
+            .append(princessFavour).append('/').append(boostSignature(System.currentTimeMillis()))
+            .toString()
+    }
+
+    private fun computeIncomePerHour(): Long {
+        var best = 0L
+        for (p in Data.products) {
+            if (p.needsRecipe && !recipes.contains(p.id)) continue
+            val rate = ownedRatePerHour(p.name)
+            if (rate <= NOTHING) continue
+            // the rate in whole tenths, the way the sell ladder rounds it, so no double reaches
+            // a number he is paid
+            val tenths = Math.round(rate * TENTHS)
+            if (tenths <= 0L) continue
+            val unit = salePrice(p) * unitsPerCycle(p).toLong()
+            if (unit <= 0L) continue
+            val gold = if (tenths <= Long.MAX_VALUE / unit) tenths * unit / 10L else (tenths / 10L) * unit
+            if (gold > best) best = gold
+        }
+        return best
+    }
+
+    /** the most of one good the slots he owns can turn out an hour, and nothing at all if a site in its chain is missing */
+    private fun ownedRatePerHour(product: String): Double {
+        val need = unitsNeededPer(product)
+        var slowest = NOTHING
+        for (loc in Data.locations) {
+            var seconds = NOTHING
+            for (p in Data.products) {
+                if (p.location != loc.name) continue
+                val units = need[p.name] ?: NOTHING
+                if (units == NOTHING) continue
+                seconds += units * productionTimeSec(p)
+            }
+            if (seconds <= NOTHING) continue
+            val st = locations[loc.name]
+            if (st == null || !st.owned || st.slots.isEmpty()) return NOTHING
+            val rate = st.slots.size * SECONDS_PER_HOUR / seconds
+            if (slowest == NOTHING || rate < slowest) slowest = rate
+        }
+        return slowest
+    }
+
+    /**
+     * [seconds] of that income, for the three daily loops. Worked in whole numbers, and never zero
+     * for a factory that is earning, so a share smaller than a gold still pays one.
+     */
+    fun incomeShare(seconds: Long): Long {
+        val hourly = incomePerHour()
+        if (hourly <= 0L) return 0L
+        val share = if (hourly <= Long.MAX_VALUE / seconds) hourly * seconds / 3600L
+        else hourly / 3600L * seconds
+        return max(1L, share)
+    }
+
     fun recipePrice(p: Prod): Long =
         max(0L, p.recipePrice * factorFor("RecipeCost", product = p.name) / 1_000_000L)
 
@@ -501,9 +611,16 @@ class GameState {
 
     fun storageExtensionPrice(): Long = applyFactor(nextStoragePrice, factorFor("StoragePrices"))
 
+    /**
+     * A reroll costs its own designed price or a fifth of a minute of what the factory earns,
+     * whichever is larger. The designed price is fifty gold times his progress, which is a real
+     * decision in the first hour and about 775 by the end of the ladder, while the factory by then
+     * earns millions an hour: the reroll has to keep costing something he notices.
+     */
     fun rerollCost(): Long {
         val progress = 1 + locations.values.count { it.owned } + (recipes.size / 8)
-        return Tuning.REROLL_BASE_COST * progress * (1 + ascensions)
+        val designed = Tuning.REROLL_BASE_COST * progress * (1 + ascensions)
+        return max(designed, incomeShare(Tuning.REROLL_INCOME_SECONDS))
     }
 
     // ---- persistence ----------------------------------------------------------------------
@@ -552,6 +669,7 @@ class GameState {
         o.put("princessLastGiftDay", princessLastGiftDay)
         o.put("princessFavour", princessFavour)
         o.put("estateLevelsBuilt", estateLevelsBuilt)
+        o.put("freeSlots", freeSlots)
         o.put("chestAt", chestAt)
         o.put("chestGold", chestGold)
         o.put("chestIndex", chestIndex)
@@ -574,7 +692,7 @@ class GameState {
          * the key itself; 3 adds the open time, the best gold and the time played. Bump this
          * whenever the shape changes, and add the step to [migrate].
          */
-        const val SAVE_VERSION = 3
+        const val SAVE_VERSION = 4
 
         fun versionOf(o: JSONObject): Int = o.optInt("version", 1)
 
@@ -589,6 +707,7 @@ class GameState {
                 save = when (version) {
                     1 -> migrateFrom1(save)
                     2 -> migrateFrom2(save)
+                    3 -> migrateFrom3(save)
                     else -> save
                 }
                 version++
@@ -611,6 +730,16 @@ class GameState {
         private fun migrateFrom2(o: JSONObject): JSONObject {
             if (!o.has("bestGold")) o.put("bestGold", o.optLong("gold", Tuning.START_GOLD))
             o.put("version", 3)
+            return o
+        }
+
+        /**
+         * 3 to 4: the free slots the deep estate levels hand out. A save from before them has none
+         * waiting and nothing to rewrite, so the step only stamps the shape.
+         */
+        private fun migrateFrom3(o: JSONObject): JSONObject {
+            if (!o.has("freeSlots")) o.put("freeSlots", 0)
+            o.put("version", 4)
             return o
         }
 
@@ -664,6 +793,8 @@ class GameState {
             s.princessLastGiftDay = o.optLong("princessLastGiftDay", 0L)
             s.princessFavour = o.optInt("princessFavour", 0)
             s.estateLevelsBuilt = o.optInt("estateLevelsBuilt", 0)
+            // a save from before the deep levels has none waiting, which is what a default of none says
+            s.freeSlots = o.optInt("freeSlots", 0)
             s.estateLevel = s.estateLevelsBuilt
             s.chestAt = o.optLong("chestAt", 0L)
             s.chestGold = o.optLong("chestGold", 0L)
@@ -1355,7 +1486,16 @@ object Engine {
 
     private fun utcDay(now: Long): Long = now / 86_400_000L
 
-    fun princessGift(s: GameState): Long = Tuning.PRINCESS_GIFT_BASE * (s.princessStamp + 1)
+    /**
+     * The gift is a hundred gold times the gifts he has taken, or an hour of what the factory earns,
+     * whichever is larger. By the tenth hour the first is a couple of thousand and the factory is
+     * making millions, so the day's gift has to follow the factory or it stops being a reason to
+     * open the game. Nothing is ever lowered: the old amount is still the floor.
+     */
+    fun princessGift(s: GameState): Long = max(
+        Tuning.PRINCESS_GIFT_BASE * (s.princessStamp + 1),
+        s.incomeShare(Tuning.PRINCESS_GIFT_INCOME_SECONDS)
+    )
 
     fun princessCanClaim(s: GameState, now: Long): Boolean = utcDay(now) > s.princessLastGiftDay
 
@@ -1417,8 +1557,55 @@ object Engine {
         }
         s.estateLevelsBuilt++
         s.estateLevel = s.estateLevelsBuilt
-        return Msg(R.string.estate_built, listOf(s.estateLevelsBuilt, s.storageExtensionSize()), "new_building")
+        return estateBuiltMessage(s)
     }
+
+    /**
+     * What to say about the level he has just built. From level 21 the estate hands him a free slot
+     * as well, so the sentence has to say it: a slot he is owed and never told about is a slot he
+     * never places.
+     */
+    private fun estateBuiltMessage(s: GameState, paidGold: String? = null): Msg {
+        if (s.estateLevelsBuilt >= Tuning.ESTATE_FREE_SLOT_FROM) s.freeSlots++
+        val givesASlot = s.estateLevelsBuilt >= Tuning.ESTATE_FREE_SLOT_FROM
+        return when {
+            paidGold != null && givesASlot -> Msg(
+                R.string.estate_gold_paid_with_slot,
+                listOf(paidGold, s.estateLevelsBuilt, s.freeSlots),
+                "new_building"
+            )
+            paidGold != null -> Msg(R.string.estate_gold_paid, listOf(paidGold, s.estateLevelsBuilt), "new_building")
+            givesASlot -> Msg(
+                R.string.estate_built_with_slot,
+                listOf(s.estateLevelsBuilt, s.storageExtensionSize(), s.freeSlots),
+                "new_building"
+            )
+            else -> Msg(R.string.estate_built, listOf(s.estateLevelsBuilt, s.storageExtensionSize()), "new_building")
+        }
+    }
+
+    /**
+     * Puts one of the slots the estate has given him at a site he chooses. It costs nothing: the
+     * level paid for it. The slot is a normal slot from then on, so it can be set to a product,
+     * automated and counted by the slot quests.
+     */
+    fun placeFreeSlot(s: GameState, site: String): Msg {
+        if (s.freeSlots <= 0) return Msg(R.string.estate_slot_none, sound = "error")
+        val loc = Data.location(site) ?: return Msg(R.string.unknown_place, sound = "error")
+        val st = s.loc(site)
+        if (!st.owned) return Msg(R.string.estate_slot_unowned, listOf(Data.siteName(site)), "error")
+        st.slots.add(Slot())
+        st.expansions++
+        s.freeSlots--
+        return Msg(
+            R.string.estate_slot_placed,
+            listOf(st.slots.size, Data.siteName(loc.name), s.freeSlots),
+            "new_building"
+        )
+    }
+
+    /** the slots the estate has given him and he has not placed yet */
+    fun freeSlots(s: GameState): Int = s.freeSlots
 
     fun buildEstateWithGold(s: GameState): Msg {
         val req = estateRequirements(s) ?: return Msg(R.string.estate_done, sound = "error")
@@ -1427,7 +1614,7 @@ object Engine {
         s.gold -= cost
         s.estateLevelsBuilt++
         s.estateLevel = s.estateLevelsBuilt
-        return Msg(R.string.estate_gold_paid, listOf(fmt(cost), s.estateLevelsBuilt), "new_building")
+        return estateBuiltMessage(s, paidGold = fmt(cost))
     }
 
     // ---- boosts ---------------------------------------------------------------------------
@@ -1533,7 +1720,12 @@ object Engine {
     private fun scheduleChest(s: GameState, now: Long) {
         val span = Tuning.CHEST_MAX_MS - Tuning.CHEST_MIN_MS
         s.chestAt = now + Tuning.CHEST_MIN_MS + if (span > 0) Random.nextLong(span) else 0L
-        s.chestGold = (200L + Random.nextLong(800L)) * (1 + s.ascensions)
+        // the round's own price, or half a minute of what the factory earns, whichever is larger:
+        // a chest that pays less than a slot makes in half a minute is not worth the walk
+        s.chestGold = max(
+            (200L + Random.nextLong(800L)) * (1 + s.ascensions),
+            s.incomeShare(Tuning.CHEST_INCOME_SECONDS)
+        )
         s.chestIndex = Random.nextInt(0, 11)
     }
 
