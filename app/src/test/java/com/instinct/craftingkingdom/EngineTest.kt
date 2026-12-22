@@ -481,7 +481,7 @@ class QuestBoardTest {
     }
 
     @Test
-    fun completedStepsStayOnTheLadder() {
+    fun aClaimedStepLeavesTheBoardAndTheNextOneTakesItsPlace() {
         val s = GameState()
         s.gold = 100_000_000
         Engine.openLocation(s, "Lumberyard")
@@ -492,12 +492,10 @@ class QuestBoardTest {
         Engine.claim(s, first.id)
 
         val ladder = Engine.questBoard(s, "Selling").filter { it.first.group == "Sell_Logs_" }
-        // the claimed step is still there, and the next one sits under it
-        assertEquals(2, ladder.size)
-        assertTrue(ladder[0].second)             // completed
-        assertEquals(0, ladder[0].first.index)
-        assertFalse(ladder[1].second)            // in progress
-        assertEquals(1, ladder[1].first.index)
+        // the claimed step is gone and the next one is all that is left of that chain
+        assertEquals(1, ladder.size)
+        assertFalse(ladder[0].second)
+        assertEquals(1, ladder[0].first.index)
     }
 
     @Test

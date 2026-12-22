@@ -9,8 +9,8 @@ import java.io.File
 
 /**
  * Every automated slot keeps its own timer, the way the original does. One running out stops that
- * slot and leaves the others running on their own minutes, and the automation quests count one fewer
- * because one fewer is running.
+ * slot and leaves the others running on their own minutes. What the automation quests count is the
+ * slots that own automation, so a timer running out does not take a slot back off the ladder.
  */
 class AutomationTimersTest {
 
@@ -62,12 +62,15 @@ class AutomationTimersTest {
     }
 
     @Test
-    fun theQuestCountDropsByExactlyOne() {
+    fun aSlotThatRunsOutKeepsItsAutomationOnTheQuestCount() {
+        // the count is slots that own automation, not slots busy this second: a slot keeps its
+        // automation through every cycle and every stop, and a running-out timer used to take it
+        // back off the ladder
         val s = twoAutomatedSlots()
         val quest = Data.quests.first { it.taskType == "MinAutomationCount" }
         assertEquals("both slots should be counted", 2L, Engine.rawProgress(s, quest))
         Engine.tick(s, now + 11 * minute)
-        assertEquals("one expiring changed the count by more than one", 1L, Engine.rawProgress(s, quest))
+        assertEquals("a slot that stopped counting lost its automation", 2L, Engine.rawProgress(s, quest))
     }
 
     @Test

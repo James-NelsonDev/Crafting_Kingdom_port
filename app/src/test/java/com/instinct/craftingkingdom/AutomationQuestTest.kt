@@ -1,0 +1,95 @@
+package com.instinct.craftingkingdom
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+
+/**
+ * The automation ladder counted the slots running automation at that moment, not the slots that own
+ * it, so it fell back every time a timer ran out. The game has 296 slots in all, so the steps at
+ * 150, 250, 500 and 1,000 could never be reached, and every one of them carries five more minutes
+ * of automation: the top of the ladder was dead content. What counts now is Slot.automationOwned,
+ * which the save already holds.
+ */
+class AutomationQuestTest {
+
+    private val now = 1_000_000_000_000L
+    private val minute = 60_000L
+
+    @Before
+    fun setUp() {
+        TestStrings.install()
+        Data.loadFromText(File("src/main/assets/gamedata.json").readText())
+    }
+
+    private fun steps(): List<QuestDef> =
+        Data.quests.filter { it.taskType == "MinAutomationCount" }.sortedBy { it.taskValue }
+
+    private fun stateWithSlots(slots: Int): GameState {
+        val s = GameState()
+        s.gold = 1_000_000_000_000L
+        Engine.openLocation(s, "Lumberyard")
+        val st = s.loc("Lumberyard")
+        while (st.slots.size < slots) Engine.buySlot(s, "Lumberyard")
+        for (i in 0 until slots) {
+            Engine.selectProduct(s, "Lumberyard", i, 1) // Logs
+            Engine.automate(s, "Lumberyard", i, now)
+        }
+        return s
+    }
+
+    @Test
+    fun aSlotThatOwnsAutomationCountsEvenWhenItsTimerHasRunOut() {
+        val s = stateWithSlots(4)
+        val q = steps().first()
+        assertEquals("four automated slots should count", 4L, Engine.rawProgress(s, q))
+        // every one of them stops: the minutes he bought are gone, the automation is not
+        Engine.tick(s, now + 120 * minute)
+        assertEquals("a stopped slot took its automation back off the ladder", 4L, Engine.rawProgress(s, q))
+    }
+
+    @Test
+    fun aSlotProducingByHandIsNotAnAutomation() {
+        val s = GameState()
+        s.gold = 1_000_000L
+        Engine.openLocation(s, "Lumberyard")
+        Engine.selectProduct(s, "Lumberyard", 0, 1)
+        Engine.startProduction(s, "Lumberyard", 0, now)
+        val q = steps().first()
+        assertEquals("a hand started cycle counted as automation", 0L, Engine.rawProgress(s, q))
+    }
+
+    @Test
+    fun theSlotsOfEverySiteCount() {
+        val s = GameState()
+        s.gold = 1_000_000_000_000L
+        for (site in listOf("Lumberyard", "Farm", "Quarry")) {
+            Engine.openLocation(s, site)
+            val st = s.loc(site)
+            Engine.selectProduct(s, site, 0, Data.productsFor(site).first().id)
+            Engine.automate(s, site, 0, now)
+            assertEquals("the site was not automated", 1, st.slots.count { it.automationOwned })
+        }
+        assertEquals("the sites were not added up", 3L, Engine.rawProgress(s, steps().first()))
+    }
+
+    @Test
+    fun everyStepOfTheLadderCanBeReached() {
+        // the top step asks for a thousand automated slots. The tables price 36 slots per site
+        // (8 defaults plus 288 prices), and the engine keeps selling past that at the last table
+        // price, so the ladder can be climbed all the way with gold
+        val top = steps().maxBy { it.taskValue }
+        assertEquals("the ladder changed shape", 1_000L, top.taskValue)
+        val s = stateWithSlots(1_000)
+        assertEquals(1_000L, Engine.rawProgress(s, top))
+        assertTrue("the top automation step is still out of reach", Engine.isComplete(s, top))
+        for (q in steps()) assertTrue("${q.id} is out of reach", Engine.isComplete(s, q))
+    }
+
+    @Test
+    fun theLadderStartsWhereItAlwaysDid() {
+        assertEquals(listOf(5L, 25L, 50L, 150L, 250L, 500L, 1_000L), steps().map { it.taskValue })
+    }
+}

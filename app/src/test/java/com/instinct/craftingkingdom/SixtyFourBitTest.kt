@@ -71,6 +71,8 @@ class SixtyFourBitTest {
         val s = GameState()
         s.claims.addAll(Data.quests.filter { it.taskType == "MinMoneyInBank" && it.rewardType == "InstantMoney" }.map { it.id })
         val boost = Data.boosts.first { it.rewardType == "InstantMoney" }
+        // an activation now costs a minute of the rate, so give him that much before he buys one
+        s.gold = Engine.boostCost(s)
         Engine.activateBoost(s, 0, boost.id, now)
         s.gold = 0
         // tick every second for a minute, the way the app does
