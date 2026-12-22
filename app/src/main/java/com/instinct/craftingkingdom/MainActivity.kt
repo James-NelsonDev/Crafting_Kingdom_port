@@ -37,6 +37,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -92,6 +93,32 @@ object TypedAmount {
  */
 class LastSaid {
     var at: Long = 0L
+}
+
+/**
+ * Buying a site is the largest purchase in the game: the Jeweler is 30,000,000 gold against 1,000
+ * for the Lumberyard, and it used to happen on one double tap with no confirmation and no "you
+ * have". It takes two taps the way ascending and loading a save already do: the first arms that
+ * site's row and the second buys it. Arming a second site moves the arming there rather than
+ * buying the first, and leaving the map cancels it.
+ */
+class SiteGuard {
+    var armed: String? = null
+        private set
+
+    /** true on the tap that buys: the second tap on the site that is already armed */
+    fun tap(name: String): Boolean {
+        if (armed == name) {
+            armed = null
+            return true
+        }
+        armed = name
+        return false
+    }
+
+    fun cancel() {
+        armed = null
+    }
 }
 
 /** One spoken line on a screen. The same list drives TalkBack and the built-in voice. */
@@ -343,6 +370,8 @@ fun App(speech: Speech, sound: Sound) {
     var ascendRevision by remember { mutableIntStateOf(0) }
     val importGuard = remember { AscendGuard() }
     var importRevision by remember { mutableIntStateOf(0) }
+    val buyGuard = remember { SiteGuard() }
+    var buyRevision by remember { mutableIntStateOf(0) }
     var focusedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var selectedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     // the one sentence a new player gets on the map heading, kept on the phone so it survives a
@@ -369,22 +398,29 @@ fun App(speech: Speech, sound: Sound) {
     }
     // when the last line went out, so the cue never lands on top of one
     val lastSaid = remember { LastSaid() }
+    // when he last touched the screen. A routine line is held while he is still playing, because a
+    // line being spoken is his own tap's answer queued behind it
+    var lastTapAt by remember { mutableLongStateOf(0L) }
+    fun tapped() {
+        lastTapAt = System.currentTimeMillis()
+    }
 
     /**
      * A message that has just happened: it goes to the screen reader as an announcement, straight
      * away and without moving its focus, and it stays in the line at the top of the screen so he
      * can read it again. With no screen reader running the app says it itself.
      */
-    fun speakNow(text: String) {
+    fun speakNow(text: String, spoken: String = text) {
         if (text.isBlank()) return
+        // the row keeps the whole line; only what is said out loud may be shorter than it
         announcement = text
         lastSaid.at = System.currentTimeMillis()
         // the announcement goes out whenever any accessibility service is listening
-        announcer.announce(text)
+        announcer.announce(spoken)
         // and the app speaks for itself when there is no screen reader to do it, which is also what
         // covers a service that is enabled but is not a screen reader
-        if (Announcement.route(text, screenReaderOn = !selfVoiced) == AnnounceRoute.SELF_VOICE) {
-            speech.speak(text)
+        if (Announcement.route(spoken, screenReaderOn = !selfVoiced) == AnnounceRoute.SELF_VOICE) {
+            speech.speak(spoken)
         }
     }
 
@@ -405,12 +441,15 @@ fun App(speech: Speech, sound: Sound) {
         speakNow(text)
     }
 
-    LaunchedEffect(routine) {
+    LaunchedEffect(routine, lastTapAt) {
         val held = routine ?: return@LaunchedEffect
-        delay(Announcement.ROUTINE_HOLD_MS)
+        // every tap restarts this wait, so a routine line is said when he stops and never between
+        // his tap and its answer
+        val wait = Announcement.holdMs(Urgency.LATER, System.currentTimeMillis() - lastTapAt)
+        if (wait > 0L) delay(wait)
         if (routine == held) {
             routine = null
-            speakNow(held)
+            speakNow(held, Announcement.cap(held))
         }
     }
 
@@ -587,7 +626,7 @@ fun App(speech: Speech, sound: Sound) {
     }
 
     val items: List<Item> = remember(
-        revision, screen, questCategory, codexSection, codexSite, ascendRevision, importRevision, onboardStep,
+        revision, screen, questCategory, codexSection, codexSite, ascendRevision, importRevision, buyRevision, onboardStep,
         // the Sell row quotes the typed amount, so the rows are rebuilt as he types
         TypedAmount.value
     ) {
@@ -611,6 +650,11 @@ fun App(speech: Speech, sound: Sound) {
                 importGuard.cancel()
                 importRevision++
             },
+            buyArmed = buyGuard.armed,
+            buyTap = { name ->
+                if (buyGuard.tap(name)) act(Engine.openLocation(state, name))
+                buyRevision++
+            },
             selectCategory = { c -> questCategory = c; revision++ },
             exportSave = ::exportSave,
             importSave = ::importSave,
@@ -619,7 +663,10 @@ fun App(speech: Speech, sound: Sound) {
             previewSound = { sound.play("click") },
             navigate = { s -> sound.play("popup_open"); stack = stack + s },
             amount = { TypedAmount.value },
-            setAmount = { TypedAmount.value = it },
+            setAmount = {
+                tapped()
+                TypedAmount.value = it
+            },
             codex = CodexNav(
                 section = codexSection,
                 site = codexSite,
@@ -665,7 +712,10 @@ fun App(speech: Speech, sound: Sound) {
         // pressed load
         ascendGuard.cancel()
         importGuard.cancel()
+        // a site armed for purchase is disarmed by walking away, like the two above
+        buyGuard.cancel()
         ascendRevision++
+        buyRevision++
     }
 
     LaunchedEffect(focusIndex, items.size, screen) {
@@ -722,7 +772,7 @@ fun App(speech: Speech, sound: Sound) {
             }
             .pointerInput(selfVoiced, items, focusIndex) {
                 if (!selfVoiced) return@pointerInput
-                detectTapGestures(onDoubleTap = { items.getOrNull(focusIndex)?.action?.invoke() })
+                detectTapGestures(onDoubleTap = { tapped(); items.getOrNull(focusIndex)?.action?.invoke() })
             }
     ) {
         // The last thing that happened, kept on screen so it can be read again. It is said by the
@@ -751,6 +801,7 @@ fun App(speech: Speech, sound: Sound) {
                                 steps = ((a.max - a.min) / a.step) - 1
                             )
                             setProgress { target ->
+                                tapped()
                                 val stepped = (((target.roundToInt() - a.min).toFloat() / a.step).roundToInt() * a.step) + a.min
                                 val v = stepped.coerceIn(a.min, a.max)
                                 a.onChange(v)
@@ -764,6 +815,7 @@ fun App(speech: Speech, sound: Sound) {
                                 detectDragGestures { change, drag ->
                                     change.consume()
                                     if (abs(drag.y) > 24f) {
+                                        tapped()
                                         val down = drag.y > 0
                                         val next = (if (down) a.value - a.step else a.value + a.step)
                                             .coerceIn(a.min, a.max)
@@ -818,6 +870,7 @@ fun App(speech: Speech, sound: Sound) {
             } else if (item.action != null) {
                 TextButton(
                     onClick = {
+                        tapped()
                         if (selfVoiced) focusIndex = index
                         if (item.slotIndex >= 0) selectedSlot = item.locationName to item.slotIndex
                         item.action.invoke()
@@ -994,7 +1047,9 @@ fun mapRows(
     now: Long,
     act: (Msg) -> Unit,
     navigate: (Screen) -> Unit,
-    onboard: Int = Onboarding.DONE
+    onboard: Int = Onboarding.DONE,
+    buyArmed: String? = null,
+    buyTap: (String) -> Unit = {}
 ): List<Item> {
     val items = mutableListOf<Item>()
     items.add(
@@ -1066,10 +1121,44 @@ fun mapRows(
                     navigate(Screen.Location(name))
                 }
             )
+        } else if (buyArmed == name) {
+            // the second tap: the row asks the price once more before it spends it
+            items.add(
+                Item(Texts.s(R.string.loc_buy_ask, Data.siteName(name), Engine.fmt(loc.unlock))) {
+                    buyTap(name)
+                }
+            )
+        } else if (s.gold < loc.unlock) {
+            // he cannot afford it, so the row answers him on the tap he made instead of arming a
+            // purchase that could only fail
+            items.add(
+                Item(
+                    Texts.s(
+                        R.string.loc_price_short,
+                        Data.siteName(name),
+                        Engine.fmt(loc.unlock),
+                        Engine.fmt(s.gold),
+                        Engine.fmt(loc.unlock - s.gold)
+                    )
+                ) {
+                    act(Engine.openLocation(s, name))
+                }
+            )
         } else {
-            items.add(Item(Texts.s(R.string.loc_price, Data.siteName(name), Engine.fmt(loc.unlock))) {
-                act(Engine.openLocation(s, name))
-            })
+            // what it costs and what he will have left, and the first tap only arms it
+            items.add(
+                Item(
+                    Texts.s(
+                        R.string.loc_price_have,
+                        Data.siteName(name),
+                        Engine.fmt(loc.unlock),
+                        Engine.fmt(s.gold),
+                        Engine.fmt(s.gold - loc.unlock)
+                    )
+                ) {
+                    buyTap(name)
+                }
+            )
         }
     }
 
@@ -1368,7 +1457,9 @@ fun buildItems(
     newerVersion: Int? = null,
     playAnyway: () -> Unit = {},
     exitApp: () -> Unit = {},
-    onboard: Int = Onboarding.DONE
+    onboard: Int = Onboarding.DONE,
+    buyArmed: String? = null,
+    buyTap: (String) -> Unit = {}
 ): List<Item> {
     val items = mutableListOf<Item>()
     val now = System.currentTimeMillis()
@@ -1382,7 +1473,7 @@ fun buildItems(
             items.add(Item(Texts.s(R.string.save_newer_back, v)) { exitApp() })
         }
 
-        is Screen.Map -> items.addAll(mapRows(s, now, act, navigate, onboard))
+        is Screen.Map -> items.addAll(mapRows(s, now, act, navigate, onboard, buyArmed, buyTap))
 
         is Screen.Location -> items.addAll(locationRows(s, screen.name, now, act, navigate))
 

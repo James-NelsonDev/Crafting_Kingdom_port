@@ -19,7 +19,48 @@ object Announcement {
     /** how long a line about something that happened on its own waits for a quiet moment */
     const val ROUTINE_HOLD_MS = 3_000L
 
-    fun holdMs(urgency: Urgency): Long = if (urgency == Urgency.LATER) ROUTINE_HOLD_MS else 0L
+    /**
+     * How long he has to have left the screen alone before a routine line is spoken.
+     *
+     * Every line goes out as an announcement, and a screen reader says announcements one after
+     * another, so a line being spoken is a tap's answer queued behind it. A routine line is 42 to
+     * 100 characters, which is two and a half to seven seconds of waiting for the answer to his own
+     * tap. The line about something that happened on its own is therefore held while he is still
+     * playing, instead of being said three seconds after the event whatever he is doing.
+     */
+    const val QUIET_MS = 5_000L
+
+    /** the longest a routine line is allowed to be when it is spoken; the row keeps all of it */
+    const val ROUTINE_MAX_CHARS = 60
+
+    /**
+     * How long this line still has to wait, given how long he has been quiet. Anything he did
+     * himself waits for nothing. A routine line waits out the rest of [QUIET_MS], and with no
+     * activity to go on it waits the flat [ROUTINE_HOLD_MS].
+     */
+    fun holdMs(urgency: Urgency, quietMs: Long = ROUTINE_HOLD_MS): Long =
+        if (urgency == Urgency.NOW) 0L else (QUIET_MS - quietMs).coerceIn(0L, QUIET_MS)
+
+    /**
+     * The spoken form of a routine line: the whole line when it fits, and the part of it that does
+     * when it does not, cut at a sentence, then a clause, then a word, and closed with a short
+     * marker so he knows the row above holds the rest. A line is only ever shortened for speaking:
+     * the row keeps every word of it, so nothing is lost.
+     */
+    fun cap(text: String, max: Int = ROUTINE_MAX_CHARS): String {
+        if (text.length <= max) return text
+        val head = text.take(max)
+        val more = Texts.s(R.string.line_more)
+        val sentence = head.lastIndexOf(". ").takeIf { it > 0 }?.plus(1)
+        if (sentence != null) return head.substring(0, sentence).trimEnd() + " " + more
+        val clause = maxOf(head.lastIndexOf("; "), head.lastIndexOf(", ")).takeIf { it > 0 }
+        if (clause != null) {
+            return head.substring(0, clause).trimEnd(' ', ',', ';', ':') + ". " + more
+        }
+        val word = head.lastIndexOf(' ')
+        val body = if (word > 0) head.substring(0, word) else head
+        return body.trimEnd(' ', ',', ';', ':') + ". " + more
+    }
 
     fun route(text: String, screenReaderOn: Boolean): AnnounceRoute = when {
         text.isBlank() -> AnnounceRoute.NONE

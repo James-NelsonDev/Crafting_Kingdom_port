@@ -141,7 +141,9 @@ fun cityRows(
             Texts.s(
                 R.string.city_storage,
                 Engine.fmt(s.storageUsed().toLong()),
-                Engine.fmt(s.storageCap.toLong())
+                Engine.fmt(s.storageCap.toLong()),
+                // what is left of the store, so a full store is not a subtraction in his head
+                Engine.fmt((s.storageCap - s.storageUsed()).coerceAtLeast(0).toLong())
             )
         )
     )

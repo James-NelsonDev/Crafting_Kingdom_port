@@ -75,7 +75,9 @@
     <string name="nav_chest">Peti harta karun di peta, berisi %1$s emas. Buka</string>
     <string name="nav_options">Pilihan, volume, notifikasi dan simpan</string>
     <string name="loc_yours">%1$s, milikmu, %2$d slot, %3$d memproduksi</string>
-    <string name="loc_price">%1$s, %2$s emas</string>
+    <string name="loc_price_have">%1$s, %2$s emas. Kamu punya %3$s, sisa %4$s.</string>
+    <string name="loc_price_short">%1$s, %2$s emas. Kamu punya %3$s, kurang %4$s.</string>
+    <string name="loc_buy_ask">Beli %1$s seharga %2$s emas? Ketuk dua kali untuk memastikan.</string>
     <string name="screen_header">%1$s. %2$d slot.</string>
     <string name="slot_empty">Slot %1$d, kosong, pilih produk</string>
     <string name="slot_idle">Slot %1$d, %2$s, menganggur</string>
@@ -106,7 +108,7 @@
     <string name="picker_need_count">%1$d %2$s lagi</string>
     <string name="picker_join">%1$s. %2$s</string>
     <string name="city_header">Kota. %1$s emas.</string>
-    <string name="city_storage">Penyimpanan, %1$s dari %2$s terpakai</string>
+    <string name="city_storage">Penyimpanan, %1$s dari %2$s terpakai, %3$s kosong</string>
     <string name="city_line">%1$s, %2$d di penyimpanan, %3$s emas per buah, %4$s untuk semuanya.</string>
     <string name="city_line_estate">%1$s, %2$d di penyimpanan, %3$s emas per buah, %4$s untuk semuanya. Perkebunan butuh %5$s.</string>
     <string name="city_best_sale">Penjualan terbaik hari ini: %1$s, %2$s emas dasar, sekarang %3$s emas.</string>
@@ -146,6 +148,7 @@
     <string name="estate_short_one">Kamu kurang satu barang: %1$s.</string>
     <string name="estate_short_many">Kamu kurang %1$d barang: %2$s.</string>
     <string name="estate_short_item">%1$s lagi %2$s</string>
+    <string name="estate_short_more">Kamu kurang %1$d barang: %2$s dan %3$d lagi.</string>
     <string name="estate_good_short">%1$s, perlu %2$s, kamu punya %3$s, kurang %4$s.</string>
     <string name="estate_good_enough">%1$s, perlu %2$s, kamu punya %3$s, cukup.</string>
     <string name="estate_build_gold_enough">Bangun dengan emas, %1$s. Kamu punya %2$s, cukup</string>
@@ -419,6 +422,7 @@
     <string name="duration_second">1 detik</string>
     <string name="duration_hour">1 jam</string>
     <string name="notice_line">%1$s</string>
+    <string name="line_more">Ada lagi.</string>
     <string name="notice_quest_ready">sebuah quest siap diambil</string>
     <string name="notice_quests_ready">%1$d quest siap diambil</string>
     <string name="notice_automation_done">otomasi sudah habis</string>
