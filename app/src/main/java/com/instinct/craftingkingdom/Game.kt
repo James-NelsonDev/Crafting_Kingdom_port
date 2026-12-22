@@ -39,6 +39,37 @@ object Tuning {
     const val CHEST_MIN_MS = 3 * 60_000L
     const val CHEST_MAX_MS = 8 * 60_000L
     const val CHEST_CHIME_MS = 20_000L             // how often a waiting chest announces itself
+
+    /**
+     * The hours of factory time each step of a sell chain is allowed, for steps 4 to 13.
+     *
+     * Every chain used to ask for the same 2,000,000 units at its top step whatever the good, so the
+     * last step of Reliquary was 1,993 days of continuous production and Crown 810. A target like
+     * that is not long, it is unreachable. Each step now asks for what the factory can make in these
+     * hours, and never for more than it asked before, so every target that was reachable still is.
+     * A whole chain is 422 hours of factory time, about eighteen days of continuous play.
+     */
+    val SELL_CAP_HOURS = intArrayOf(2, 4, 8, 16, 24, 32, 48, 64, 96, 128)
+    const val SELL_CAP_FROM_STEP = 4
+
+    /**
+     * The factory a product's maximum rate is measured against: 36 slots at every site, which is
+     * where the slot tables end. The rate is what the whole factory turns out making nothing but
+     * that one good, chain and all.
+     */
+    const val FACTORY_SLOTS = 36
+
+    /** the last slot a site's price table names; every slot above it is priced off that one */
+    const val SLOT_TABLE_END = 36
+
+    /** each slot above the table costs this much more than the one below it */
+    const val SLOT_GROWTH = 1.5
+
+    /**
+     * The slot price stops here rather than running past what a 64 bit number holds. It is far past
+     * anything he can earn, so the ceiling is the money, not the slot count.
+     */
+    const val MAX_SLOT_PRICE = 1_000_000_000_000_000_000L
 }
 
 data class Slot(
@@ -337,16 +368,116 @@ class GameState {
 
     fun slotPrice(locName: String, slotIndex: Int): Long {
         val table = Data.priceTables[locName] ?: return 1L
-        val base = table.buildingPrices.getOrNull(slotIndex) ?: table.buildingPrices.lastOrNull() ?: 1L
-        return applyFactor(base, slotFactor(locName))
+        return applyFactor(priceAboveTable(table.buildingPrices, slotIndex), slotFactor(locName))
     }
 
     fun automationPrice(locName: String, slotIndex: Int): Long {
         val table = Data.priceTables[locName] ?: return 1L
-        val base = table.automationPrices.getOrNull(slotIndex) ?: table.automationPrices.lastOrNull() ?: 1L
+        val base = priceAboveTable(table.automationPrices, slotIndex)
         // the discounts can take it a long way down, but never below a hundredth of the table
         // price: automation at the site with the most rewards should still cost something
         return max((base + 99L) / 100L, applyFactor(base, automationFactor(locName)))
+    }
+
+    /**
+     * The price at [index], and for an index past the end of the table, the last price times 1.5 for
+     * every slot above it.
+     *
+     * The tables end at 36 slots, and a table that ends is a wall: 288 slots in the whole game and
+     * nothing left to spend gold on past it. Lumberyard slot 37 is 6,330,000, slot 45 162 million,
+     * slot 60 71 billion, so the slot ladder and the gold ladder meet near their tops.
+     */
+    private fun priceAboveTable(prices: List<Long>, index: Int): Long {
+        val last = prices.lastOrNull() ?: 1L
+        if (index < prices.size) return prices[index]
+        var price = last
+        repeat(index - prices.size + 1) {
+            if (price >= Tuning.MAX_SLOT_PRICE / 3 * 2) return Tuning.MAX_SLOT_PRICE
+            price = price * 3 / 2
+        }
+        return price
+    }
+
+    // ---- what the factory can make -------------------------------------------------------------
+
+    /** units of each good needed per unit of one good, so the recipe explosion is worked out once */
+    private val needCache = mutableMapOf<String, Map<String, Double>>()
+    private val depthCache = mutableMapOf<String, Int>()
+
+    /**
+     * How deep a good sits in its chain: a raw good is 0, a good made of raw goods is 1.
+     */
+    private fun chainDepth(name: String): Int {
+        depthCache[name]?.let { return it }
+        val p = Data.productNamed(name) ?: return 0
+        val depth = if (p.ingredients.isEmpty()) 0 else 1 + p.ingredients.maxOf { chainDepth(it.first) }
+        depthCache[name] = depth
+        return depth
+    }
+
+    /**
+     * Units of every good the factory has to make to finish one unit of [product].
+     *
+     * One Reliquary needs a Throne, two Diamonds and two Gold, and a Throne needs a Sceptre and
+     * three Gold, so the counts multiply out down the chain. Deepest goods are counted first, so a
+     * good's own need is final before it is passed on to what it is made of.
+     */
+    fun unitsNeededPer(product: String): Map<String, Double> {
+        needCache[product]?.let { return it }
+        val need = HashMap<String, Double>()
+        for (p in Data.products) need[p.name] = 0.0
+        need[product] = 1.0
+        for (p in Data.products.sortedByDescending { chainDepth(it.name) }) {
+            val units = need[p.name] ?: 0.0
+            if (units == 0.0) continue
+            for ((ingredient, count) in p.ingredients) {
+                need[ingredient] = (need[ingredient] ?: 0.0) + units * count
+            }
+        }
+        needCache[product] = need
+        return need
+    }
+
+    /**
+     * The most of one good the whole factory can make an hour, which is what the sell ladder is
+     * measured in.
+     *
+     * Each site spends its 36 slots on the goods made there, and the site that needs the most
+     * seconds per unit of the good is the ceiling: Reliquary 41.8 an hour, Crown 102.9, Meat 12,960,
+     * Logs 43,200. The sell ladders are generated from these numbers by scripts/sell_caps.py, which
+     * has to agree with this to the digit.
+     */
+    fun maxRatePerHour(product: String): Double {
+        if (Data.productNamed(product) == null) return 0.0
+        val need = unitsNeededPer(product)
+        var slowest = 0.0
+        for (loc in Data.locations) {
+            var seconds = 0.0
+            for (p in Data.products) {
+                if (p.location != loc.name) continue
+                seconds += (need[p.name] ?: 0.0) * p.timeSec
+            }
+            if (seconds <= 0.0) continue
+            val rate = Tuning.FACTORY_SLOTS * 3600.0 / seconds
+            if (slowest == 0.0 || rate < slowest) slowest = rate
+        }
+        return slowest
+    }
+
+    /**
+     * The most a step of a sell chain may ask for: the good's maximum rate for the hours that step
+     * is allowed. Null when the step is one of the first four, which he fixed at 100, 1,000, 5,000
+     * and 10,000 and which no cap touches.
+     */
+    fun sellCap(product: String, step: Int): Long? {
+        val at = step - Tuning.SELL_CAP_FROM_STEP
+        if (at < 0 || at >= Tuning.SELL_CAP_HOURS.size) return null
+        val rate = maxRatePerHour(product)
+        if (rate <= 0.0) return null
+        // the rate to one decimal place, then the hours in whole tenths, so the cap is the same
+        // number the generator writes and no rounding of a double can move it by one
+        val tenths = Math.round(rate * 10.0)
+        return tenths * Tuning.SELL_CAP_HOURS[at] / 10L
     }
 
     fun recipePrice(p: Prod): Long =
