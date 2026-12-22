@@ -9,6 +9,9 @@ import android.media.SoundPool
  * The original game's own sounds, extracted from the APK.
  * Effects go through SoundPool on the sound effect stream, music through MediaPlayer on the
  * music stream, so each slider is independent and Android's own volume keys still work.
+ *
+ * Every effect plays at its own gain from [Levels], and the finish cue plays as two streams, so
+ * nothing is far louder than its neighbour and the quiet sounds can be heard over the music.
  */
 class Sound(private val ctx: Context) {
 
@@ -21,13 +24,7 @@ class Sound(private val ctx: Context) {
     private var chestStream = 0
     private var visible = true
 
-    private val effects = listOf(
-        "automate_building", "boost_activated", "bounds_reached", "button_tap", "chargeup_sale",
-        "click", "error", "focus_enter", "focus_leave", "gem", "interact", "new_building",
-        "open_chest", "popup_close", "popup_open", "production", "production_farm",
-        "production_finished", "production_lumberyard", "production_quarry", "selling_goods",
-        "storage_up", "treasurechest_accessible", "whoosh"
-    )
+    private val effects = Levels.EFFECTS
 
     fun start() {
         if (pool == null) {
@@ -63,10 +60,15 @@ class Sound(private val ctx: Context) {
     fun play(name: String) {
         if (!visible) return
         val p = pool ?: return
-        val id = ids[name] ?: return
-        val v = vol(Settings.sfxLevel(ctx))
-        if (v <= 0f) return
-        p.play(id, v, v, 1, 0, 1f)
+        val level = vol(Settings.sfxLevel(ctx))
+        if (level <= 0f) return
+        // the finish cue is two streams started together: the chime, and its tick underneath
+        for (layer in Levels.layers(name)) {
+            val id = ids[layer.name] ?: continue
+            val v = level * layer.gain
+            if (v <= 0f) continue
+            p.play(id, v, v, 1, 0, 1f)
+        }
     }
 
     /** keeps a production sound going for as long as the slot is producing */
@@ -76,7 +78,7 @@ class Sound(private val ctx: Context) {
         stopProductionLoop()
         val p = pool ?: return
         val id = ids[name] ?: return
-        val v = vol(Settings.sfxLevel(ctx))
+        val v = vol(Settings.sfxLevel(ctx)) * Levels.loopGain(name)
         if (v <= 0f) return
         productionStream = p.play(id, v, v, 1, -1, 1f)
         productionName = name
@@ -94,7 +96,7 @@ class Sound(private val ctx: Context) {
         if (chestStream != 0) return
         val p = pool ?: return
         val id = ids["treasurechest_accessible"] ?: return
-        val v = vol(Settings.sfxLevel(ctx))
+        val v = vol(Settings.sfxLevel(ctx)) * Levels.loopGain("treasurechest_accessible")
         if (v <= 0f) return
         chestStream = p.play(id, v, v, 1, -1, 1f)
     }

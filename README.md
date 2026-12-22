@@ -167,6 +167,7 @@ app/src/main/java/com/instinct/craftingkingdom/
   Settings.kt       volumes, mute switches, notifications, language
   Language.kt       the language override and how it wraps a context
   Sound.kt          SoundPool effects and MediaPlayer music, both honouring the sliders
+  Levels.kt         the gain every effect plays at, and the two streams the finish cue starts
   WatchService.kt   the background watcher that notifies when production stops
 app/src/main/assets/gamedata.json   sites, products, price tables, estate levels, boosts, quests
 app/src/main/res/values/strings.xml     English, and the source of truth for all text
@@ -203,6 +204,13 @@ The original game is **Crafting Kingdom** by **MetalPop**, published on Google P
 independent reimplementation written from scratch, built at a player's request, from an APK of the
 original game. The sound effects and the music in `res/raw` are the original game's audio, and the
 data tables in `gamedata.json` were read out of the original game's assets.
+
+Three of those sound files are not exactly as they were extracted: `production.wav`,
+`production_lumberyard.wav` and `treasurechest_accessible.wav` have each had one limiter pass to a
+-1.0 dBFS peak (`tools/relevel_sfx.py`), because as the original mixed them a loop played several
+dB under the music and could not be heard running. Nothing else about them changed: same mono, same
+sample rate, same length, same audio, only brought up to full scale. The other 21 effects and the
+music are untouched.
 
 This project claims no rights over MetalPop's game, its name, its artwork or its audio, and it is
 not affiliated with or endorsed by MetalPop. It is not distributed on any store.
