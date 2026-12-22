@@ -27,17 +27,50 @@ class AutomationQuestTest {
     private fun steps(): List<QuestDef> =
         Data.quests.filter { it.taskType == "MinAutomationCount" }.sortedBy { it.taskValue }
 
+    /**
+     * The state the ladder is measured in: [slots] lumberyard slots, every one of them owning
+     * automation. The slots are put into the state rather than bought, because buying them is not
+     * possible at any gold. Past the 36 prices a table names, each slot costs 1.5 times the one
+     * below it until the price stops at Tuning.MAX_SLOT_PRICE, so the last 196 of the 296 slots
+     * cost 1e18 each: the ladder totals 198,356,537,059,645,034,995, and a Long holds
+     * 9,223,372,036,854,775,807. Automation follows the same tables and totals 189,898,118,634,897,211,622.
+     *
+     * This is a fixture for what the ladder counts, not a test of what a slot costs, so the slots go
+     * in the way a loaded save holds them. The fill is a counted repeat, not a while around a
+     * purchase that can be refused: a price change must fail a test, never hang one.
+     */
     private fun stateWithSlots(slots: Int): GameState {
         val s = GameState()
         s.gold = 1_000_000_000_000L
         Engine.openLocation(s, "Lumberyard")
         val st = s.loc("Lumberyard")
-        while (st.slots.size < slots) Engine.buySlot(s, "Lumberyard")
+        repeat(maxOf(0, slots - st.slots.size)) {
+            st.slots.add(Slot(automationOwned = true))
+            st.expansions++
+        }
+        assertEquals("the fixture did not reach its slot count", slots, st.slots.size)
         for (i in 0 until slots) {
             Engine.selectProduct(s, "Lumberyard", i, 1) // Logs
+            // the automation is owned already, so this only restarts its timer and costs nothing
             Engine.automate(s, "Lumberyard", i, now)
         }
         return s
+    }
+
+    @Test
+    fun twoHundredAndNinetySixSlotsCannotBeBoughtAtAnyGold() {
+        // why the fixture fills the list instead of buying: the ladder past the table cannot sell
+        // this many slots for any amount a Long can hold, so buying them could only ever fail, and
+        // a loop around a failed purchase is how this test used to hang instead of failing
+        val s = GameState()
+        s.loc("Lumberyard").owned = true
+        var total = 0.0
+        for (index in 0 until 296) total += s.slotPrice("Lumberyard", index).toDouble()
+        assertTrue(
+            "the slot ladder now totals $total, which a Long can pay: the fixture could buy its slots again",
+            total > Long.MAX_VALUE.toDouble()
+        )
+        assertEquals("the last slot is not at the cap", Tuning.MAX_SLOT_PRICE, s.slotPrice("Lumberyard", 295))
     }
 
     @Test
