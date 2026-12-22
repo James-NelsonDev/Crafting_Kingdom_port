@@ -55,14 +55,12 @@ class RoundFourFreeSlotTest {
     }
 
     @Test
-    fun anUnownedSiteIsNeverOffered() {
+    fun thePlaceAtAnUnownedSiteIsRefusedAndKeepsTheSlot() {
         val s = GameState()
         s.freeSlots = 1
-        // the farm screen of a site he does not own still builds, but the engine refuses the place
-        assertEquals(
-            "a free slot was placed at a site he does not own",
-            0,
-            s.loc("Lumberyard").slots.size
-        )
+        val said = Engine.placeFreeSlot(s, "Lumberyard")
+        assertEquals("the slot was spent on a site he does not own", 1, s.freeSlots)
+        assertEquals("a slot was added to a site he does not own", 0, s.loc("Lumberyard").slots.size)
+        assertTrue("nothing was said", said.key.isNotEmpty())
     }
 }
