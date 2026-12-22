@@ -1186,7 +1186,7 @@ fun locationRows(
             Item(
                 if (s.freeSlots == 1) Texts.s(R.string.place_free_slot_row_one)
                 else Texts.s(R.string.place_free_slot_row, s.freeSlots)
-            ) { act(placeFreeSlot(s, name)) }
+            ) { act(Engine.placeFreeSlot(s, name)) }
         )
     }
     // one tap restarts every automation he has already paid for at this site, instead of a swipe to
