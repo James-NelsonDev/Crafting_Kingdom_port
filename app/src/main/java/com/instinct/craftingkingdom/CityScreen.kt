@@ -46,6 +46,59 @@ fun estateNeeds(s: GameState): Map<Int, Int> {
     return out
 }
 
+/**
+ * The sale-price percentage the boosts running right now are adding to this good.
+ *
+ * Only the boosts that really reach the price are counted: a site's boosts, and the ones with no
+ * site at all. A boost tied to a single product never touches [GameState.salePrice], which reads the
+ * site's factor alone, so counting it here would explain a price with something that is not in it.
+ */
+private fun boostSalesPct(s: GameState, p: Prod, now: Long): Long =
+    s.boostSlots.filter { it.active && it.expiresAt > now }
+        .mapNotNull { Data.boost(it.boostId) }
+        .filter { it.rewardType == "SalesPrice" && it.affectedProduct == "None" }
+        .filter { it.affectedLocation == "None" || it.affectedLocation == p.location }
+        .sumOf { it.value.toLong() }
+
+/**
+ * Why the best price he can get today is what it is: the base price, the price now, and which of the
+ * four things that move it are moving it. The unit price folds the base price, the site's quest
+ * percentage, the princess's favour and any Salesman boost into one number, so when it rises he has
+ * no way to tell which of them did it or whether the boost he paid for is working.
+ *
+ * Every part that is zero is left out, and with nothing boosting it the row says only the two prices.
+ * It names the best stack he actually holds, never a good that is not in his store.
+ */
+fun bestSaleLine(s: GameState, now: Long = System.currentTimeMillis()): String? {
+    val best = stockedGoods(s)
+        .mapNotNull { (id, _) -> Data.product(id) }
+        .maxWithOrNull(compareBy({ s.salePrice(it) }, { -it.id }))
+        ?: return null
+    val boosts = boostSalesPct(s, best, now)
+    val quests = s.salesPct(best.location) - boosts
+    val reasons = mutableListOf<String>()
+    if (quests > 0) {
+        reasons.add(Texts.s(R.string.city_why_quests, quests, Data.siteName(best.location)))
+    }
+    if (s.princessFavour > 0) {
+        reasons.add(Texts.s(R.string.city_why_princess, s.princessFavour))
+    }
+    if (boosts > 0) {
+        reasons.add(Texts.s(R.string.city_why_boosts, boosts))
+    }
+    return if (reasons.isEmpty()) {
+        Texts.s(R.string.city_best_sale, best.display, Engine.fmt(best.sale), Engine.fmt(s.salePrice(best)))
+    } else {
+        Texts.s(
+            R.string.city_best_sale_why,
+            best.display,
+            Engine.fmt(best.sale),
+            Engine.fmt(s.salePrice(best)),
+            reasons.joinToString(Texts.s(R.string.list_separator))
+        )
+    }
+}
+
 /** the one line that says what a good is worth, with the estate's warning when it is waiting */
 private fun cityGoodLabel(s: GameState, p: Prod, have: Int, unit: Long, need: Int): String =
     if (need > 0) {
@@ -108,6 +161,10 @@ fun cityRows(
                 }
             )
         }
+        // what the best price is and which of the four things that move it are moving it: every
+        // selling action comes first and the explanation follows all of them, so the taps he came
+        // here for are still the first thing within reach
+        bestSaleLine(s)?.let { items.add(Item(it)) }
     }
     items.add(
         Item(Texts.s(R.string.extend_storage, s.storageExtensionSize(), Engine.fmt(s.storageExtensionPrice()))) {

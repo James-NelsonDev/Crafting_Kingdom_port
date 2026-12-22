@@ -5,6 +5,11 @@ package com.instinct.craftingkingdom
  *
  * The needs row used to speak the data ids of the goods it asks for, so a level wanting Metal Parts
  * said "MetalParts" while the row under it said "Metal Parts".
+ *
+ * The needs and the holdings were also two lists he had to pair by ear and subtract himself, and
+ * the gold route named a price with no "you have" beside it. The screen knows both numbers, so it
+ * now says the answer first: one row per good with what is missing, a summary of how many goods are
+ * short, and a gold row that carries both the price and his purse.
  */
 fun estateRows(
     s: GameState,
@@ -29,20 +34,94 @@ fun estateRows(
     } else {
         val needs = req.first
         val goldCost = req.second
+        val held = Engine.estateHeld(s)
+        // one entry per good this level asks for: what it wants, what he has, and the shortfall
+        val goods = needs.mapIndexed { i, need ->
+            val p = Data.productNamed(need.first)
+            val name = if (p != null) p.display else Data.displayOf(need.first)
+            Triple(name, need.second, held.getOrElse(i) { 0 })
+        }
+        val short = goods.filter { it.third < it.second }
+
+        // the answer before the arithmetic: can this level be built now, and if not, what is missing
+        items.add(
+            Item(
+                when {
+                    short.isEmpty() -> Texts.s(R.string.estate_can_build)
+                    short.size == 1 -> Texts.s(
+                        R.string.estate_short_one,
+                        Texts.s(
+                            R.string.estate_short_item,
+                            Engine.fmt((short[0].second - short[0].third).toLong()),
+                            short[0].first
+                        )
+                    )
+                    else -> Texts.s(
+                        R.string.estate_short_many,
+                        short.size,
+                        short.joinToString(Texts.s(R.string.list_separator)) {
+                            Texts.s(
+                                R.string.estate_short_item,
+                                Engine.fmt((it.second - it.third).toLong()),
+                                it.first
+                            )
+                        }
+                    )
+                }
+            )
+        )
+
         val needText = needs.joinToString(Texts.s(R.string.list_separator)) {
             Texts.s(R.string.count_then_name, it.second, Data.displayOf(it.first))
         }
         items.add(Item(Texts.s(R.string.estate_needs, Engine.estateLevel(s), needText)))
         // what he already has, so he is not left guessing until a build fails
-        val held = Engine.estateHeld(s)
         val heldText = needs.mapIndexed { i, need ->
             Texts.s(R.string.count_then_name, held.getOrElse(i) { 0 }, Data.displayOf(need.first))
         }.joinToString(Texts.s(R.string.list_separator))
         items.add(Item(Texts.s(R.string.estate_have, heldText)))
+
+        // one row per good, so nothing is left to subtract across two lists
+        for ((name, need, have) in goods) {
+            items.add(
+                Item(
+                    if (have >= need) {
+                        Texts.s(
+                            R.string.estate_good_enough,
+                            name,
+                            Engine.fmt(need.toLong()),
+                            Engine.fmt(have.toLong())
+                        )
+                    } else {
+                        Texts.s(
+                            R.string.estate_good_short,
+                            name,
+                            Engine.fmt(need.toLong()),
+                            Engine.fmt(have.toLong()),
+                            Engine.fmt((need - have).toLong())
+                        )
+                    }
+                )
+            )
+        }
+
         items.add(Item(Texts.s(R.string.estate_build_goods)) { act(Engine.buildEstateWithProducts(s)) })
-        items.add(Item(Texts.s(R.string.estate_build_gold, Engine.fmt(goldCost))) {
-            act(Engine.buildEstateWithGold(s))
-        })
+        items.add(
+            Item(
+                if (s.gold >= goldCost) {
+                    Texts.s(R.string.estate_build_gold_enough, Engine.fmt(goldCost), Engine.fmt(s.gold))
+                } else {
+                    Texts.s(
+                        R.string.estate_build_gold_short,
+                        Engine.fmt(goldCost),
+                        Engine.fmt(s.gold),
+                        Engine.fmt(goldCost - s.gold)
+                    )
+                }
+            ) {
+                act(Engine.buildEstateWithGold(s))
+            }
+        )
     }
     items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
 
