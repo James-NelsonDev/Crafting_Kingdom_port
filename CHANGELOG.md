@@ -13,6 +13,21 @@ gradle-8.7-bin.zip.
 
 Output: app/build/outputs/apk/debug/app-debug.apk
 
+## 0.9.25 - round four
+
+- The estate runs to forty levels, and every level from twenty-one hands him a free slot. A site's
+  own screen now carries a "Place a free slot here" row while one is waiting, because until this
+  build the reward could be announced and never spent.
+- A site he cannot afford answers on the tap he made with what he is short, instead of arming a
+  purchase that could only fail. A site he can afford takes two taps and says what the purchase
+  leaves him.
+- The store row says how much room is left and what is free.
+- A routine line is held while he is still playing: the window is five seconds since his last tap
+  rather than a flat three, his own answers never wait, and a long routine line is spoken capped at
+  60 characters, cut at a sentence then a clause then a word and closed with "There is more." The
+  row at the top keeps every word.
+- The estate screen reads at six goods instead of a paragraph.
+- SAVE_VERSION 4: an older save opens with no free slots waiting, and nothing else about it changes.
 ## 0.9.24 - round three
 
 - Boosts: every row says what the boost does and what it costs, and the unlock rows are readable
