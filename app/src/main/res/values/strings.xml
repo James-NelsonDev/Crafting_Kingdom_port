@@ -74,8 +74,13 @@
     <string name="estate_done">Your estate is fully built.</string>
     <string name="estate_need">You need %1$d %2$s in storage and you have %3$d.</string>
     <string name="estate_built">Your estate is now level %1$d. Storage extensions now add %2$d.</string>
+    <string name="estate_built_with_slot">Your estate is now level %1$d. Storage extensions now add %2$d. Free slots to place: %3$d.</string>
+    <string name="estate_slot_none">You have no free slot to place.</string>
+    <string name="estate_slot_unowned">A free slot can only go at a site you have bought. %1$s is not yours yet.</string>
+    <string name="estate_slot_placed">The free slot is now slot %1$d at %2$s. Free slots to place: %3$d.</string>
     <string name="estate_gold_costs">Building this level with gold costs %1$s. You have %2$s.</string>
     <string name="estate_gold_paid">You paid %1$s gold. Your estate is now level %2$d.</string>
+    <string name="estate_gold_paid_with_slot">You paid %1$s gold. Your estate is now level %2$d. Free slots to place: %3$d.</string>
     <string name="boost_slot_unknown">No such boost slot.</string>
     <string name="boost_slot_busy">That boost slot is busy.</string>
     <string name="unknown_boost">Unknown boost.</string>

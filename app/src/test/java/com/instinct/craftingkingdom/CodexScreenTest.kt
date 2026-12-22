@@ -187,7 +187,7 @@ class CodexScreenTest {
             assertTrue("level ${level.level} says nothing", line.contains(level.level.toString()))
             assertTrue("level ${level.level} does not say what it gives: $line", line.contains(Codex.storagePerLevel.toString()))
         }
-        assertEquals(20, Data.homesteadLevels.size)
+        assertEquals(40, Data.homesteadLevels.size)
     }
 
     @Test

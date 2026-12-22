@@ -32,9 +32,9 @@ class ScreenCountsTest {
 
     @Test
     fun theCeilingIsTheRealOne() {
-        // the estate was extended to twenty levels, so the screen has to say twenty
-        assertEquals(20, Data.homesteadLevels.size)
-        assertTrue(Texts.s(R.string.estate_header, 1, Data.homesteadLevels.size, 100).contains("20"))
+        // the estate runs to forty levels, so the screen has to say forty
+        assertEquals(40, Data.homesteadLevels.size)
+        assertTrue(Texts.s(R.string.estate_header, 1, Data.homesteadLevels.size, 100).contains("40"))
     }
 
     @Test

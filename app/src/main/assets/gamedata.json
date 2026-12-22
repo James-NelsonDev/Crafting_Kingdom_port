@@ -2038,6 +2038,266 @@
     8000,
     1280000000
    ]
+  },
+  {
+   "level": 21,
+   "requiredProducts": [
+    "Regalia",
+    "Sceptre",
+    "None"
+   ],
+   "requiredCounts": [
+    1000,
+    750,
+    625000000
+   ]
+  },
+  {
+   "level": 22,
+   "requiredProducts": [
+    "Regalia",
+    "Throne",
+    "None"
+   ],
+   "requiredCounts": [
+    1000,
+    625,
+    875000000
+   ]
+  },
+  {
+   "level": 23,
+   "requiredProducts": [
+    "Sceptre",
+    "Throne",
+    "None"
+   ],
+   "requiredCounts": [
+    750,
+    625,
+    1000000000
+   ]
+  },
+  {
+   "level": 24,
+   "requiredProducts": [
+    "Crown",
+    "Regalia",
+    "None"
+   ],
+   "requiredCounts": [
+    1250,
+    1000,
+    406250000
+   ]
+  },
+  {
+   "level": 25,
+   "requiredProducts": [
+    "Crown",
+    "Tiara",
+    "None"
+   ],
+   "requiredCounts": [
+    1250,
+    2500,
+    268750000
+   ]
+  },
+  {
+   "level": 26,
+   "requiredProducts": [
+    "Tiara",
+    "Gown",
+    "None"
+   ],
+   "requiredCounts": [
+    2500,
+    2500,
+    200000000
+   ]
+  },
+  {
+   "level": 27,
+   "requiredProducts": [
+    "Gown",
+    "Crown",
+    "None"
+   ],
+   "requiredCounts": [
+    2500,
+    1250,
+    243750000
+   ]
+  },
+  {
+   "level": 28,
+   "requiredProducts": [
+    "Tiara",
+    "Regalia",
+    "None"
+   ],
+   "requiredCounts": [
+    2500,
+    1000,
+    362500000
+   ]
+  },
+  {
+   "level": 29,
+   "requiredProducts": [
+    "Gown",
+    "Tiara",
+    "None"
+   ],
+   "requiredCounts": [
+    2500,
+    2500,
+    200000000
+   ]
+  },
+  {
+   "level": 30,
+   "requiredProducts": [
+    "Crown",
+    "Gown",
+    "None"
+   ],
+   "requiredCounts": [
+    1250,
+    2500,
+    243750000
+   ]
+  },
+  {
+   "level": 31,
+   "requiredProducts": [
+    "Tiara",
+    "Throne",
+    "None"
+   ],
+   "requiredCounts": [
+    2500,
+    625,
+    737500000
+   ]
+  },
+  {
+   "level": 32,
+   "requiredProducts": [
+    "Gown",
+    "Throne",
+    "None"
+   ],
+   "requiredCounts": [
+    2500,
+    625,
+    712500000
+   ]
+  },
+  {
+   "level": 33,
+   "requiredProducts": [
+    "Throne",
+    "Sceptre",
+    "None"
+   ],
+   "requiredCounts": [
+    625,
+    750,
+    1000000000
+   ]
+  },
+  {
+   "level": 34,
+   "requiredProducts": [
+    "Sceptre",
+    "Reliquary",
+    "None"
+   ],
+   "requiredCounts": [
+    750,
+    500,
+    1375000000
+   ]
+  },
+  {
+   "level": 35,
+   "requiredProducts": [
+    "Throne",
+    "Reliquary",
+    "None"
+   ],
+   "requiredCounts": [
+    625,
+    500,
+    1625000000
+   ]
+  },
+  {
+   "level": 36,
+   "requiredProducts": [
+    "Throne",
+    "Sceptre",
+    "None"
+   ],
+   "requiredCounts": [
+    625,
+    750,
+    1000000000
+   ]
+  },
+  {
+   "level": 37,
+   "requiredProducts": [
+    "Reliquary",
+    "Gown",
+    "None"
+   ],
+   "requiredCounts": [
+    500,
+    2500,
+    1087500000
+   ]
+  },
+  {
+   "level": 38,
+   "requiredProducts": [
+    "Reliquary",
+    "Tiara",
+    "None"
+   ],
+   "requiredCounts": [
+    500,
+    2500,
+    1112500000
+   ]
+  },
+  {
+   "level": 39,
+   "requiredProducts": [
+    "Reliquary",
+    "Regalia",
+    "None"
+   ],
+   "requiredCounts": [
+    500,
+    1000,
+    1250000000
+   ]
+  },
+  {
+   "level": 40,
+   "requiredProducts": [
+    "Reliquary",
+    "Throne",
+    "None"
+   ],
+   "requiredCounts": [
+    500,
+    625,
+    1625000000
+   ]
   }
  ],
  "boosts": [

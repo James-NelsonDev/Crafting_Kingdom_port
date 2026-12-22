@@ -6,7 +6,7 @@ const int CK_PRODUCT_COUNT = 52;
 const int CK_SITE_COUNT = 8;
 const int CK_BOOST_COUNT = 20;
 const int CK_QUEST_COUNT = 789;
-const int CK_ESTATE_COUNT = 20;
+const int CK_ESTATE_COUNT = 40;
 
 CkProduct[] ck_products;
 CkSite[] ck_sites;
@@ -1803,6 +1803,186 @@ void ck_data_init() {
 	es.req_counts.insert_last(8000);
 	es.req_counts.insert_last(8000);
 	es.req_counts.insert_last(1280000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 21;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Regalia");
+	es.req_names.insert_last("Sceptre");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(1000);
+	es.req_counts.insert_last(750);
+	es.req_counts.insert_last(625000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 22;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Regalia");
+	es.req_names.insert_last("Throne");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(1000);
+	es.req_counts.insert_last(625);
+	es.req_counts.insert_last(875000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 23;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Sceptre");
+	es.req_names.insert_last("Throne");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(750);
+	es.req_counts.insert_last(625);
+	es.req_counts.insert_last(1000000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 24;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Crown");
+	es.req_names.insert_last("Regalia");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(1250);
+	es.req_counts.insert_last(1000);
+	es.req_counts.insert_last(406250000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 25;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Crown");
+	es.req_names.insert_last("Tiara");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(1250);
+	es.req_counts.insert_last(2500);
+	es.req_counts.insert_last(268750000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 26;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Tiara");
+	es.req_names.insert_last("Gown");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(2500);
+	es.req_counts.insert_last(2500);
+	es.req_counts.insert_last(200000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 27;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Gown");
+	es.req_names.insert_last("Crown");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(2500);
+	es.req_counts.insert_last(1250);
+	es.req_counts.insert_last(243750000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 28;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Tiara");
+	es.req_names.insert_last("Regalia");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(2500);
+	es.req_counts.insert_last(1000);
+	es.req_counts.insert_last(362500000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 29;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Gown");
+	es.req_names.insert_last("Tiara");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(2500);
+	es.req_counts.insert_last(2500);
+	es.req_counts.insert_last(200000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 30;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Crown");
+	es.req_names.insert_last("Gown");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(1250);
+	es.req_counts.insert_last(2500);
+	es.req_counts.insert_last(243750000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 31;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Tiara");
+	es.req_names.insert_last("Throne");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(2500);
+	es.req_counts.insert_last(625);
+	es.req_counts.insert_last(737500000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 32;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Gown");
+	es.req_names.insert_last("Throne");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(2500);
+	es.req_counts.insert_last(625);
+	es.req_counts.insert_last(712500000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 33;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Throne");
+	es.req_names.insert_last("Sceptre");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(625);
+	es.req_counts.insert_last(750);
+	es.req_counts.insert_last(1000000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 34;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Sceptre");
+	es.req_names.insert_last("Reliquary");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(750);
+	es.req_counts.insert_last(500);
+	es.req_counts.insert_last(1375000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 35;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Throne");
+	es.req_names.insert_last("Reliquary");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(625);
+	es.req_counts.insert_last(500);
+	es.req_counts.insert_last(1625000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 36;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Throne");
+	es.req_names.insert_last("Sceptre");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(625);
+	es.req_counts.insert_last(750);
+	es.req_counts.insert_last(1000000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 37;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Reliquary");
+	es.req_names.insert_last("Gown");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(500);
+	es.req_counts.insert_last(2500);
+	es.req_counts.insert_last(1087500000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 38;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Reliquary");
+	es.req_names.insert_last("Tiara");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(500);
+	es.req_counts.insert_last(2500);
+	es.req_counts.insert_last(1112500000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 39;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Reliquary");
+	es.req_names.insert_last("Regalia");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(500);
+	es.req_counts.insert_last(1000);
+	es.req_counts.insert_last(1250000000);
+	ck_estates.insert_last(es); }
+	{ CkEstate es; es.level = 40;
+	es.req_names.resize(0); es.req_counts.resize(0);
+	es.req_names.insert_last("Reliquary");
+	es.req_names.insert_last("Throne");
+	es.req_names.insert_last("None");
+	es.req_counts.insert_last(500);
+	es.req_counts.insert_last(625);
+	es.req_counts.insert_last(1625000000);
 	ck_estates.insert_last(es); }
 	for (uint i = 0; i < ck_sites.length(); i++) ck_site_index.set(ck_sites[i].name, int(i));
 	for (uint i = 0; i < ck_products.length(); i++) ck_product_index.set(ck_products[i].name, int(i));
