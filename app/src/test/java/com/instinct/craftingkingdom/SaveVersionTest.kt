@@ -53,6 +53,7 @@ class SaveVersionTest {
         main.writeText("{\"gold\": 4321, \"storageCap\": 300}")
         val loaded = Engine.loadFrom(main, backup) { }
         assertNull("an older save needs no word", loaded.note)
+        assertNull("an older save is not a newer save", loaded.newerVersion)
         assertFalse(loaded.readOnly)
         assertEquals(4321L, loaded.state.gold)
         assertEquals(300, loaded.state.storageCap)
@@ -77,7 +78,8 @@ class SaveVersionTest {
         val before = main.readText()
 
         val loaded = Engine.loadFrom(main, backup) { error("a newer save must not be restored over") }
-        assertNotNull("it opened a newer save without a word", loaded.note)
+        assertNotNull("it did not notice the save came from a newer build", loaded.newerVersion)
+        assertEquals(GameState.SAVE_VERSION + 1, loaded.newerVersion)
         assertTrue("it would have written over the newer save", loaded.readOnly)
         assertEquals("the newer save was touched", before, main.readText())
     }

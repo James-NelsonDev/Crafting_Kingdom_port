@@ -364,9 +364,18 @@
     <string name="product_desc_Rug">Permadani tenun untuk lantai</string>
     <string name="product_desc_Gown">Gaun panjang dari kain dan perak</string>
     <string name="save_failed">Permainan tidak dapat disimpan. Simpanan terakhir yang bagus masih ada.</string>
-    <string name="save_too_new">Simpanan ini ditulis oleh versi %1$d permainan, lebih baru dari versi ini. Simpanan dibiarkan apa adanya. Pasang versi itu untuk memainkannya.</string>
     <string name="last_problem_none">Belum ada masalah yang tercatat.</string>
     <string name="last_problem_row">Masalah terakhir, %1$s</string>
     <string name="last_problem_export">Ekspor masalah terakhir</string>
     <string name="last_problem_exported">Masalah ditulis ke %1$s dan disalin ke clipboard.</string>
+    <string name="save_newer_header">Simpananmu berasal dari versi %1$d permainan, lebih baru dari versi ini, jadi tidak bisa dibuka di sini. Tidak ada yang akan disimpan menimpanya. Dua pilihan menyusul.</string>
+    <string name="save_newer_play">Main tanpa menyimpan. Semua yang kamu lakukan tidak disimpan, dan simpananmu dari versi %1$d tetap apa adanya.</string>
+    <string name="save_newer_back">Kembali dan pasang versi %1$d. Simpananmu tetap apa adanya, dan tidak ada yang hilang.</string>
+    <string name="away_report">Kamu pergi %1$s. %2$s</string>
+    <string name="away_finished">%1$d selesai</string>
+    <string name="away_store">%1$d di gudang, bernilai %2$s</string>
+    <string name="away_automated">%1$d masih otomatis</string>
+    <string name="away_gift">hadiah putri menunggu</string>
+    <string name="duration_second">1 detik</string>
+    <string name="duration_hour">1 jam</string>
 </resources>

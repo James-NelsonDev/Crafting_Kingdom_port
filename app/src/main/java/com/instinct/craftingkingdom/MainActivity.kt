@@ -195,6 +195,8 @@ sealed class Screen {
     object Estate : Screen()
     object Boosts : Screen()
     object Options : Screen()
+    /** a save from a newer build is on the phone: he chooses what happens next, nothing is written */
+    object NewerSave : Screen()
 }
 
 @Composable
@@ -202,7 +204,10 @@ fun App(speech: Speech, sound: Sound) {
     val ctx = LocalContext.current
     val loaded = remember { Engine.load(ctx) }
     var state by remember { mutableStateOf(loaded.state) }
-    var stack by remember { mutableStateOf(listOf<Screen>(Screen.Map)) }
+    // a save from a newer build puts the choice in front of everything else
+    var stack by remember {
+        mutableStateOf(listOf<Screen>(if (loaded.newerVersion != null) Screen.NewerSave else Screen.Map))
+    }
     var focusIndex by remember { mutableIntStateOf(0) }
     var announcement by remember { mutableStateOf(loaded.note?.text() ?: "") }
     var revision by remember { mutableIntStateOf(0) }
@@ -272,7 +277,11 @@ fun App(speech: Speech, sound: Sound) {
     CrashGuard.live = state
 
     DisposableEffect(Unit) {
-        SaveOnPause.register { saveWriter.saveNow() }
+        // the moment he leaves is the moment the next visit is measured from
+        SaveOnPause.register {
+            state.lastOpenMs = System.currentTimeMillis()
+            saveWriter.saveNow()
+        }
         onDispose {
             SaveOnPause.clear()
             saveWriter.stop()
@@ -288,10 +297,24 @@ fun App(speech: Speech, sound: Sound) {
         sound.play(result.sound)
     }
 
-    // A save that had to fall back, or could not be read at all, is said when the game opens
-    // rather than waiting to be found in the line at the top of the screen.
+    // Opening the game: a save that had to fall back is said, then everything that happened while
+    // the app was shut is caught up and said in one line, and only then does the clock take over.
+    // The catch-up tick says nothing on its own, so he hears the report once instead of a report
+    // followed by a burst of finished lines.
     LaunchedEffect(Unit) {
         loaded.note?.let { say(it.text()) }
+        // a newer save is a question for him first, so nothing is caught up behind the question
+        if (loaded.newerVersion != null) return@LaunchedEffect
+        val now = System.currentTimeMillis()
+        val lastOpen = state.lastOpenMs
+        Engine.ensureBaselines(state)
+        val caughtUp = Engine.tick(state, now)
+        Engine.tickBoosts(state, now)
+        Engine.tickChest(state, now)
+        AwayReport.build(state, now, lastOpen, caughtUp?.slots?.size ?: 0)?.let { say(it.text()) }
+        state.lastOpenMs = now
+        revision++
+        persist()
     }
 
     fun exportSave(): Msg {
@@ -346,9 +369,9 @@ fun App(speech: Speech, sound: Sound) {
                     // a quiet tick has nothing to say: automation finishing a cycle is not news
                     val spoken = r.message?.text()
                     if (spoken != null) say(spoken, r.message.urgency)
-                    val onSite = (stack.last() as? Screen.Location)?.name
-                    val focused = selectedSlot ?: focusedSlot
-                    if (focused != null && onSite == focused.first && r.slots.contains(focused)) {
+                    // the finish sound is for the slot he is on, never for one he is not
+                    val focused = FocusedSlot.at(stack.last(), focusedSlot, selectedSlot)
+                    if (focused != null && r.slots.contains(focused)) {
                         sound.play("production_finished")
                     }
                 }
@@ -390,7 +413,10 @@ fun App(speech: Speech, sound: Sound) {
             previewSound = { sound.play("click") },
             navigate = { s -> sound.play("popup_open"); stack = stack + s },
             amount = { TypedAmount.value },
-            setAmount = { TypedAmount.value = it }
+            setAmount = { TypedAmount.value = it },
+            newerVersion = loaded.newerVersion,
+            playAnyway = { stack = listOf(Screen.Map) },
+            exitApp = { (ctx as? android.app.Activity)?.finish() }
         )
     }
 
@@ -426,12 +452,14 @@ fun App(speech: Speech, sound: Sound) {
         }
     }
 
-    // production loops for as long as anything at this site is producing, manual or automated
-    LaunchedEffect(screen, revision) {
-        if (screen is Screen.Location) {
-            val st = state.locations[screen.name]
-            if (st != null && st.slots.any { it.producing }) sound.startProductionLoop(productionSoundFor(screen.name))
-            else sound.stopProductionLoop()
+    // The production sound follows the slot he is on, not the site: it loops only while the row
+    // under his focus is a slot that is producing, and it moves to whichever slot he moves to. Any
+    // other row, on any other screen, is silence.
+    val slotUnderFocus = FocusedSlot.at(screen, focusedSlot, selectedSlot)
+    val producingUnderFocus = FocusedSlot.isProducing(state, slotUnderFocus)
+    LaunchedEffect(screen, revision, slotUnderFocus, producingUnderFocus) {
+        if (screen is Screen.Location && producingUnderFocus) {
+            sound.startProductionLoop(productionSoundFor(screen.name))
         } else {
             sound.stopProductionLoop()
         }
@@ -736,12 +764,23 @@ fun buildItems(
     previewSound: () -> Unit,
     navigate: (Screen) -> Unit,
     amount: () -> String,
-    setAmount: (String) -> Unit
+    setAmount: (String) -> Unit,
+    newerVersion: Int? = null,
+    playAnyway: () -> Unit = {},
+    exitApp: () -> Unit = {}
 ): List<Item> {
     val items = mutableListOf<Item>()
     val now = System.currentTimeMillis()
 
     when (screen) {
+        is Screen.NewerSave -> {
+            // the two choices come first, and each one says plainly what happens if he picks it
+            val v = newerVersion ?: 0
+            items.add(Item(Texts.s(R.string.save_newer_header, v), isHeading = true))
+            items.add(Item(Texts.s(R.string.save_newer_play, v)) { playAnyway() })
+            items.add(Item(Texts.s(R.string.save_newer_back, v)) { exitApp() })
+        }
+
         is Screen.Map -> items.addAll(mapRows(s, now, act, navigate))
 
         is Screen.Location -> {

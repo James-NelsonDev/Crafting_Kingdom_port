@@ -12,8 +12,12 @@ object Durations {
      * than it comes.
      */
     /** A length of time he is told about: "45 seconds", "5 minutes", "1 hour 10 minutes" */
-    fun spoken(seconds: Long): String =
-        if (seconds < 60L) Texts.s(R.string.duration_seconds, seconds) else until(seconds * 1000L)
+    fun spoken(seconds: Long): String = when {
+        // "1 seconds" was one of the things he had to hear past
+        seconds == 1L -> Texts.s(R.string.duration_second)
+        seconds < 60L -> Texts.s(R.string.duration_seconds, seconds)
+        else -> until(seconds * 1000L)
+    }
 
     fun until(ms: Long): String {
         if (ms <= 0L) return Texts.s(R.string.duration_less_minute)
@@ -22,6 +26,7 @@ object Durations {
             minutes < 1L -> Texts.s(R.string.duration_less_minute)
             minutes == 1L -> Texts.s(R.string.duration_minute)
             minutes < 60L -> Texts.s(R.string.duration_minutes, minutes)
+            minutes == 60L -> Texts.s(R.string.duration_hour)
             minutes % 60L == 0L -> Texts.s(R.string.duration_hours, minutes / 60L)
             else -> Texts.s(R.string.duration_hours_minutes, minutes / 60L, minutes % 60L)
         }

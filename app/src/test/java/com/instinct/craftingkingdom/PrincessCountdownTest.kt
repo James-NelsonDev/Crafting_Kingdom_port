@@ -44,7 +44,7 @@ class PrincessCountdownTest {
         assertEquals(Texts.s(R.string.duration_minute), Durations.until(60_000))
         assertEquals(Texts.s(R.string.duration_minutes, 2L), Durations.until(61_000))
         assertEquals(Texts.s(R.string.duration_minutes, 59L), Durations.until(59L * 60_000L))
-        assertEquals(Texts.s(R.string.duration_hours, 1L), Durations.until(60L * 60_000L))
+        assertEquals(Texts.s(R.string.duration_hour), Durations.until(60L * 60_000L))
         assertEquals(Texts.s(R.string.duration_hours_minutes, 7L, 12L), Durations.until((7L * 60L + 12L) * 60_000L))
         assertEquals(Texts.s(R.string.duration_hours, 23L), Durations.until(23L * 60L * 60_000L))
     }

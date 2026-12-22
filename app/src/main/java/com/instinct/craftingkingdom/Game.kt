@@ -84,6 +84,8 @@ class GameState {
     /** the number of claims the quest baseline scan last ran for, so it does not run every second */
     var baselinesScannedFor: Int = -1
     var estateLevel: Int = 0
+    /** when he last had the app open, so the first thing he hears is what happened while it was shut */
+    var lastOpenMs: Long = 0L
     var ascensions: Int = 0
     var nextStoragePrice: Long = Tuning.STORAGE_EXTENSION_BASE_PRICE
     val storage: MutableMap<Int, Int> = mutableMapOf()
@@ -270,6 +272,7 @@ class GameState {
         o.put("storageCap", storageCap)
         o.put("storageExtensions", storageExtensions)
         o.put("estateLevel", estateLevel)
+        o.put("lastOpenMs", lastOpenMs)
         o.put("ascensions", ascensions)
         o.put("nextStoragePrice", nextStoragePrice)
         o.put("storage", JSONObject().also { s -> storage.forEach { (k, v) -> s.put(k.toString(), v) } })
@@ -358,6 +361,8 @@ class GameState {
             s.storageCap = o.optInt("storageCap", Tuning.START_STORAGE)
             s.storageExtensions = o.optInt("storageExtensions", 0)
             s.estateLevel = o.optInt("estateLevel", 0)
+            // a save written before there was an away report has no open time: it stays silent
+            s.lastOpenMs = o.optLong("lastOpenMs", 0L)
             s.ascensions = o.optInt("ascensions", 0)
             // a save written before the price was capped can hold a wrapped negative price
             s.nextStoragePrice = o.optLong("nextStoragePrice", Tuning.STORAGE_EXTENSION_BASE_PRICE)
@@ -431,7 +436,15 @@ object Engine {
      * left exactly as it is and nothing is written over it, so installing an older build again
      * cannot cost him a round.
      */
-    data class Loaded(val state: GameState, val note: Msg?, val readOnly: Boolean = false)
+    data class Loaded(
+        val state: GameState,
+        val note: Msg?,
+        /** the version of a save that is newer than this build, when there is one */
+        val newerVersion: Int? = null
+    ) {
+        /** nothing is written while a newer save is on the phone: it is not ours to replace */
+        val readOnly: Boolean get() = newerVersion != null
+    }
 
     /**
      * Reads the save. The last good copy is kept beside it, because a round that cannot be read is
@@ -444,7 +457,7 @@ object Engine {
     fun loadFrom(main: File, backup: File, restore: (GameState) -> Unit): Loaded {
         when (val r = read(main)) {
             is Read.Ok -> return Loaded(r.state, null)
-            is Read.TooNew -> return Loaded(GameState(), Msg(R.string.save_too_new, listOf(r.version)), readOnly = true)
+            is Read.TooNew -> return Loaded(GameState(), null, newerVersion = r.version)
             Read.Bad -> {}
         }
         when (val r = read(backup)) {
@@ -453,7 +466,7 @@ object Engine {
                 restore(r.state)
                 return Loaded(r.state, Msg(R.string.save_restored))
             }
-            is Read.TooNew -> return Loaded(GameState(), Msg(R.string.save_too_new, listOf(r.version)), readOnly = true)
+            is Read.TooNew -> return Loaded(GameState(), null, newerVersion = r.version)
             Read.Bad -> {}
         }
         return Loaded(GameState(), if (main.exists()) Msg(R.string.save_unreadable) else null)

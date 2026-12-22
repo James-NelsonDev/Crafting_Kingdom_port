@@ -401,9 +401,18 @@
     <string name="product_desc_Rug">A woven rug for the floor</string>
     <string name="product_desc_Gown">A long gown of cloth and silver</string>
     <string name="save_failed">The game could not be saved. Your last good save is still there.</string>
-    <string name="save_too_new">This save was written by version %1$d of the game, which is newer than this one. It was left untouched. Install that version to play it.</string>
     <string name="last_problem_none">No problems have been recorded.</string>
     <string name="last_problem_row">Last problem, %1$s</string>
     <string name="last_problem_export">Export the last problem</string>
     <string name="last_problem_exported">The problem was written to %1$s and copied to the clipboard.</string>
+    <string name="save_newer_header">Your save came from version %1$d of the game, which is newer than this one, so it cannot be opened here. Nothing will be saved over it. Two choices follow.</string>
+    <string name="save_newer_play">Play without saving. Nothing you do is kept, and your save from version %1$d stays exactly as it is.</string>
+    <string name="save_newer_back">Go back and install version %1$d. Your save stays exactly as it is, and nothing is lost.</string>
+    <string name="away_report">Away %1$s. %2$s</string>
+    <string name="away_finished">%1$d finished</string>
+    <string name="away_store">%1$d in the store, worth %2$s</string>
+    <string name="away_automated">%1$d still automated</string>
+    <string name="away_gift">princess gift waiting</string>
+    <string name="duration_second">1 second</string>
+    <string name="duration_hour">1 hour</string>
 </resources>
