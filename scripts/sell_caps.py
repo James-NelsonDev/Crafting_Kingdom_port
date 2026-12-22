@@ -142,24 +142,68 @@ def main(argv):
 
     rates = {name: max_rate(products, sites, name, order) for name in products}
 
-    changes = []
+    # the four goods the game scales off the Crown chain, exactly as NewGoodsQuestsTest pins it
+    scaled_from_crown = {"Regalia": (5, 4), "Sceptre": (3, 2), "Throne": (7, 4), "Reliquary": (2, 1)}
+
+    chains = {}
     for quest in data["quests"]:
-        if quest.get("taskType") != "MinSold":
-            continue
-        step = quest.get("indexInGroup", -1)
-        if step < FIRST_CAPPED_STEP or step > LAST_STEP:
-            continue
-        product = quest.get("taskProduct", "None")
-        if product not in rates:
-            continue
-        old = quest["taskValue"]
-        cap = cap_for(rates[product], step)
-        new = min(old, cap)
-        if new < 0:
-            new = 0
-        if new != old:
-            quest["taskValue"] = new
-            changes.append((product, step, old, new))
+        if quest.get("taskType") == "MinSold":
+            chains.setdefault(quest["group"], []).append(quest)
+    for steps in chains.values():
+        steps.sort(key=lambda q: q["indexInGroup"])
+
+    # the ladder every chain carried above step 3, as a fraction of step 3, so the script knows what
+    # a step asked before without trusting the file it is about to rewrite
+    was_above_third = [(5, 2), (5, 1), (15, 2), (25, 2), (35, 1), (50, 1), (75, 1), (100, 1),
+                       (150, 1), (200, 1)]
+
+    def ladder(product, steps):
+        """The new targets for one chain, step by step, none of them above what it asked before."""
+        rate = rates[product]
+        third = steps[FIRST_CAPPED_STEP - 1]["taskValue"]
+        old = [q["taskValue"] for q in steps]
+        for at, (num, den) in enumerate(was_above_third):
+            old[FIRST_CAPPED_STEP + at] = third * num // den
+        caps = [cap_for(rate, step) for step in range(FIRST_CAPPED_STEP, LAST_STEP + 1)]
+        new = list(old[:FIRST_CAPPED_STEP])
+        if caps[0] > third:
+            # the good is quick enough that the cap already starts above step 3: take it as it is
+            new += [min(was, cap) for was, cap in zip(old[FIRST_CAPPED_STEP:], caps)]
+        else:
+            # the cap starts below step 3, and a ladder that goes 10,000 then 205 is not a ladder.
+            # The cap's shape is kept and the whole run is lifted so it starts just above step 3 and
+            # still ends on the top cap, which is the number that has to stay reachable.
+            low, high = caps[0], caps[-1]
+            span = high - third - 1
+            for cap in caps:
+                lifted = third + 1 + (cap - low) * span // max(1, high - low)
+                new.append(lifted)
+            new = [min(was, value) for was, value in zip(old, new)]
+        return new
+
+    new_values = {}
+    for group, steps in chains.items():
+        product = steps[0]["taskProduct"]
+        new_values[group] = ladder(product, steps)
+    # the four goods made of the Crown chain keep the Crown chain's ladder at their own scale
+    crown = chains.get("Sell_Crown_")
+    if crown is not None:
+        for good, (num, den) in scaled_from_crown.items():
+            group = "Sell_%s_" % good
+            if group not in chains:
+                continue
+            base = new_values["Sell_Crown_"]
+            new_values[group] = [value * num // den for value in base]
+
+    changes = []
+    for group, steps in chains.items():
+        for step, quest in enumerate(steps):
+            if step < FIRST_CAPPED_STEP:
+                continue
+            new = new_values[group][step]
+            if new != quest["taskValue"]:
+                changes.append((quest["taskProduct"], step, quest["taskValue"], new))
+                quest["taskValue"] = new
 
     rewritten = json.dumps(data, indent=1, ensure_ascii=False)
 

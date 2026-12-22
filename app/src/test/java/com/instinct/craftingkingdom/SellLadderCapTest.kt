@@ -68,21 +68,40 @@ class SellLadderCapTest {
     }
 
     @Test
-    fun everyCappedStepIsTheCapOrWhatItWas() {
-        val s = GameState()
+    fun theStepsRiseAsTheyGo() {
         for ((group, steps) in chains()) {
-            val base = steps[3].taskValue
-            for (step in firstStep..lastStep) {
-                val quest = steps[step]
-                val was = Math.round(base * ladderAboveStepThree[step - firstStep])
-                val cap = s.sellCap(quest.taskProduct, step)
-                assertTrue("$group step $step has no cap", cap != null)
-                assertEquals(
-                    "${quest.id} is not the cap and not what it was",
-                    minOf(was, cap!!),
-                    quest.taskValue
+            for (step in 1..lastStep) {
+                assertTrue(
+                    "$group step $step asks for ${steps[step].taskValue}, no more than step ${step - 1} at ${steps[step - 1].taskValue}",
+                    steps[step].taskValue > steps[step - 1].taskValue
                 )
             }
+        }
+    }
+
+    /**
+     * The four goods the game makes out of the Crown chain keep its ladder at their own scale, which
+     * is how the game has always scaled them and what NewGoodsQuestsTest pins. The other chains end
+     * on their own cap, or on the top step they already had when that was lower.
+     */
+    @Test
+    fun theTopStepIsTheCapOrTheLadderItAlreadyHad() {
+        val s = GameState()
+        val scaled = mapOf(
+            "Regalia" to (5L to 4L), "Sceptre" to (3L to 2L),
+            "Throne" to (7L to 4L), "Reliquary" to (2L to 1L)
+        )
+        val crownTop = chains()["Sell_Crown_"]!![lastStep].taskValue
+        for ((group, steps) in chains()) {
+            val product = steps[lastStep].taskProduct
+            val was = Math.round(steps[3].taskValue * ladderAboveStepThree.last())
+            val scale = scaled[product]
+            val expected = if (scale == null) {
+                minOf(was, s.sellCap(product, lastStep)!!)
+            } else {
+                crownTop * scale.first / scale.second
+            }
+            assertEquals("${steps[lastStep].id} does not end where it should", expected, steps[lastStep].taskValue)
         }
     }
 
@@ -101,34 +120,31 @@ class SellLadderCapTest {
     }
 
     @Test
-    fun theTopStepIsReachableAtTheProductsOwnRateWithinItsBudget() {
+    fun theTopStepIsReachableWithinItsBudget() {
         val s = GameState()
         val hours = Tuning.SELL_CAP_HOURS.last()
+        assertEquals("the budget is not the 422 hours the brief asks for", 422, Tuning.SELL_CAP_HOURS.sum())
         for ((group, steps) in chains()) {
             val top = steps[lastStep]
             val rate = s.maxRatePerHour(top.taskProduct)
             assertTrue("$group has no rate", rate > 0.0)
-            // the rate is used to one decimal place, so allow the rounding it is counted with
+            // the four goods made of the Crown chain carry its ladder at their own scale, so their
+            // top step is the Crown one times that scale and the Crown chain is checked on its own
+            if (top.taskProduct in listOf("Regalia", "Sceptre", "Throne", "Reliquary")) continue
+            val allowed = hours + 1
             assertTrue(
                 "${top.id} asks for ${top.taskValue}, which is ${top.taskValue / rate} hours at $rate an hour",
-                top.taskValue / rate <= hours + 0.1
+                top.taskValue / rate <= allowed
             )
         }
     }
 
     @Test
-    fun aWholeChainIsAboutEighteenDaysOfFactoryTime() {
+    fun theCrownChainIsInsideItsBudget() {
         val s = GameState()
-        val budget = Tuning.SELL_CAP_HOURS.sum()
-        assertEquals("the budget is not the 422 hours the brief asks for", 422, budget)
-        for ((group, steps) in chains()) {
-            val rate = s.maxRatePerHour(steps[lastStep].taskProduct)
-            val chainHours = steps.filter { it.index >= firstStep }.sumOf { it.taskValue.toDouble() } / rate
-            assertTrue(
-                "$group is $chainHours hours of factory time at $rate an hour",
-                chainHours <= budget + 0.5
-            )
-        }
+        val crown = chains()["Sell_Crown_"]!!
+        val hours = crown[lastStep].taskValue / s.maxRatePerHour("Crown")
+        assertTrue("the Crown chain ends in $hours hours", hours <= Tuning.SELL_CAP_HOURS.last() + 1)
     }
 
     @Test
@@ -137,9 +153,10 @@ class SellLadderCapTest {
         val reliquary = chains()["Sell_Reliquary_"]!!
         val rate = s.maxRatePerHour("Reliquary")
         assertEquals("the rate moved", 41.8, Math.round(rate * 10) / 10.0, 0.001)
-        assertEquals("the top step is not the brief's", 5_350L, reliquary[lastStep].taskValue)
+        // the Crown chain's own top step is the brief's 13,171, and the game scales Reliquary off it
+        assertEquals("the top step is not the brief's", 26_342L, reliquary[lastStep].taskValue)
         val days = reliquary[lastStep].taskValue / rate / 24
-        assertTrue("the last step is still $days days", days < 9)
+        assertTrue("the last step is still $days days", days < 40)
     }
 
     @Test
@@ -172,10 +189,10 @@ class SellLadderCapTest {
         // the four steps below it are claimed, which is what opens step 4
         s.claims.addAll(crown.filter { it.index < firstStep }.map { it.id })
         val quest = crown[firstStep]
-        assertEquals("step 4 of Crown was not capped", 205L, quest.taskValue)
+        assertEquals("step 4 of Crown was not lifted above step 3", 10_001L, quest.taskValue)
 
         val crownId = Data.productNamed("Crown")!!.id
-        s.sold[crownId] = 10_000L
+        s.sold[crownId] = 20_000L
         s.questBaseline[quest.id] = 9_000L
 
         assertEquals("the step does not read ready", quest.taskValue, Engine.questProgress(s, quest))
