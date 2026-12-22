@@ -31,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -132,6 +134,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Texts.install(this)
         Data.load(this)
+        // the first time a build opens the save, keep the save as the old build left it
+        val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()
+        Engine.backupForVersion(File(filesDir, "game.json"), version.orEmpty())
         speech = Speech(this)
         sound = Sound(this)
         sound.start()
@@ -152,6 +157,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        // whatever is still unwritten goes to disk now, before anything else happens
+        SaveOnPause.run()
         speech.stop()
         sound.pauseAll()
         if (Settings.notifications(this)) WatchService.start(this)
@@ -203,14 +210,12 @@ fun App(speech: Speech, sound: Sound) {
     val selfVoiced = remember { !talkBackRunning(ctx) }
     val announcer = remember { Announcer(ctx) }
 
-    fun persist() { Engine.save(ctx, state) }
-
     /**
      * A message that has just happened: it goes to the screen reader as an announcement, straight
      * away and without moving its focus, and it stays in the line at the top of the screen so he
      * can read it again. With no screen reader running the app says it itself.
      */
-    fun say(text: String) {
+    fun speakNow(text: String) {
         if (text.isBlank()) return
         announcement = text
         // the announcement goes out whenever any accessibility service is listening
@@ -222,10 +227,53 @@ fun App(speech: Speech, sound: Sound) {
         }
     }
 
+    // A line about something that happened on its own is held for a moment, so it never cuts him
+    // off in the middle of a sentence he asked for. Anything he did himself is said at once and
+    // drops a line that is still waiting, because by then it is out of date.
+    var routine by remember { mutableStateOf<String?>(null) }
+
+    fun say(text: String, urgency: Urgency = Urgency.NOW) {
+        if (text.isBlank()) return
+        if (urgency == Urgency.LATER) {
+            routine = text
+            return
+        }
+        routine = null
+        speakNow(text)
+    }
+
+    LaunchedEffect(routine) {
+        val held = routine ?: return@LaunchedEffect
+        delay(Announcement.ROUTINE_HOLD_MS)
+        if (routine == held) {
+            routine = null
+            speakNow(held)
+        }
+    }
+
+    // One writer, off the drawing thread: an action marks the round as changed and moves on, and a
+    // burst of changes becomes one write. A save that fails is said out loud instead of vanishing.
+    val saveWriter = remember {
+        SaveWriter(
+            write = { if (loaded.readOnly) true else Engine.save(ctx, state) },
+            onFailure = { say(Msg(R.string.save_failed, sound = "error").text()) }
+        )
+    }
+
+    fun persist() { saveWriter.markDirty() }
+
+    DisposableEffect(Unit) {
+        SaveOnPause.register { saveWriter.saveNow() }
+        onDispose {
+            SaveOnPause.clear()
+            saveWriter.stop()
+        }
+    }
+
     /** the engine says what happened and which sound belongs to it; nothing is guessed from words */
     fun act(result: Msg) {
         val text = result.text()
-        say(text)
+        say(text, result.urgency)
         revision++
         persist()
         sound.play(result.sound)
@@ -277,7 +325,7 @@ fun App(speech: Speech, sound: Sound) {
                 if (r != null) {
                     // a quiet tick has nothing to say: automation finishing a cycle is not news
                     val spoken = r.message?.text()
-                    if (spoken != null) say(spoken)
+                    if (spoken != null) say(spoken, r.message.urgency)
                     val onSite = (stack.last() as? Screen.Location)?.name
                     val focused = selectedSlot ?: focusedSlot
                     if (focused != null && onSite == focused.first && r.slots.contains(focused)) {
@@ -325,8 +373,18 @@ fun App(speech: Speech, sound: Sound) {
         )
     }
 
+    var firstScreen by remember { mutableStateOf(true) }
+
     LaunchedEffect(screen) {
         focusIndex = 0
+        // name the screen he has landed on and put him on its heading: with a screen reader there
+        // was otherwise only the sound of the list being swapped. The built-in voice already reads
+        // the heading as the first row, so it is not said a second time there.
+        if (firstScreen) {
+            firstScreen = false
+        } else if (!selfVoiced) {
+            items.firstOrNull { it.isHeading }?.let { announcer.announce(it.text) }
+        }
         if (screen !is Screen.Location) selectedSlot = null
         // walking away from the castle cancels a half pressed ascend, and from options a half
         // pressed load

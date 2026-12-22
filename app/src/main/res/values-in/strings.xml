@@ -363,4 +363,6 @@
     <string name="product_desc_Reliquary">Kotak berpermata untuk menyimpan sesuatu yang dianggap suci.</string>
     <string name="product_desc_Rug">Permadani tenun untuk lantai</string>
     <string name="product_desc_Gown">Gaun panjang dari kain dan perak</string>
+    <string name="save_failed">Permainan tidak dapat disimpan. Simpanan terakhir yang bagus masih ada.</string>
+    <string name="save_too_new">Simpanan ini ditulis oleh versi %1$d permainan, lebih baru dari versi ini. Simpanan dibiarkan apa adanya. Pasang versi itu untuk memainkannya.</string>
 </resources>

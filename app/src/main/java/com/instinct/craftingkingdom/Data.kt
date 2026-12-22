@@ -78,6 +78,14 @@ object Data {
 
     /** the quests of each chain, so asking whether a step is open does not walk every quest */
     var questsByGroup: Map<String, List<QuestDef>> = emptyMap()
+
+    // Lookups by key. A linear scan over 789 quests, once per claim, once per row, once a second, is
+    // what made a full save crawl; these are built when the tables are loaded.
+    private var questById: Map<String, QuestDef> = emptyMap()
+    private var questsByReward: Map<String, List<QuestDef>> = emptyMap()
+    private var productsById: Map<Int, Prod> = emptyMap()
+    private var productsByName: Map<String, Prod> = emptyMap()
+    private var sitesByName: Map<String, Loc> = emptyMap()
     var boosts: List<BoostDef> = emptyList()
     var homesteadLevels: List<EstateLevel> = emptyList()
 
@@ -152,6 +160,7 @@ object Data {
         }
         questsByGroup = quests.groupBy { it.group }
         loadBoosts(root)
+        rebuildIndexes()
         val hl = root.optJSONArray("homesteadLevels")
         if (hl != null) {
             homesteadLevels = (0 until hl.length()).map { i ->
@@ -165,6 +174,14 @@ object Data {
                 )
             }
         }
+    }
+
+    private fun rebuildIndexes() {
+        questById = quests.associateBy { it.id }
+        questsByReward = quests.groupBy { it.rewardType }
+        productsById = products.associateBy { it.id }
+        productsByName = products.associateBy { it.name }
+        sitesByName = locations.associateBy { it.name }
     }
 
     fun boost(id: String): BoostDef? = boosts.firstOrNull { it.id == id }
@@ -188,7 +205,8 @@ object Data {
         }
     }
 
-    fun product(id: Int): Prod? = products.firstOrNull { it.id == id }
+    // the scan is kept as a fallback, so a table swapped in by a test still answers
+    fun product(id: Int): Prod? = productsById[id] ?: products.firstOrNull { it.id == id }
     private val productRes: Map<String, Int> = mapOf(
         "Alloy" to R.string.product_Alloy,
         "Armor" to R.string.product_Armor,
@@ -268,9 +286,13 @@ object Data {
         if (id != null) return Texts.s(id)
         return name
     }
-    fun productNamed(name: String): Prod? = products.firstOrNull { it.name == name }
-    fun location(name: String): Loc? = locations.firstOrNull { it.name == name }
-    fun quest(id: String): QuestDef? = quests.firstOrNull { it.id == id }
+    fun productNamed(name: String): Prod? = productsByName[name] ?: products.firstOrNull { it.name == name }
+    fun location(name: String): Loc? = sitesByName[name] ?: locations.firstOrNull { it.name == name }
+    fun quest(id: String): QuestDef? = questById[id] ?: quests.firstOrNull { it.id == id }
+
+    /** the quests of one reward type, so a claim does not walk the whole ladder to be found */
+    fun questsWithReward(type: String): List<QuestDef> =
+        questsByReward[type] ?: quests.filter { it.rewardType == type }
     fun productsFor(locationName: String): List<Prod> =
         products.filter { it.location == locationName }.sortedBy { it.recipePrice }
 }

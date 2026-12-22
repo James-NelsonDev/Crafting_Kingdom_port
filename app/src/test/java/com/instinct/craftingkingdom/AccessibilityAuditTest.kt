@@ -33,7 +33,7 @@ class AccessibilityAuditTest {
     fun everyActionMessageGoesThroughTheAnnouncer() {
         val src = uiSource()
         assertTrue("the app must announce through the accessibility route", src.contains("announcer.announce("))
-        assertTrue("every action message must be said, not only written", src.contains("say(text)"))
+        assertTrue("every action message must be said, not only written", src.contains("say(text"))
     }
 
     @Test

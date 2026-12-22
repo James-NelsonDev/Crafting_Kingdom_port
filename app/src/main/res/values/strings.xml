@@ -400,4 +400,6 @@
     <string name="product_desc_Reliquary">A jewelled box that keeps something held to be holy.</string>
     <string name="product_desc_Rug">A woven rug for the floor</string>
     <string name="product_desc_Gown">A long gown of cloth and silver</string>
+    <string name="save_failed">The game could not be saved. Your last good save is still there.</string>
+    <string name="save_too_new">This save was written by version %1$d of the game, which is newer than this one. It was left untouched. Install that version to play it.</string>
 </resources>
