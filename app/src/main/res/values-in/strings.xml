@@ -378,4 +378,11 @@
     <string name="away_gift">hadiah putri menunggu</string>
     <string name="duration_second">1 detik</string>
     <string name="duration_hour">1 jam</string>
+    <string name="notice_line">%1$s</string>
+    <string name="notice_quest_ready">sebuah quest siap diambil</string>
+    <string name="notice_quests_ready">%1$d quest siap diambil</string>
+    <string name="notice_automation_done">otomasi sudah habis</string>
+    <string name="notice_boost_ended">sebuah peningkatan sudah berakhir</string>
+    <string name="notice_chest">ada peti menunggu di peta</string>
+    <string name="notice_gift">hadiah putri menunggu</string>
 </resources>

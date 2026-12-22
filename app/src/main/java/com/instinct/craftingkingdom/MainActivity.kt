@@ -220,6 +220,7 @@ fun App(speech: Speech, sound: Sound) {
     var selectedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val selfVoiced = remember { !talkBackRunning(ctx) }
     val announcer = remember { Announcer(ctx) }
+    val notices = remember { Notices() }
 
     /**
      * A message that has just happened: it goes to the screen reader as an announcement, straight
@@ -312,6 +313,8 @@ fun App(speech: Speech, sound: Sound) {
         Engine.tickBoosts(state, now)
         Engine.tickChest(state, now)
         AwayReport.build(state, now, lastOpen, caughtUp?.slots?.size ?: 0)?.let { say(it.text()) }
+        // the away report has said what happened while the app was shut, so the notices start from here
+        notices.reset()
         state.lastOpenMs = now
         revision++
         persist()
@@ -346,6 +349,8 @@ fun App(speech: Speech, sound: Sound) {
             ?: return Msg(R.string.clipboard_empty, sound = "error")
         return runCatching {
             state = GameState.fromJson(org.json.JSONObject(text))
+            // a loaded round is not news: the next look is its baseline
+            notices.reset()
             revision++
             persist()
             Msg(R.string.save_loaded)
@@ -378,6 +383,8 @@ fun App(speech: Speech, sound: Sound) {
             } else if (stack.last() is Screen.Location) {
                 revision++
             }
+            // everything that changed while he was looking elsewhere, as one line
+            notices.diff(state, now)?.let { say(it.text(), it.urgency) }
             kotlinx.coroutines.delay(1000)
         }
     }

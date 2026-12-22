@@ -415,4 +415,11 @@
     <string name="away_gift">princess gift waiting</string>
     <string name="duration_second">1 second</string>
     <string name="duration_hour">1 hour</string>
+    <string name="notice_line">%1$s</string>
+    <string name="notice_quest_ready">a quest is ready to claim</string>
+    <string name="notice_quests_ready">%1$d quests are ready to claim</string>
+    <string name="notice_automation_done">automation has run out</string>
+    <string name="notice_boost_ended">a boost has ended</string>
+    <string name="notice_chest">a chest is waiting on the map</string>
+    <string name="notice_gift">the princess gift is waiting</string>
 </resources>
