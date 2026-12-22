@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The codex, the statistics and the help screen. Their words live in this file rather than in
+  strings.xml so the three screens can land without editing a file another change is working in.
+
+  Every key here must exist in values-in/strings_screens.xml, with the same placeholders.
+-->
+<resources>
+    <!-- ===== joining whole sentences and goods ===== -->
+    <!-- two whole sentences, each already ending in a full stop -->
+    <string name="codex_join">%1$s %2$s</string>
+    <!-- between the steps of one chain: Logs, then Timber, then Ladder -->
+    <string name="chain_separator">, then </string>
+
+    <!-- ===== the codex ===== -->
+    <string name="codex_section_products">Products</string>
+    <string name="codex_section_sites">Sites</string>
+    <string name="codex_section_boosts">Boosts</string>
+    <string name="codex_section_estate">Estate</string>
+    <string name="codex_section_chains">Chains</string>
+    <string name="codex_section_show">Show %1$s</string>
+    <string name="codex_section_showing">%1$s, showing</string>
+    <string name="codex_header_products">Codex. Products, %1$d goods at %2$d sites. Choose a site.</string>
+    <string name="codex_header_site">Codex. %1$s, %2$d products.</string>
+    <string name="codex_header_sites">Codex. Sites, %1$d in all.</string>
+    <string name="codex_header_boosts">Codex. Boosts, %1$d in all.</string>
+    <string name="codex_header_estate">Codex. Estate, %1$d levels.</string>
+    <string name="codex_header_chains">Codex. Chains, %1$d goods that end a chain, deepest first.</string>
+    <string name="codex_site_row">%1$s, %2$d products</string>
+    <string name="codex_product_line">%1$s. %2$s. %3$s gold each, %4$s.</string>
+    <string name="codex_product_line_plain">%1$s. %2$s gold each, %3$s.</string>
+    <string name="codex_made_from">Made from %1$s.</string>
+    <string name="codex_nothing_needed">Nothing is needed to make it.</string>
+    <string name="codex_used_in">Used in %1$s.</string>
+    <string name="codex_nothing_uses">Nothing else uses it.</string>
+    <string name="codex_recipe_locked">Recipe %1$s gold, not unlocked yet.</string>
+    <string name="codex_site_line">%1$s. %2$s Makes %3$s. It opens for %4$s gold.</string>
+    <string name="codex_site_owned">%1$s. %2$s Makes %3$s. Yours, %4$d slots. The next slot costs %5$s gold, and automation starts at %6$s gold for %7$d minutes.</string>
+    <string name="codex_flavour_Lumberyard">The forest, where logs are cut and sawn into beams.</string>
+    <string name="codex_flavour_Farm">The fields, where grain, wool and meat come from.</string>
+    <string name="codex_flavour_Quarry">The hillside, where stone and ore are broken out of the rock.</string>
+    <string name="codex_flavour_Blacksmith">The forge, where metal becomes tools, weapons and armour.</string>
+    <string name="codex_flavour_Furnace">The furnace, where ore is smelted into metal.</string>
+    <string name="codex_flavour_Workshop">The workshop, where wool and cloth become clothes, belts and rugs.</string>
+    <string name="codex_flavour_Mine">The deep mine, where the rare ores and the diamonds are.</string>
+    <string name="codex_flavour_Jeweler">The jeweller, where stones become rings, crowns and tiaras.</string>
+    <string name="codex_boost_line">%1$s. %2$s. %3$s gold for %4$d minutes.</string>
+    <string name="codex_boost_locked">%1$s. %2$s. %3$s gold for %4$d minutes. Locked until %5$s.</string>
+    <string name="codex_need_site">you open the %1$s</string>
+    <string name="codex_need_sold">you have sold %1$d %2$s</string>
+    <string name="codex_need_recipe">you unlock the %1$s recipe</string>
+    <string name="codex_need_later">later in the game</string>
+    <string name="codex_estate_level">Level %1$d. Needs %2$s, or %3$s gold. Each level adds %4$d to a storage extension.</string>
+    <string name="codex_estate_built">Level %1$d, built. It took %2$s, or %3$s gold. Each level adds %4$d to a storage extension.</string>
+    <string name="codex_estate_free">Level %1$d. It asks for no goods. Each level adds %2$d to a storage extension.</string>
+    <string name="codex_chain_line">%1$s. Chain, %2$d steps: %3$s.</string>
+    <string name="codex_chain_line_also">%1$s. Chain, %2$d steps: %3$s. It also needs %4$s.</string>
+
+    <!-- ===== the statistics ===== -->
+    <string name="stats_header">Statistics. Round %1$d, %2$d quests in all.</string>
+    <string name="stats_quests">Quests done, %1$d of %2$d, %3$d percent.</string>
+    <string name="stats_products">Products you can make, %1$d of %2$d.</string>
+    <string name="stats_sites">Sites open, %1$d of %2$d.</string>
+    <string name="stats_made">Goods made, %1$s.</string>
+    <string name="stats_sold">Goods sold, %1$s.</string>
+    <string name="stats_best_gold">Best gold, %1$s.</string>
+    <string name="stats_gold">Gold now, %1$s.</string>
+    <string name="stats_chests">Chests opened, %1$d.</string>
+    <string name="stats_boosts">Boosts used, %1$d.</string>
+    <string name="stats_round">Round %1$d, after %2$d ascensions.</string>
+    <string name="stats_played">Time played, %1$s.</string>
+
+    <!-- ===== the help screen ===== -->
+    <string name="help_header">Help. How to move around, and what each screen holds.</string>
+    <string name="help_heading_moving">Moving around</string>
+    <string name="help_move">Swipe right for the next row and left for the one before. Every row is read as it comes.</string>
+    <string name="help_choose">Double tap a row to choose it. A row that only describes something does nothing when it is tapped.</string>
+    <string name="help_headings">Rows that begin a section are marked as headings, so the screen reader can jump from heading to heading.</string>
+    <string name="help_top">With the screen reader off the game has its own gestures: swipe down jumps to the top of a screen, and swipe up to the bottom.</string>
+    <string name="help_message">The last thing that happened stays at the top of every screen, so you can read it again.</string>
+    <string name="help_back">The way back is the first row on every screen. The phone back button goes up one screen as well.</string>
+    <string name="help_sound">Sound tells you what is going on: production loops while a slot is making something, and a chest chimes for as long as it waits on the map.</string>
+    <string name="help_heading_screens">What each screen holds</string>
+    <string name="help_screen_map">The map. Your gold, your storage and the round, then Options, the city, the castle, boosts, the princess, the estate, and the eight sites below them.</string>
+    <string name="help_screen_options">Options. The language, the music and effects volumes with a mute switch each, production notifications, the save export and load, and the version you are running.</string>
+    <string name="help_screen_city">The city. Every good in your store with what it sells for, a row to sell everything, and a way to sell an amount you type.</string>
+    <string name="help_screen_castle">The castle. Quests by category, each with its progress, and a finished one says claim. Under the quests is the way to ascend and start a new round.</string>
+    <string name="help_screen_boosts">Boosts. The five slots and what is running in each, then every boost with what it does and what it costs.</string>
+    <string name="help_screen_princess">The princess. Your favour, which raises every sale price, and the gift you can take once a day.</string>
+    <string name="help_screen_estate">The estate. The next level, the goods it wants, what you already have, and the two ways to build it.</string>
+    <string name="help_screen_site">A site. Each slot says what it is making and how long is left, and under each slot you can choose another product or buy its automation.</string>
+    <string name="help_screen_picker">Choosing a product. Every good the site makes, with its price, its time and what it needs. A locked good says what the recipe costs.</string>
+    <string name="help_screen_codex">The codex. Every good, site, boost and estate level, and the chains: what each good is made from and what uses it.</string>
+    <string name="help_screen_statistics">Statistics. Quests done out of the whole ladder, the goods you have made and sold, your best gold, chests, boosts, the round and the time you have played.</string>
+    <string name="help_screen_help">Help. This screen.</string>
+</resources>
