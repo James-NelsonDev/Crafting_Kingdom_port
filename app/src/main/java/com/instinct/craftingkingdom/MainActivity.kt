@@ -137,6 +137,12 @@ class MainActivity : ComponentActivity() {
         // the first time a build opens the save, keep the save as the old build left it
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()
         Engine.backupForVersion(File(filesDir, "game.json"), version.orEmpty())
+        // a crash writes the round and keeps one line saying what went wrong
+        CrashGuard.install(
+            save = { Engine.save(this, it) },
+            version = version.orEmpty(),
+            write = { CrashGuard.record(this, it) }
+        )
         speech = Speech(this)
         sound = Sound(this)
         sound.start()
@@ -262,6 +268,9 @@ fun App(speech: Speech, sound: Sound) {
 
     fun persist() { saveWriter.markDirty() }
 
+    // the crash handler writes this round, not one from an older screen
+    CrashGuard.live = state
+
     DisposableEffect(Unit) {
         SaveOnPause.register { saveWriter.saveNow() }
         onDispose {
@@ -294,6 +303,17 @@ fun App(speech: Speech, sound: Sound) {
             val cb = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cb.setPrimaryClip(ClipData.newPlainText(Texts.s(R.string.clipboard_label), json))
             Msg(R.string.save_written, listOf(f.absolutePath))
+        }.getOrElse { Msg(R.string.save_write_failed, listOf(it.message ?: ""), "error") }
+    }
+
+    fun exportProblem(problem: String): Msg {
+        val dir = ctx.getExternalFilesDir(null) ?: ctx.filesDir
+        val f = File(dir, "CraftingKingdomProblem.txt")
+        return runCatching {
+            f.writeText(problem)
+            val cb = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cb.setPrimaryClip(ClipData.newPlainText(Texts.s(R.string.clipboard_label), problem))
+            Msg(R.string.last_problem_exported, listOf(f.absolutePath))
         }.getOrElse { Msg(R.string.save_write_failed, listOf(it.message ?: ""), "error") }
     }
 
@@ -365,6 +385,7 @@ fun App(speech: Speech, sound: Sound) {
             selectCategory = { c -> questCategory = c; revision++ },
             exportSave = ::exportSave,
             importSave = ::importSave,
+            exportProblem = ::exportProblem,
             applyVolumes = { sound.applyVolumes() },
             previewSound = { sound.play("click") },
             navigate = { s -> sound.play("popup_open"); stack = stack + s },
@@ -710,6 +731,7 @@ fun buildItems(
     selectCategory: (String) -> Unit,
     exportSave: () -> Msg,
     importSave: () -> Msg,
+    exportProblem: (String) -> Msg,
     applyVolumes: () -> Unit,
     previewSound: () -> Unit,
     navigate: (Screen) -> Unit,
@@ -982,6 +1004,14 @@ fun buildItems(
                 }
             )
             items.add(Item(Texts.s(R.string.export_save)) { act(exportSave()) })
+            // what went wrong the last time the app stopped, in one line he can say back or export
+            val problem = CrashGuard.lastProblem(ctx)
+            if (problem == null) {
+                items.add(Item(Texts.s(R.string.last_problem_none)))
+            } else {
+                items.add(Item(Texts.s(R.string.last_problem_row, problem)))
+                items.add(Item(Texts.s(R.string.last_problem_export)) { act(exportProblem(problem)) })
+            }
             // loading a save replaces the whole round, so it takes two taps like ascending does
             if (importArmed) {
                 items.add(Item(Texts.s(R.string.import_save_ask)) { importTap() })

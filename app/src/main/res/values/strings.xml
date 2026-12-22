@@ -402,4 +402,8 @@
     <string name="product_desc_Gown">A long gown of cloth and silver</string>
     <string name="save_failed">The game could not be saved. Your last good save is still there.</string>
     <string name="save_too_new">This save was written by version %1$d of the game, which is newer than this one. It was left untouched. Install that version to play it.</string>
+    <string name="last_problem_none">No problems have been recorded.</string>
+    <string name="last_problem_row">Last problem, %1$s</string>
+    <string name="last_problem_export">Export the last problem</string>
+    <string name="last_problem_exported">The problem was written to %1$s and copied to the clipboard.</string>
 </resources>

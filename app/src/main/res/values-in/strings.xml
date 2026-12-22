@@ -365,4 +365,8 @@
     <string name="product_desc_Gown">Gaun panjang dari kain dan perak</string>
     <string name="save_failed">Permainan tidak dapat disimpan. Simpanan terakhir yang bagus masih ada.</string>
     <string name="save_too_new">Simpanan ini ditulis oleh versi %1$d permainan, lebih baru dari versi ini. Simpanan dibiarkan apa adanya. Pasang versi itu untuk memainkannya.</string>
+    <string name="last_problem_none">Belum ada masalah yang tercatat.</string>
+    <string name="last_problem_row">Masalah terakhir, %1$s</string>
+    <string name="last_problem_export">Ekspor masalah terakhir</string>
+    <string name="last_problem_exported">Masalah ditulis ke %1$s dan disalin ke clipboard.</string>
 </resources>
