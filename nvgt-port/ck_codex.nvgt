@@ -104,7 +104,7 @@ string ck_codex_site_line(int i) {
 	if (!st.owned) return line + ". It opens for " + ck_fmt(s.unlock) + " gold.";
 	line += ". Yours, " + st.slots.length() + " slots. The next slot costs "
 		+ ck_fmt(ck_slot_price(game, i, int(st.slots.length()))) + " gold, and automation "
-		+ ck_fmt(ck_automation_price(game, i, 0)) + " gold for " + ck_automation_minutes(game) + " minutes.";
+		+ ck_fmt(ck_automation_price(game, i, 0)) + " gold for " + ck_automation_minutes(game, s.name) + " minutes.";
 	return line;
 }
 

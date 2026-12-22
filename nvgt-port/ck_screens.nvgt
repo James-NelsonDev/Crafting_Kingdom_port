@@ -66,7 +66,8 @@ string ck_city_header() {
 	return "City. " + ck_storage_used(game) + " of " + ck_fmt(game.storage_cap) + " storage used. " + ck_fmt(game.gold) + " gold.";
 }
 
-// The quest board: the step each chain is on, plus every step already claimed.
+// The quest board: the step each chain is on, and nothing else. Finished steps used to stay
+// listed above it, which made a mid-game board over a hundred rows and the endgame board 789.
 void ck_build_castle() {
 	ck_rows_clear();
 	for (uint i = 0; i < ck_quests.length(); i++) {
@@ -87,7 +88,8 @@ void ck_build_castle() {
 			}
 		}
 		if (claimed) {
-			ck_add_row(ck_describe_quest(game, int(i)) + ". Completed.", RK_QUEST, int(i));
+			// a claimed step leaves the board at once
+			continue;
 		} else if (is_current and ck_quest_actionable(game, int(i))) {
 			string line = ck_describe_quest(game, int(i)) + ". Progress " + ck_fmt(ck_quest_progress(game, int(i)))
 				+ " of " + ck_fmt(ck_quests[i].task_value) + ".";

@@ -436,6 +436,113 @@ void test_online_rules() {
 	check(!ck_rank_can_set_motd(99), "a rank the server never gave may not either");
 }
 
+// The rules the Android build fixed: rewards that stack instead of hitting a cap, automation counted
+// on the slots that own it, the automation floor, a boost priced at a minute of what it pays, the
+// refresh rewards giving their own site five minutes, and a reroll that only offers a step he can
+// act on. The quest board itself is drawn in ck_screens.nvgt, which this harness does not include.
+void test_logic_fixes() {
+	// ---- every craft sells for more than its ingredients
+	for (uint i = 0; i < ck_products.length(); i++) {
+		if (ck_products[i].ing_name.length() == 0) continue;
+		int64 cost = 0;
+		for (uint j = 0; j < ck_products[i].ing_name.length(); j++) {
+			int ip = ck_product_pos(ck_products[i].ing_name[j]);
+			if (ip >= 0) cost += ck_products[ip].sale * ck_products[i].ing_count[j];
+		}
+		check(ck_products[i].sale > cost, "every craft is worth more than its ingredients: " + ck_products[i].name);
+	}
+	check_eq(ck_products[ck_product_pos("Cut Stone")].sale, 90, "cut stone sells for 90");
+	check_eq(ck_products[ck_product_pos("Rug")].sale, 240, "the rug sells for 240");
+	check_eq(ck_products[ck_product_pos("Ladder")].sale, 45, "the ladder sells for 45");
+	check_eq(ck_products[ck_product_pos("FishingRod")].sale, 62, "the fishing rod sells for 62");
+	check_eq(ck_products[ck_product_pos("Cart")].sale, 210, "the cart sells for 210");
+	check_eq(ck_products[ck_product_pos("Marble Block")].sale, 260, "the marble block sells for 260");
+	check_eq(ck_products[ck_product_pos("Cheese")].sale, 40, "the cheese sells for 40");
+	check_eq(ck_products[ck_product_pos("Alloy")].sale, 220, "the alloy sells for 220");
+
+	// ---- the automation ladder counts slots that own automation
+	{
+		CkState s;
+		ck_state_init(s);
+		s.gold = 1000000000000;
+		ck_open_location(s, "Lumberyard");
+		int pos = ck_site_pos("Lumberyard");
+		int logs = ck_product_pos("Logs");
+		for (uint i = 0; i < 4; i++) {
+			CkSlot slot;
+			s.locs[pos].slots.insert_last(slot);
+		}
+		for (uint i = 0; i < 4; i++) {
+			s.locs[pos].slots[i].product = logs;
+			ck_automate(s, "Lumberyard", int(i), 1000000);
+		}
+		int q = ck_quest_pos("Automate0");
+		check_eq(ck_raw_progress(s, q), 4, "four automated slots count");
+		for (uint i = 0; i < 4; i++) s.locs[pos].slots[i].auto_until = 0;
+		check_eq(ck_raw_progress(s, q), 4, "a slot whose timer ran out keeps its automation on the ladder");
+		check_eq(ck_quests[ck_quest_pos("Automate5")].task_value, 280, "the sixth automation step asks for 280 slots");
+		check_eq(ck_quests[ck_quest_pos("Automate6")].task_value, 296, "and the top one for the 296 the tables price");
+	}
+
+	// ---- percentage rewards stack instead of hitting a cap
+	{
+		CkState s;
+		ck_state_init(s);
+		int site = ck_site_pos("Jeweler");
+		int64 base = ck_price_tables[ck_price_pos("Jeweler")].automation[35];
+		int a = -1;
+		int b = -1;
+		for (uint i = 0; i < ck_quests.length(); i++) {
+			if (ck_quests[i].reward_type != "AutomationCosts") continue;
+			if (ck_quests[i].affected_location != "Jeweler") continue;
+			if (ck_quests[i].reward_value != -50) continue;
+			if (a < 0) a = int(i);
+			else if (b < 0) b = int(i);
+		}
+		check(a >= 0 and b >= 0, "the Jeweler has two fifty percent automation rewards");
+		s.claims[a] = true;
+		check_eq(ck_automation_price(s, site, 35), base / 2, "one fifty percent discount is half the table price");
+		s.claims[b] = true;
+		check_eq(ck_automation_price(s, site, 35), base / 4, "two of them are a quarter, not the ninety percent cap");
+		// with every reward claimed the price sits at a hundredth of the table, not at nothing
+		for (uint i = 0; i < ck_quests.length(); i++) s.claims[i] = true;
+		check_eq(ck_automation_price(s, site, 35), (base + 99) / 100, "automation never goes below a hundredth of the table price");
+	}
+
+	// ---- a boost costs a minute of what it pays
+	{
+		CkState s;
+		ck_state_init(s);
+		check_eq(ck_boost_cost(s), 200, "the first activation costs a minute of what it pays");
+		check_eq(ck_bag_rate(s), 200, "which is two hundred a minute to start with");
+		s.claims[ck_quest_pos("Bank1")] = true;
+		check_eq(ck_bag_rate(s), 400, "the first rung doubles the rate");
+		check_eq(ck_boost_cost(s), 400, "and the price follows it");
+		s.ascensions = 2;
+		check_eq(ck_boost_cost(s), 1200, "an ascension still multiplies the price");
+	}
+
+	// ---- a refresh reward gives five minutes at its own site
+	{
+		CkState s;
+		ck_state_init(s);
+		check_eq(ck_automation_minutes(s, "Furnace"), 10, "automation starts at ten minutes");
+		s.claims[ck_quest_pos("RefreshAll_Furnace")] = true;
+		check_eq(ck_automation_minutes(s, "Furnace"), 15, "the refresh reward adds five minutes there");
+		check_eq(ck_automation_minutes(s, "Farm"), 10, "and nothing at any other site");
+	}
+
+	// ---- a reroll only offers a step he can act on
+	{
+		CkState s;
+		ck_state_init(s);
+		s.gold = 10000000;
+		ck_open_location(s, "Lumberyard");
+		CkMsg@ m = ck_reroll(s, ck_quest_pos("Sell_Logs_01"));
+		check(m.text.find("no other quest") >= 0, "a reroll offers nothing he could not act on");
+	}
+}
+
 void test_zero_point_nine_twenty_two() {
 	// Percentage rewards round up, so a one percent quest on a cheap good pays something.
 	check_eq(ck_apply_pct(5, 1), 5, "rounding down leaves a one percent reward on 5 gold at 5");
@@ -510,6 +617,7 @@ void main() {
 	test_leaderboard_rules();
 	test_online_rules();
 	test_zero_point_nine_twenty_two();
+	test_logic_fixes();
 	if (failed) {
 		println("CRAFTING KINGDOM FAILED after " + checks_run + " checks");
 	} else {
