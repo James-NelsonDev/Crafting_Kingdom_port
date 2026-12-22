@@ -27,10 +27,18 @@ object Texts {
  * A sentence to speak, with the sound that belongs to it. The sound used to be guessed from the
  * English words in the sentence, which would have gone wrong the moment it spoke anything else.
  */
+/**
+ * How much a message is allowed to interrupt. Something he did himself is said at once; something
+ * that happened on its own waits for a quiet moment, so a production finishing never cuts him off
+ * in the middle of a quest line he is reading.
+ */
+enum class Urgency { NOW, LATER }
+
 data class Msg(
     @StringRes val id: Int,
     val args: List<Any> = emptyList(),
-    val sound: String = "button_tap"
+    val sound: String = "button_tap",
+    val urgency: Urgency = Urgency.NOW
 ) {
     fun text(): String = Texts.s(id, *args.toTypedArray())
 }

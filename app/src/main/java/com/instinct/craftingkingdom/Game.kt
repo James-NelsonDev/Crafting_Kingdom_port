@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random
@@ -56,7 +57,9 @@ data class TickResult(
     /** slots that finished and stopped by themselves, so the site screen can play its sound */
     val slots: List<Pair<String, Int>>,
     /** the store is full and a slot is waiting for room */
-    val full: Boolean
+    val full: Boolean,
+    /** every cycle that finished, including the ones automation restarted on its own */
+    val finished: Int = 0
 )
 
 data class BoostSlot(
@@ -84,6 +87,12 @@ class GameState {
     /** the number of claims the quest baseline scan last ran for, so it does not run every second */
     var baselinesScannedFor: Int = -1
     var estateLevel: Int = 0
+    /** when he last had the app open, so the first thing he hears is what happened while it was shut */
+    var lastOpenMs: Long = 0L
+    /** the most gold he has ever held, for the statistics screen */
+    var bestGold: Long = 0L
+    /** how long he has played in all, in milliseconds */
+    var playMillis: Long = 0L
     var ascensions: Int = 0
     var nextStoragePrice: Long = Tuning.STORAGE_EXTENSION_BASE_PRICE
     val storage: MutableMap<Int, Int> = mutableMapOf()
@@ -123,16 +132,60 @@ class GameState {
 
     // ---- scoped modifiers, integer percentages only ---------------------------------------
 
-    private fun claimsOf(type: String): List<QuestDef> =
-        claims.mapNotNull { Data.quest(it) }.filter { it.rewardType == type }
+    /**
+     * The claims that give this kind of reward. It used to look every claim up through all 789
+     * quests and then filter, which on a full save is hundreds of thousands of comparisons for one
+     * product row.
+     */
+    private fun claimsOf(type: String): List<QuestDef> {
+        val ofType = Data.questsWithReward(type)
+        if (ofType.isEmpty() || claims.isEmpty()) return emptyList()
+        return ofType.filter { claims.contains(it.id) }
+    }
+
+    /**
+     * What each reward type adds up to right now. The city screen asks for the same totals for every
+     * row it draws, and each one used to walk every claim and every quest. The cache is keyed by the
+     * boosts that are running as well, so one expiring changes the key rather than leaving a stale
+     * total behind.
+     */
+    private val sumCache = mutableMapOf<String, Long>()
+    private var cachedBoostSignature: String? = null
+
+    /** called whenever a claim or a boost changes, so no total can be left over from before */
+    fun invalidateSums() {
+        sumCache.clear()
+        cachedBoostSignature = null
+    }
+
+    private fun boostSignature(now: Long): String {
+        val b = StringBuilder()
+        for (slot in boostSlots) {
+            if (slot.active && slot.expiresAt > now) b.append(slot.boostId).append('@').append(slot.expiresAt).append(';')
+        }
+        return b.toString()
+    }
 
     private fun sumFor(type: String, location: String? = null, product: String? = null): Long {
+        val now = System.currentTimeMillis()
+        // a claim is only ever added, so its count says whether the totals can still stand, and a
+        // boost that runs out changes the signature without anyone having to tell the cache
+        val signature = claims.size.toString() + '/' + boostSignature(now)
+        if (signature != cachedBoostSignature) invalidateSums()
+        cachedBoostSignature = signature
+        val key = type + '|' + (location ?: "") + '|' + (product ?: "") + '|' + signature
+        sumCache[key]?.let { return it }
+        val total = computeSum(type, location, product, now)
+        sumCache[key] = total
+        return total
+    }
+
+    private fun computeSum(type: String, location: String?, product: String?, now: Long): Long {
         val fromQuests = claimsOf(type).filter { q ->
             (location == null || q.affectedLocation == location) &&
                 (product == null || q.affectedProduct == product)
         }.sumOf { it.rewardValue.toLong() }
         // active boosts add on top, per slot, so five of the same boost is five times the effect
-        val now = System.currentTimeMillis()
         val fromBoosts = boostSlots.filter { it.active && it.expiresAt > now }
             .mapNotNull { Data.boost(it.boostId) }
             .filter { it.rewardType == type }
@@ -183,6 +236,14 @@ class GameState {
 
     fun automationMinutes(): Int = Tuning.AUTOMATION_MINUTES + automationBonusMinutes()
 
+    /**
+     * The minutes of automation one site gets. This has to be the number he is actually paid by
+     * [automate], or the row promises one figure and the purchase says another: every duration
+     * reward counts, wherever it names a site, and the site's own RefreshAll bonus will count here
+     * too once that reward does something.
+     */
+    fun automationMinutesAt(site: String): Int = automationMinutes()
+
     fun boostDurationBonus(): Int = claimsOf("QuickBoostDuration").sumOf { it.rewardValue.toInt() }
 
     fun chestBonusPct(): Long = sumFor("TreasureChestValue").coerceIn(0L, 900L)
@@ -220,10 +281,15 @@ class GameState {
 
     fun toJson(): JSONObject {
         val o = JSONObject()
+        // which shape this save is in, so an older build can refuse it and a newer one can migrate it
+        o.put("version", SAVE_VERSION)
         o.put("gold", gold)
         o.put("storageCap", storageCap)
         o.put("storageExtensions", storageExtensions)
         o.put("estateLevel", estateLevel)
+        o.put("lastOpenMs", lastOpenMs)
+        o.put("bestGold", bestGold)
+        o.put("playMillis", playMillis)
         o.put("ascensions", ascensions)
         o.put("nextStoragePrice", nextStoragePrice)
         o.put("storage", JSONObject().also { s -> storage.forEach { (k, v) -> s.put(k.toString(), v) } })
@@ -274,12 +340,62 @@ class GameState {
     }
 
     companion object {
+        /**
+         * The shape of the save. 1 is a save written before there was a version key at all; 2 adds
+         * the key itself; 3 adds the open time, the best gold and the time played. Bump this
+         * whenever the shape changes, and add the step to [migrate].
+         */
+        const val SAVE_VERSION = 3
+
+        fun versionOf(o: JSONObject): Int = o.optInt("version", 1)
+
+        /**
+         * Brings a save written by an older build up to the current shape, one step at a time. Every
+         * step reads the old keys with opt defaults, so a step only has to do what a default cannot.
+         */
+        fun migrate(o: JSONObject, from: Int): JSONObject {
+            var version = from
+            var save = o
+            while (version < SAVE_VERSION) {
+                save = when (version) {
+                    1 -> migrateFrom1(save)
+                    2 -> migrateFrom2(save)
+                    else -> save
+                }
+                version++
+            }
+            save.put("version", SAVE_VERSION)
+            return save
+        }
+
+        /** 1 to 2: the version key. Everything else a version 1 save holds is read with a default. */
+        private fun migrateFrom1(o: JSONObject): JSONObject {
+            o.put("version", 2)
+            return o
+        }
+
+        /**
+         * 2 to 3: the open time, the best gold and the time played. All three are read with a
+         * default, and the best starts from the gold he holds, so there is nothing to rewrite; the
+         * step exists so a build from before them refuses the save instead of dropping them.
+         */
+        private fun migrateFrom2(o: JSONObject): JSONObject {
+            if (!o.has("bestGold")) o.put("bestGold", o.optLong("gold", Tuning.START_GOLD))
+            o.put("version", 3)
+            return o
+        }
+
         fun fromJson(o: JSONObject): GameState {
             val s = GameState()
             s.gold = o.optLong("gold", Tuning.START_GOLD)
             s.storageCap = o.optInt("storageCap", Tuning.START_STORAGE)
             s.storageExtensions = o.optInt("storageExtensions", 0)
             s.estateLevel = o.optInt("estateLevel", 0)
+            // a save written before there was an away report has no open time: it stays silent
+            s.lastOpenMs = o.optLong("lastOpenMs", 0L)
+            // a save from before the statistics screen starts its best from what he holds now
+            s.bestGold = o.optLong("bestGold", s.gold)
+            s.playMillis = o.optLong("playMillis", 0L)
             s.ascensions = o.optInt("ascensions", 0)
             // a save written before the price was capped can hold a wrapped negative price
             s.nextStoragePrice = o.optLong("nextStoragePrice", Tuning.STORAGE_EXTENSION_BASE_PRICE)
@@ -342,12 +458,29 @@ class GameState {
 /** All game actions. Each returns a sentence to speak. */
 object Engine {
 
+    /** the one lock every write of the save takes, wherever it comes from */
+    private val WRITE_LOCK = Any()
+
     private fun saveFile(ctx: Context) = File(ctx.filesDir, "game.json")
     private fun saveTemp(ctx: Context) = File(ctx.filesDir, "game.json.tmp")
     private fun saveBackup(ctx: Context) = File(ctx.filesDir, "game.json.bak")
 
-    /** the state he plays, and what to tell him if the save had to be recovered or was lost */
-    data class Loaded(val state: GameState, val note: Msg?)
+    /**
+     * The state he plays, and what to tell him if the save had to be recovered or was lost.
+     *
+     * [readOnly] is set when the save on the phone was written by a newer build than this one: it is
+     * left exactly as it is and nothing is written over it, so installing an older build again
+     * cannot cost him a round.
+     */
+    data class Loaded(
+        val state: GameState,
+        val note: Msg?,
+        /** the version of a save that is newer than this build, when there is one */
+        val newerVersion: Int? = null
+    ) {
+        /** nothing is written while a newer save is on the phone: it is not ours to replace */
+        val readOnly: Boolean get() = newerVersion != null
+    }
 
     /**
      * Reads the save. The last good copy is kept beside it, because a round that cannot be read is
@@ -358,18 +491,53 @@ object Engine {
         loadFrom(saveFile(ctx), saveBackup(ctx)) { save(ctx, it) }
 
     fun loadFrom(main: File, backup: File, restore: (GameState) -> Unit): Loaded {
-        read(main)?.let { return Loaded(it, null) }
-        read(backup)?.let {
-            // put the good copy back in place before anything else can be written over it
-            restore(it)
-            return Loaded(it, Msg(R.string.save_restored))
+        when (val r = read(main)) {
+            is Read.Ok -> return Loaded(r.state, null)
+            is Read.TooNew -> return Loaded(GameState(), null, newerVersion = r.version)
+            Read.Bad -> {}
+        }
+        when (val r = read(backup)) {
+            is Read.Ok -> {
+                // put the good copy back in place before anything else can be written over it
+                restore(r.state)
+                return Loaded(r.state, Msg(R.string.save_restored))
+            }
+            is Read.TooNew -> return Loaded(GameState(), null, newerVersion = r.version)
+            Read.Bad -> {}
         }
         return Loaded(GameState(), if (main.exists()) Msg(R.string.save_unreadable) else null)
     }
 
-    private fun read(f: File): GameState? {
-        if (!f.exists()) return null
-        return runCatching { GameState.fromJson(JSONObject(f.readText())) }.getOrNull()
+    private sealed class Read {
+        class Ok(val state: GameState) : Read()
+        class TooNew(val version: Int) : Read()
+        object Bad : Read()
+    }
+
+    private fun read(f: File): Read {
+        if (!f.exists()) return Read.Bad
+        return runCatching {
+            val o = JSONObject(f.readText())
+            val version = GameState.versionOf(o)
+            if (version > GameState.SAVE_VERSION) Read.TooNew(version)
+            else Read.Ok(GameState.fromJson(GameState.migrate(o, version)))
+        }.getOrDefault(Read.Bad)
+    }
+
+    /**
+     * Keeps one copy of the save for each version of the app that has opened it, beside the rolling
+     * backup. The first time a new build starts, the save as the old build left it is kept whole, so
+     * a change in the save's shape can always be looked at next to what it came from.
+     */
+    fun backupForVersion(main: File, version: String): File? {
+        if (!main.exists() || version.isBlank()) return null
+        val safe = version.replace(Regex("[^0-9A-Za-z._-]"), "_")
+        val copy = File(main.parentFile, main.name + ".v" + safe)
+        if (copy.exists()) return copy
+        return runCatching {
+            main.copyTo(copy, overwrite = false)
+            copy
+        }.getOrNull()
     }
 
     /**
@@ -377,18 +545,60 @@ object Engine {
      * temporary file first and is then moved into place in one step, and the file it replaces is
      * kept as the backup.
      */
-    fun save(ctx: Context, s: GameState) = saveTo(saveFile(ctx), saveTemp(ctx), saveBackup(ctx), s)
+    fun save(ctx: Context, s: GameState): Boolean =
+        saveTo(saveFile(ctx), saveTemp(ctx), saveBackup(ctx), s)
 
-    fun saveTo(main: File, temp: File, backup: File, s: GameState) {
-        runCatching {
-            val json = s.toJson().toString()
-            temp.writeText(json)
-            if (main.exists() && read(main) != null) main.copyTo(backup, overwrite = true)
-            if (!temp.renameTo(main)) {
-                main.writeText(json)
-                temp.delete()
-            }
+    fun saveTo(main: File, temp: File, backup: File, s: GameState): Boolean =
+        writeJson(s.toJson().toString(), main, temp, backup)
+
+    /**
+     * Writes save text that was built on the drawing thread. The round is never read from the writer
+     * thread, so a save cannot catch a map halfway through a change.
+     */
+    fun saveText(ctx: Context, json: String): Boolean =
+        writeJson(json, saveFile(ctx), saveTemp(ctx), saveBackup(ctx))
+
+    /**
+     * True when the round reached the disk. It used to swallow every failure, so a save that did not
+     * happen looked exactly like one that did and he lost the round without a word.
+     */
+    fun writeJson(json: String, main: File, temp: File, backup: File): Boolean = runCatching {
+        // one lock for every path that writes: the writer thread, the pause write and a crash. A
+        // crash lands at an arbitrary instant, so it has to queue behind a write in flight rather
+        // than share its temporary file with it.
+        synchronized(WRITE_LOCK) {
+            writeJsonLocked(json, main, temp, backup)
         }
+    }.getOrDefault(false)
+
+    private fun writeJsonLocked(json: String, main: File, temp: File, backup: File): Boolean {
+        // the bytes reach the disk before the file is moved into place, so a power loss cannot leave
+        // a main file that is there and empty
+        FileOutputStream(temp).use { out ->
+            out.write(json.toByteArray(Charsets.UTF_8))
+            out.flush()
+            out.fd.sync()
+        }
+        // never roll a newer build's save into the backup: it is not ours to replace
+        if (main.exists() && read(main) is Read.Ok) main.copyTo(backup, overwrite = true)
+        if (!temp.renameTo(main)) {
+            main.writeText(json)
+            temp.delete()
+        }
+        return true
+    }
+
+    /**
+     * A second of play: the time he has played, and the most gold he has ever held. Returns true
+     * when he has just beaten his best, which is the one moment worth keeping at once.
+     */
+    fun noteSecond(s: GameState): Boolean {
+        s.playMillis += 1_000L
+        if (s.gold > s.bestGold) {
+            s.bestGold = s.gold
+            return true
+        }
+        return false
     }
 
     // ---- locations ------------------------------------------------------------------------
@@ -547,13 +757,23 @@ object Engine {
         val justFilled = full && !s.storageFullNoted
         s.storageFullNoted = full
         if (justFilled) {
-            return TickResult(Msg(R.string.storage_full, listOf(storageContents(s))), emptyList(), true)
+            return TickResult(
+                Msg(R.string.storage_full, listOf(storageContents(s)), urgency = Urgency.LATER),
+                emptyList(),
+                true,
+                finished
+            )
         }
         if (finished == 0) return null
         // only automation finished: quiet, so a three second cycle does not talk every three seconds
-        if (names.isEmpty()) return TickResult(null, emptyList(), false)
+        if (names.isEmpty()) return TickResult(null, emptyList(), false, finished)
         val summary = names.groupingBy { it }.eachCount().entries.joinToString(", ") { "${it.value} ${it.key}" }
-        return TickResult(Msg(R.string.production_finished, listOf(summary)), done, false)
+        return TickResult(
+            Msg(R.string.production_finished, listOf(summary), urgency = Urgency.LATER),
+            done,
+            false,
+            finished
+        )
     }
 
     fun automate(s: GameState, name: String, slotIndex: Int, now: Long): Msg {
@@ -789,6 +1009,7 @@ object Engine {
         if (!isComplete(s, q)) return Msg(R.string.quest_not_finished, sound = "error")
         if (s.claims.contains(questId)) return Msg(R.string.quest_already_claimed, sound = "error")
         s.claims.add(questId)
+        s.invalidateSums()
         ensureBaselines(s)
         var extra = ""
         val doublesBagOfGold = q.taskType == "MinMoneyInBank" && q.rewardType == "InstantMoney"
@@ -1020,6 +1241,7 @@ object Engine {
         slot.remainder = 0L
         slot.paid = 0L
         s.boostsUsed++
+        s.invalidateSums()
         return Msg(R.string.boost_active, listOf(boostName(b.id), slotIndex + 1, boostDurationMinutes(s)), "boost_activated")
     }
 
@@ -1046,6 +1268,7 @@ object Engine {
                 slot.expiresAt = 0L
                 slot.paid = 0L
                 slot.remainder = 0L
+                s.invalidateSums()
             }
         }
         if (gained > 0) s.gold += gained
@@ -1097,6 +1320,7 @@ object Engine {
         s.claims.clear()
         s.claims.addAll(kept)
         s.questBaseline.clear()
+        s.invalidateSums()
         // the ladder starts again, so the baselines have to be taken again
         s.baselinesScannedFor = -1
         return Msg(R.string.ascended, listOf(s.ascensions + 1, kept.size))

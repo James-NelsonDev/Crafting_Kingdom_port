@@ -16,6 +16,11 @@ enum class AnnounceRoute { SCREEN_READER, SELF_VOICE, NONE }
 
 object Announcement {
 
+    /** how long a line about something that happened on its own waits for a quiet moment */
+    const val ROUTINE_HOLD_MS = 3_000L
+
+    fun holdMs(urgency: Urgency): Long = if (urgency == Urgency.LATER) ROUTINE_HOLD_MS else 0L
+
     fun route(text: String, screenReaderOn: Boolean): AnnounceRoute = when {
         text.isBlank() -> AnnounceRoute.NONE
         screenReaderOn -> AnnounceRoute.SCREEN_READER

@@ -65,7 +65,7 @@
     <string name="quest_reward_boost_slot">one more boost slot</string>
     <string name="quest_reward_boost_duration">%1$d minutes longer boosts</string>
     <string name="quest_reward_chest">%1$d percent more gold in chests</string>
-    <string name="quest_reward_refresh">restart all automations at %1$s</string>
+    <string name="quest_reward_refresh">five minutes longer automation at %1$s</string>
     <string name="quest_line">%1$s, for %2$s</string>
 
     <!-- ===== princess, estate, boosts, chest, ascension ===== -->
@@ -400,4 +400,31 @@
     <string name="product_desc_Reliquary">A jewelled box that keeps something held to be holy.</string>
     <string name="product_desc_Rug">A woven rug for the floor</string>
     <string name="product_desc_Gown">A long gown of cloth and silver</string>
+    <string name="save_failed">The game could not be saved. Your last good save is still there.</string>
+    <string name="last_problem_none">No problems have been recorded.</string>
+    <string name="last_problem_row">Last problem, %1$s</string>
+    <string name="last_problem_export">Export the last problem</string>
+    <string name="last_problem_exported">The problem was written to %1$s and copied to the clipboard.</string>
+    <string name="save_newer_header">Your save came from version %1$d of the game, which is newer than this one, so it cannot be opened here. Nothing will be saved over it. Two choices follow.</string>
+    <string name="save_newer_play">Play without saving. Nothing you do is kept, and your save from version %1$d stays exactly as it is.</string>
+    <string name="save_newer_back">Go back and install version %1$d. Your save stays exactly as it is, and nothing is lost.</string>
+    <string name="away_report">Away %1$s. %2$s</string>
+    <string name="away_finished">%1$d finished</string>
+    <string name="away_store">%1$d in the store, worth %2$s</string>
+    <string name="away_automated">%1$d still automated</string>
+    <string name="away_gift">princess gift waiting</string>
+    <string name="duration_second">1 second</string>
+    <string name="duration_hour">1 hour</string>
+    <string name="notice_line">%1$s</string>
+    <string name="notice_quest_ready">a quest is ready to claim</string>
+    <string name="notice_quests_ready">%1$d quests are ready to claim</string>
+    <string name="notice_automation_done">automation has run out</string>
+    <string name="notice_boost_ended">a boost has ended</string>
+    <string name="notice_chest">a chest is waiting on the map</string>
+    <string name="notice_gift">the princess gift is waiting</string>
+    <string name="nav_codex">Codex, every good, site, boost and estate level</string>
+    <string name="nav_statistics">Statistics, quests done and everything you have run up</string>
+    <string name="nav_help">Help, how to move and what each screen holds</string>
+    <string name="import_newer">That save comes from version %1$d of the game, which is newer than this one. It was not loaded, and nothing was changed.</string>
+    <string name="away_store_full">the store is full, so production has stopped</string>
 </resources>

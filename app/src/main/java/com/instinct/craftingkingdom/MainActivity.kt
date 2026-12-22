@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
@@ -31,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,6 +54,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -132,6 +136,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Texts.install(this)
         Data.load(this)
+        // the first time a build opens the save, keep the save as the old build left it
+        val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()
+        Engine.backupForVersion(File(filesDir, "game.json"), version.orEmpty())
+        // a crash writes the round and keeps one line saying what went wrong
+        CrashGuard.install(
+            save = { Engine.save(this, it) },
+            version = version.orEmpty(),
+            write = { CrashGuard.record(this, it) }
+        )
         speech = Speech(this)
         sound = Sound(this)
         sound.start()
@@ -152,6 +165,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        AppLifecycle.inForeground = false
+        // whatever is still unwritten goes to disk now, before anything else happens
+        SaveOnPause.run()
         speech.stop()
         sound.pauseAll()
         if (Settings.notifications(this)) WatchService.start(this)
@@ -159,6 +175,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        AppLifecycle.inForeground = true
         sound.resumeAll()
         WatchService.stop(this)
     }
@@ -182,6 +199,11 @@ sealed class Screen {
     object Estate : Screen()
     object Boosts : Screen()
     object Options : Screen()
+    /** a save from a newer build is on the phone: he chooses what happens next, nothing is written */
+    object NewerSave : Screen()
+    object Codex : Screen()
+    object Statistics : Screen()
+    object Help : Screen()
 }
 
 @Composable
@@ -189,28 +211,43 @@ fun App(speech: Speech, sound: Sound) {
     val ctx = LocalContext.current
     val loaded = remember { Engine.load(ctx) }
     var state by remember { mutableStateOf(loaded.state) }
-    var stack by remember { mutableStateOf(listOf<Screen>(Screen.Map)) }
+    // a save from a newer build puts the choice in front of everything else
+    var stack by remember {
+        mutableStateOf(listOf<Screen>(if (loaded.newerVersion != null) Screen.NewerSave else Screen.Map))
+    }
     var focusIndex by remember { mutableIntStateOf(0) }
     var announcement by remember { mutableStateOf(loaded.note?.text() ?: "") }
     var revision by remember { mutableIntStateOf(0) }
     var questCategory by remember { mutableStateOf("Selling") }
+    // where the codex is browsing, kept beside the quest category so a swipe away and back stays put
+    var codexSection by remember { mutableStateOf(Codex.PRODUCTS) }
+    var codexSite by remember { mutableStateOf("") }
     val ascendGuard = remember { AscendGuard() }
     var ascendRevision by remember { mutableIntStateOf(0) }
     val importGuard = remember { AscendGuard() }
     var importRevision by remember { mutableIntStateOf(0) }
     var focusedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var selectedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
-    val selfVoiced = remember { !talkBackRunning(ctx) }
+    // TalkBack can be switched on or off while he is playing, so this is not read once and kept
+    val selfVoicedState = remember { mutableStateOf(!talkBackRunning(ctx)) }
+    val selfVoiced = selfVoicedState.value
+    DisposableEffect(Unit) {
+        val am = ctx.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+        val listener = AccessibilityManager.AccessibilityStateChangeListener {
+            selfVoicedState.value = !talkBackRunning(ctx)
+        }
+        am?.addAccessibilityStateChangeListener(listener)
+        onDispose { am?.removeAccessibilityStateChangeListener(listener) }
+    }
     val announcer = remember { Announcer(ctx) }
-
-    fun persist() { Engine.save(ctx, state) }
+    val notices = remember { Notices() }
 
     /**
      * A message that has just happened: it goes to the screen reader as an announcement, straight
      * away and without moving its focus, and it stays in the line at the top of the screen so he
      * can read it again. With no screen reader running the app says it itself.
      */
-    fun say(text: String) {
+    fun speakNow(text: String) {
         if (text.isBlank()) return
         announcement = text
         // the announcement goes out whenever any accessibility service is listening
@@ -222,19 +259,98 @@ fun App(speech: Speech, sound: Sound) {
         }
     }
 
+    // A line about something that happened on its own is held for a moment, so it never cuts him
+    // off in the middle of a sentence he asked for. Anything he did himself is said at once and
+    // drops a line that is still waiting, because by then it is out of date.
+    var routine by remember { mutableStateOf<String?>(null) }
+
+    fun say(text: String, urgency: Urgency = Urgency.NOW) {
+        if (text.isBlank()) return
+        if (urgency == Urgency.LATER) {
+            // it lands in the row now, even if something he does drops it before it is spoken
+            announcement = text
+            routine = text
+            return
+        }
+        routine = null
+        speakNow(text)
+    }
+
+    LaunchedEffect(routine) {
+        val held = routine ?: return@LaunchedEffect
+        delay(Announcement.ROUTINE_HOLD_MS)
+        if (routine == held) {
+            routine = null
+            speakNow(held)
+        }
+    }
+
+    // One writer, off the drawing thread: an action marks the round as changed and moves on, and a
+    // burst of changes becomes one write. A save that fails is said out loud instead of vanishing.
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    val saveWriter = remember {
+        SaveWriter(
+            // the round is read here, on the drawing thread, and handed to the writer as text
+            snapshot = { state.toJson().toString() },
+            write = { json -> if (loaded.readOnly) true else Engine.saveText(ctx, json) },
+            post = { block -> mainHandler.post(block) },
+            onFailure = { say(Msg(R.string.save_failed, sound = "error").text()) }
+        )
+    }
+
+    fun persist() { saveWriter.markDirty() }
+
+    // the crash handler writes this round, not one from an older screen, and never over a newer save
+    CrashGuard.live = state
+    CrashGuard.maySave = !loaded.readOnly
+
+    DisposableEffect(Unit) {
+        // the moment he leaves is the moment the next visit is measured from
+        SaveOnPause.register {
+            state.lastOpenMs = System.currentTimeMillis()
+            saveWriter.saveNow()
+        }
+        onDispose {
+            SaveOnPause.clear()
+            saveWriter.stop()
+        }
+    }
+
     /** the engine says what happened and which sound belongs to it; nothing is guessed from words */
     fun act(result: Msg) {
         val text = result.text()
-        say(text)
+        say(text, result.urgency)
         revision++
         persist()
         sound.play(result.sound)
     }
 
-    // A save that had to fall back, or could not be read at all, is said when the game opens
-    // rather than waiting to be found in the line at the top of the screen.
+    // Opening the game: a save that had to fall back is said, then everything that happened while
+    // the app was shut is caught up and said in one line, and only then does the clock take over.
+    // The catch-up tick says nothing on its own, so he hears the report once instead of a report
+    // followed by a burst of finished lines.
     LaunchedEffect(Unit) {
-        loaded.note?.let { say(it.text()) }
+        // a newer save is a question for him first, so nothing is caught up behind the question
+        if (loaded.newerVersion == null) {
+            val now = System.currentTimeMillis()
+            val lastOpen = state.lastOpenMs
+            Engine.ensureBaselines(state)
+            val caughtUp = Engine.tick(state, now)
+            Engine.tickBoosts(state, now)
+            Engine.tickChest(state, now)
+            val away = AwayReport.build(state, now, lastOpen, caughtUp?.finished ?: 0)?.text()
+            // the away report has said what happened while the app was shut, so the notices start here
+            notices.reset()
+            state.lastOpenMs = now
+            revision++
+            persist()
+            // the report and a save that had to be rolled back are one utterance, so the second
+            // cannot cut the first off and both are left in the row
+            val both = listOfNotNull(away, loaded.note?.text())
+            if (both.isNotEmpty()) say(AwayReport.together(both))
+        } else {
+            loaded.note?.let { say(it.text()) }
+        }
     }
 
     fun exportSave(): Msg {
@@ -249,12 +365,30 @@ fun App(speech: Speech, sound: Sound) {
         }.getOrElse { Msg(R.string.save_write_failed, listOf(it.message ?: ""), "error") }
     }
 
+    fun exportProblem(problem: String): Msg {
+        val dir = ctx.getExternalFilesDir(null) ?: ctx.filesDir
+        val f = File(dir, "CraftingKingdomProblem.txt")
+        return runCatching {
+            f.writeText(problem)
+            val cb = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cb.setPrimaryClip(ClipData.newPlainText(Texts.s(R.string.clipboard_label), problem))
+            Msg(R.string.last_problem_exported, listOf(f.absolutePath))
+        }.getOrElse { Msg(R.string.save_write_failed, listOf(it.message ?: ""), "error") }
+    }
+
     fun importSave(): Msg {
         val cb = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val text = cb.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString()
             ?: return Msg(R.string.clipboard_empty, sound = "error")
         return runCatching {
-            state = GameState.fromJson(org.json.JSONObject(text))
+            val pasted = org.json.JSONObject(text)
+            val version = GameState.versionOf(pasted)
+            if (version > GameState.SAVE_VERSION) {
+                return Msg(R.string.import_newer, listOf(version), "error")
+            }
+            state = GameState.fromJson(GameState.migrate(pasted, version))
+            // a loaded round is not news: the next look is its baseline
+            notices.reset()
             revision++
             persist()
             Msg(R.string.save_loaded)
@@ -277,23 +411,30 @@ fun App(speech: Speech, sound: Sound) {
                 if (r != null) {
                     // a quiet tick has nothing to say: automation finishing a cycle is not news
                     val spoken = r.message?.text()
-                    if (spoken != null) say(spoken)
-                    val onSite = (stack.last() as? Screen.Location)?.name
-                    val focused = selectedSlot ?: focusedSlot
-                    if (focused != null && onSite == focused.first && r.slots.contains(focused)) {
-                        sound.play("production_finished")
-                    }
+                    if (spoken != null) say(spoken, r.message.urgency)
+                    // a slot finishing on the site he is looking at says so
+                    val finishedHere = (stack.last() as? Screen.Location)?.let { site ->
+                        r.slots.any { it.first == site.name }
+                    } == true
+                    if (finishedHere) sound.play("production_finished")
                 }
             } else if (stack.last() is Screen.Location) {
                 revision++
             }
+            // the time he has played, and a new best, kept as he goes. Sitting in the background
+            // is not playing, so the clock stops counting for him the moment the app leaves the front
+            if (AppLifecycle.inForeground && Engine.noteSecond(state)) persist()
+            // everything that changed while he was looking elsewhere, as one line
+            notices.diff(state, now, onMap = stack.last() is Screen.Map)?.let { say(it.text(), it.urgency) }
             kotlinx.coroutines.delay(1000)
         }
     }
 
     val screen = stack.last()
 
-    val items: List<Item> = remember(revision, screen, questCategory, ascendRevision, importRevision) {
+    val items: List<Item> = remember(
+        revision, screen, questCategory, codexSection, codexSite, ascendRevision, importRevision
+    ) {
         buildItems(
             state, screen, questCategory, ctx, ::act,
             ascendArmed = ascendGuard.armed,
@@ -317,16 +458,51 @@ fun App(speech: Speech, sound: Sound) {
             selectCategory = { c -> questCategory = c; revision++ },
             exportSave = ::exportSave,
             importSave = ::importSave,
+            exportProblem = ::exportProblem,
             applyVolumes = { sound.applyVolumes() },
             previewSound = { sound.play("click") },
             navigate = { s -> sound.play("popup_open"); stack = stack + s },
             amount = { TypedAmount.value },
-            setAmount = { TypedAmount.value = it }
+            setAmount = { TypedAmount.value = it },
+            codex = CodexNav(
+                section = codexSection,
+                site = codexSite,
+                selectSection = { section ->
+                    codexSection = section
+                    revision++
+                    // choosing used to be silent: no sound, nothing said, and the row he pressed gone
+                    sound.play("button_tap")
+                    say(Texts.s(R.string.codex_chosen, Codex.sectionName(section)))
+                },
+                selectSite = { site ->
+                    codexSite = site
+                    revision++
+                    sound.play("button_tap")
+                    // going back out of a site names the section, not an empty site
+                    val name = if (site.isBlank()) Codex.sectionName(codexSection) else Data.siteName(site)
+                    say(Texts.s(R.string.codex_chosen, name))
+                }
+            ),
+            newerVersion = loaded.newerVersion,
+            playAnyway = { stack = listOf(Screen.Map) },
+            exitApp = { (ctx as? android.app.Activity)?.finish() }
         )
     }
 
+    var firstScreen by remember { mutableStateOf(true) }
+
     LaunchedEffect(screen) {
         focusIndex = 0
+        // name the screen he has landed on and put him on its heading: with a screen reader there
+        // was otherwise only the sound of the list being swapped. The built-in voice already reads
+        // the heading as the first row, so it is not said a second time there.
+        if (firstScreen) {
+            firstScreen = false
+        } else if (!selfVoiced) {
+            // name the screen he has landed on. Nothing in this Compose version can move TalkBack's
+            // own focus to the heading, so the announcement is the only thing that names it.
+            items.firstOrNull { it.isHeading }?.let { announcer.announce(it.text) }
+        }
         if (screen !is Screen.Location) selectedSlot = null
         // walking away from the castle cancels a half pressed ascend, and from options a half
         // pressed load
@@ -347,15 +523,16 @@ fun App(speech: Speech, sound: Sound) {
         }
     }
 
-    // production loops for as long as anything at this site is producing, manual or automated
-    LaunchedEffect(screen, revision) {
-        if (screen is Screen.Location) {
-            val st = state.locations[screen.name]
-            if (st != null && st.slots.any { it.producing }) sound.startProductionLoop(productionSoundFor(screen.name))
-            else sound.stopProductionLoop()
-        } else {
-            sound.stopProductionLoop()
-        }
+    // The production loop plays while anything at the site he is on is producing. That is not what
+    // the original does, and it is not what he asked for either: TalkBack's focus cannot be observed
+    // from this app, so a sound that followed it would be a guess. A site he can hear is better than
+    // a game he cannot navigate; the alternative is a slot he sets by hand, which is his to choose.
+    val siteNow = (screen as? Screen.Location)?.name
+    val siteIsProducing = siteNow
+        ?.let { state.locations[it]?.slots?.any { slot -> slot.producing } } == true
+    LaunchedEffect(screen, revision, siteIsProducing, siteNow) {
+        if (siteIsProducing && siteNow != null) sound.startProductionLoop(productionSoundFor(siteNow))
+        else sound.stopProductionLoop()
     }
 
     BackHandler(enabled = stack.size > 1) {
@@ -566,6 +743,12 @@ fun mapRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) -> U
     items.add(Item(Texts.s(R.string.nav_princess, s.princessFavour)) { navigate(Screen.Princess) })
     items.add(Item(Texts.s(R.string.nav_estate, s.estateLevelsBuilt)) { navigate(Screen.Estate) })
 
+    // what the game knows and how far he has come, below the estate and above the sites: the eight
+    // sites keep the order he set, and the chest still never lands above Options
+    items.add(Item(Texts.s(R.string.nav_codex)) { navigate(Screen.Codex) })
+    items.add(Item(Texts.s(R.string.nav_statistics)) { navigate(Screen.Statistics) })
+    items.add(Item(Texts.s(R.string.nav_help)) { navigate(Screen.Help) })
+
     if (Engine.chestAvailable(s, now)) {
         // never above the heading or the Options row, so Options stays first
         val at = s.chestIndex.coerceIn(2, items.size)
@@ -652,16 +835,29 @@ fun buildItems(
     selectCategory: (String) -> Unit,
     exportSave: () -> Msg,
     importSave: () -> Msg,
+    exportProblem: (String) -> Msg,
     applyVolumes: () -> Unit,
     previewSound: () -> Unit,
     navigate: (Screen) -> Unit,
     amount: () -> String,
-    setAmount: (String) -> Unit
+    setAmount: (String) -> Unit,
+    codex: CodexNav = CodexNav(),
+    newerVersion: Int? = null,
+    playAnyway: () -> Unit = {},
+    exitApp: () -> Unit = {}
 ): List<Item> {
     val items = mutableListOf<Item>()
     val now = System.currentTimeMillis()
 
     when (screen) {
+        is Screen.NewerSave -> {
+            // the two choices come first, and each one says plainly what happens if he picks it
+            val v = newerVersion ?: 0
+            items.add(Item(Texts.s(R.string.save_newer_header, v), isHeading = true))
+            items.add(Item(Texts.s(R.string.save_newer_play, v)) { playAnyway() })
+            items.add(Item(Texts.s(R.string.save_newer_back, v)) { exitApp() })
+        }
+
         is Screen.Map -> items.addAll(mapRows(s, now, act, navigate))
 
         is Screen.Location -> {
@@ -810,6 +1006,10 @@ fun buildItems(
             items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
         }
 
+        is Screen.Codex -> items.addAll(codexRows(s, codex, navigate))
+        is Screen.Statistics -> items.addAll(statisticsRows(s, s.bestGold, s.playMillis, navigate))
+        is Screen.Help -> items.addAll(helpRows(navigate))
+
         is Screen.Estate -> items.addAll(estateRows(s, act, navigate))
         is Screen.Boosts -> items.addAll(boostRows(s, now, act, navigate))
 
@@ -924,6 +1124,14 @@ fun buildItems(
                 }
             )
             items.add(Item(Texts.s(R.string.export_save)) { act(exportSave()) })
+            // what went wrong the last time the app stopped, in one line he can say back or export
+            val problem = CrashGuard.lastProblem(ctx)
+            if (problem == null) {
+                items.add(Item(Texts.s(R.string.last_problem_none)))
+            } else {
+                items.add(Item(Texts.s(R.string.last_problem_row, problem)))
+                items.add(Item(Texts.s(R.string.last_problem_export)) { act(exportProblem(problem)) })
+            }
             // loading a save replaces the whole round, so it takes two taps like ascending does
             if (importArmed) {
                 items.add(Item(Texts.s(R.string.import_save_ask)) { importTap() })
