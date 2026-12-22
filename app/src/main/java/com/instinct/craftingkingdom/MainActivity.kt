@@ -86,6 +86,14 @@ object TypedAmount {
     var value by mutableStateOf("")
 }
 
+/**
+ * When the last spoken line went out. The full-store cue reads it so it never talks over a line
+ * that has just been said, which may be the storage-full line itself.
+ */
+class LastSaid {
+    var at: Long = 0L
+}
+
 /** One spoken line on a screen. The same list drives TalkBack and the built-in voice. */
 class Item(
     val text: String,
@@ -119,6 +127,115 @@ class Speech(ctx: Context) {
 fun talkBackRunning(ctx: Context): Boolean {
     val am = ctx.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
     return am.isEnabled && am.isTouchExplorationEnabled
+}
+
+/**
+ * The sound of a full store.
+ *
+ * A store at its cap stops every slot in the game at once, and the only sign of it was one spoken
+ * line in a bundled notice that can arrive twenty seconds late, at a moment when he may be reading
+ * a quest chain. This is the cue that says it, the second tap that makes it unmistakable, and the
+ * repeats while it stays full.
+ *
+ * It fires on the change, never on every tick: a slot that fills the store from ninety per cent to
+ * the cap is still a change, and a store that is full for ten minutes is one warning and four
+ * reminders, not six hundred. Nothing plays in the background, nothing plays in the first seconds
+ * after opening, and nothing plays over a line that has just been spoken.
+ */
+object FullStore {
+
+    /** the edge-of-the-list sound, reused because a full store is a boundary he has run into */
+    const val CUE = "bounds_reached"
+
+    /** the second tap, far enough behind the first to be heard as two */
+    const val SECOND_CUE_MS = 220L
+
+    /** opening the app: the away report is still being read, so nothing plays yet */
+    const val OPEN_QUIET_MS = 3_000L
+
+    /** a line that has just gone out may be the storage-full line itself */
+    const val ANNOUNCE_QUIET_MS = 1_500L
+
+    /** while it stays full, again this long after it first filled, and then silence */
+    val REPEATS_SEC = longArrayOf(150L, 300L, 450L, 600L)
+
+    /**
+     * The state of one look at the store: whether it is full, since when, and how many reminders
+     * have gone out. It is restored from the phone on opening, so a store that was already full
+     * when the app was closed does not announce itself again the moment it is opened.
+     */
+    class Alarm {
+        private var full = false
+        private var fullSince = 0L
+        private var repeats = 0
+
+        /** whether the store was already full at the last look, which is what survives a reopen */
+        fun wasFull(): Boolean = full
+
+        /** the store was full when the app last ran: it is known, not news */
+        fun restore(wasFull: Boolean, now: Long) {
+            full = wasFull
+            fullSince = now
+            repeats = 0
+        }
+
+        /**
+         * One look. The result is the delays, from now, at which the cue should play; an empty list
+         * is silence. The state only moves when the cue actually goes out, so a transition that is
+         * held back for one tick still fires on the next quiet one instead of being lost.
+         */
+        fun tick(
+            used: Int,
+            cap: Int,
+            now: Long,
+            openedAt: Long,
+            lastSaidAt: Long,
+            foreground: Boolean
+        ): List<Long> {
+            if (cap <= 0 || used < cap) {
+                // empty room again: the next time it fills is a new warning
+                full = false
+                fullSince = 0L
+                repeats = 0
+                return emptyList()
+            }
+            // his standing rule: nothing plays when the app is not in front
+            if (!foreground) return emptyList()
+            if (now - openedAt < OPEN_QUIET_MS) return emptyList()
+            // a line has just been said and the storage-full line may be inside it
+            if (now - lastSaidAt < ANNOUNCE_QUIET_MS) return emptyList()
+            if (!full) {
+                full = true
+                fullSince = now
+                repeats = 0
+                return listOf(0L, SECOND_CUE_MS)
+            }
+            if (repeats >= REPEATS_SEC.size) return emptyList()
+            if (now - fullSince >= REPEATS_SEC[repeats] * 1000L) {
+                repeats++
+                return listOf(0L, SECOND_CUE_MS)
+            }
+            return emptyList()
+        }
+    }
+}
+
+/**
+ * Whether the store was already full at the last look, kept on the phone rather than in the save.
+ *
+ * The save belongs to the engine this round, and what has to survive is a reopen, which is the
+ * phone's own settings and not the round: without it, opening the app with a full store replays
+ * the first warning, which is worse than the silence it replaces.
+ */
+object FullStoreMemory {
+    private const val FILE = "ck_full_store"
+    private const val KEY = "wasFull"
+
+    fun wasFull(ctx: Context): Boolean =
+        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY, false)
+
+    fun remember(ctx: Context, full: Boolean) =
+        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(KEY, full).apply()
 }
 
 class MainActivity : ComponentActivity() {
@@ -244,6 +361,14 @@ fun App(speech: Speech, sound: Sound) {
     }
     val announcer = remember { Announcer(ctx) }
     val notices = remember { Notices() }
+    // a store at its cap stops every slot, and the one line about it can arrive twenty seconds late
+    val openedAt = remember { System.currentTimeMillis() }
+    val fullAlarm = remember {
+        // the store was already full when he last looked: opening the app is not a new warning
+        FullStore.Alarm().also { it.restore(FullStoreMemory.wasFull(ctx), System.currentTimeMillis()) }
+    }
+    // when the last line went out, so the cue never lands on top of one
+    val lastSaid = remember { LastSaid() }
 
     /**
      * A message that has just happened: it goes to the screen reader as an announcement, straight
@@ -253,6 +378,7 @@ fun App(speech: Speech, sound: Sound) {
     fun speakNow(text: String) {
         if (text.isBlank()) return
         announcement = text
+        lastSaid.at = System.currentTimeMillis()
         // the announcement goes out whenever any accessibility service is listening
         announcer.announce(text)
         // and the app speaks for itself when there is no screen reader to do it, which is also what
@@ -429,6 +555,22 @@ fun App(speech: Speech, sound: Sound) {
             if (AppLifecycle.inForeground && Engine.noteSecond(state)) persist()
             // everything that changed while he was looking elsewhere, as one line
             notices.diff(state, now, onMap = stack.last() is Screen.Map)?.let { say(it.text(), it.urgency) }
+            // a full store silently stops every slot, so it gets a sound that comes back. It fires on
+            // the change, is silent in the background and in the first seconds after opening, and
+            // never lands on top of a line that has just been said.
+            val cue = fullAlarm.tick(
+                used = state.storageUsed(),
+                cap = state.storageCap,
+                now = now,
+                openedAt = openedAt,
+                lastSaidAt = lastSaid.at,
+                foreground = AppLifecycle.inForeground
+            )
+            for (delayMs in cue) mainHandler.postDelayed({ sound.play(FullStore.CUE) }, delayMs)
+            // the flag survives a save and a reopen, so opening the app while full says nothing
+            if (fullAlarm.wasFull() != FullStoreMemory.wasFull(ctx)) {
+                FullStoreMemory.remember(ctx, fullAlarm.wasFull())
+            }
             kotlinx.coroutines.delay(1000)
         }
     }
@@ -1038,26 +1180,165 @@ fun boostRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) ->
             items.add(Item(Texts.s(R.string.boost_slot_empty, index + 1)))
         }
     }
-    for (b in Data.boosts) {
-        val unlocked = Engine.boostUnlocked(s, b)
-        val text = if (unlocked) {
-            Texts.s(R.string.boost_line, boostName(b.id), boostEffectText(s, b))
-        } else {
-            Texts.s(R.string.boost_line_locked, boostName(b.id), boostEffectText(s, b))
-        }
-        items.add(Item(text) {
-            if (!unlocked) {
-                act(Msg(R.string.boost_is_locked, listOf(boostName(b.id)), "error"))
-            } else {
-                val free = s.boostSlots.indexOfFirst { !it.active }
-                if (free < 0) act(Msg(R.string.all_boost_slots_busy, sound = "error"))
-                else act(Engine.activateBoost(s, free, b.id, System.currentTimeMillis()))
-            }
+    // Sixteen of the twenty are shut at the start, so the four he can use were somewhere inside
+    // sixteen rows that did nothing. The list is split, and a shut row says what would open it.
+    val available = Data.boosts.filter { Engine.boostUnlocked(s, it) }
+    val locked = Data.boosts.filterNot { Engine.boostUnlocked(s, it) }
+    items.add(Item(Texts.s(R.string.boost_group_available, available.size)))
+    for (b in available) {
+        // the codex's own line: what it does, what it costs, how long it runs
+        items.add(Item(Codex.boostLine(s, b)) {
+            val free = s.boostSlots.indexOfFirst { !it.active }
+            if (free < 0) act(Msg(R.string.all_boost_slots_busy, sound = "error"))
+            else act(Engine.activateBoost(s, free, b.id, System.currentTimeMillis()))
         })
+    }
+    if (locked.isNotEmpty()) {
+        items.add(Item(Texts.s(R.string.boost_group_locked, locked.size)))
+        for (b in locked) {
+            // no action: the row already ends with what would open it, so a tap had nothing to add
+            // and only cost him a round trip to be told it was locked
+            items.add(Item(Codex.boostLine(s, b)))
+        }
     }
     items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
 
     return items
+}
+
+/**
+ * The picker: every good the site can make, in the order the data gives them, because that is the
+ * order he learned. Each row says what the good is worth, how long it takes, what it needs, and now
+ * whether the slot is already set to it and whether choosing it would run or stall on ingredients.
+ *
+ * Without that last part he chose, went back, and the slot told him why it was idle: a round trip
+ * to find out something the screen already knew.
+ */
+fun pickerRows(
+    s: GameState,
+    location: String,
+    slot: Int,
+    act: (Msg) -> Unit,
+    navigate: (Screen) -> Unit
+): List<Item> {
+    val items = mutableListOf<Item>()
+    items.add(Item(Texts.s(R.string.picker_header, slot + 1), isHeading = true))
+    val current = s.locations[location]?.slots?.getOrNull(slot)?.product ?: -1
+    for (p in Data.productsFor(location)) {
+        val unlocked = !p.needsRecipe || s.recipes.contains(p.id)
+        if (!unlocked) {
+            items.add(Item(ProductLine.locked(p)) {
+                act(Engine.unlockRecipe(s, location, p.id))
+            })
+            continue
+        }
+        var line = ProductLine.of(p)
+        // the one the slot is already on, so the list is not a wall of choices with no marker
+        if (p.id == current) line = joined(line, Texts.s(R.string.picker_chosen))
+        line = joined(line, runState(s, p))
+        items.add(Item(line) {
+            act(Engine.selectProduct(s, location, slot, p.id))
+            navigate(Screen.Location(location))
+        })
+    }
+    items.add(Item(Texts.s(R.string.back)) { navigate(Screen.Location(location)) })
+    return items
+}
+
+/**
+ * Whether a choice would run now, or what it is short of. The yes is Engine.hasIngredients, the
+ * same call the slot makes when he presses it, so the row and the slot can never disagree; the
+ * shortfall is worked out from the same storage so the row says how many he still needs.
+ */
+private fun runState(s: GameState, p: Prod): String {
+    if (Engine.hasIngredients(s, p)) return Texts.s(R.string.picker_can_run)
+    val short = p.ingredients.mapNotNull { (name, need) ->
+        val ingredient = Data.productNamed(name) ?: return@mapNotNull null
+        val have = s.storage[ingredient.id] ?: 0
+        if (have >= need) null
+        else Texts.s(R.string.picker_need_count, need - have, ingredient.display)
+    }
+    // a good whose ingredient is not in the tables still says what it wants
+    if (short.isEmpty()) return Texts.s(R.string.picker_needs, ProductLine.needs(p))
+    return Texts.s(R.string.picker_needs, short.joinToString(Texts.s(R.string.list_separator)))
+}
+
+private fun joined(first: String, second: String): String = Texts.s(R.string.picker_join, first, second)
+
+/** The princess screen, built without a Context so the rows can be tested. */
+fun princessRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) -> Unit): List<Item> {
+    val items = mutableListOf<Item>()
+    items.add(
+        Item(
+            Texts.s(R.string.princess_header, s.princessFavour, s.princessStamp),
+            isHeading = true
+        )
+    )
+    // what the percentage is worth on a good he has and on one he could make, so a favour he cannot
+    // turn into money is not left as a number with nothing behind it
+    items.add(Item(princessWorthLine(s)))
+    if (Engine.princessCanClaim(s, now)) {
+        // the gift row also says how long he has to take it, because the answer to "take it now or
+        // later" is the time left, not the percentage
+        items.add(
+            Item(
+                Texts.s(
+                    R.string.princess_take,
+                    Engine.fmt(Engine.princessGift(s)),
+                    Durations.until(Engine.princessNextGiftAt(now) - now)
+                )
+            ) { act(Engine.princessVisit(s, System.currentTimeMillis())) }
+        )
+    } else {
+        items.add(Item(Texts.s(R.string.princess_taken, Durations.until(Engine.princessNextGiftAt(now) - now))))
+    }
+    items.add(Item(Texts.s(R.string.princess_favour_note)))
+    items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
+    return items
+}
+
+/**
+ * What the princess's favour is worth, in gold, on the most valuable good he is holding and on the
+ * most valuable one he could make. It was spoken only as a percentage, and a percentage of a price
+ * he cannot hear is not a number he can act on.
+ *
+ * The two prices are the good's own price and that price with the favour on it, so the sentence
+ * attributes exactly the part her favour is responsible for. The quest and boost percentages are
+ * on the same price and are the city screen's to explain, not this row's.
+ */
+fun princessWorthLine(s: GameState): String {
+    val favour = s.princessFavour
+    if (favour <= 0) return Texts.s(R.string.princess_favour_none)
+    val held = s.storage.entries
+        .filter { it.value > 0 }
+        .mapNotNull { Data.product(it.key) }
+        .maxByOrNull { s.salePrice(it) }
+        ?: Data.productNamed("Cheese")
+    val made = Data.products
+        .filter { s.locations[it.location]?.owned == true && (!it.needsRecipe || s.recipes.contains(it.id)) }
+        .maxByOrNull { s.salePrice(it) }
+        ?: Data.productNamed("Logs")
+    fun withFavour(p: Prod): Long = s.applyPctUpPublic(p.sale, favour.toLong())
+    if (held == null || made == null || held.id == made.id) {
+        val p = held ?: made ?: return Texts.s(R.string.princess_favour_none)
+        return Texts.s(
+            R.string.princess_favour_worth_one,
+            favour,
+            p.display,
+            Engine.fmt(p.sale),
+            Engine.fmt(withFavour(p))
+        )
+    }
+    return Texts.s(
+        R.string.princess_favour_worth,
+        favour,
+        held.display,
+        Engine.fmt(held.sale),
+        Engine.fmt(withFavour(held)),
+        made.display,
+        Engine.fmt(made.sale),
+        Engine.fmt(withFavour(made))
+    )
 }
 
 fun buildItems(
@@ -1103,23 +1384,9 @@ fun buildItems(
 
         is Screen.Location -> items.addAll(locationRows(s, screen.name, now, act, navigate))
 
-        is Screen.Picker -> {
-            items.add(Item(Texts.s(R.string.picker_header, screen.slot + 1), isHeading = true))
-            for (p in Data.productsFor(screen.location)) {
-                val unlocked = !p.needsRecipe || s.recipes.contains(p.id)
-                if (unlocked) {
-                    items.add(Item(ProductLine.of(p)) {
-                        act(Engine.selectProduct(s, screen.location, screen.slot, p.id))
-                        navigate(Screen.Location(screen.location))
-                    })
-                } else {
-                    items.add(Item(ProductLine.locked(p)) {
-                        act(Engine.unlockRecipe(s, screen.location, p.id))
-                    })
-                }
-            }
-            items.add(Item(Texts.s(R.string.back)) { navigate(Screen.Location(screen.location)) })
-        }
+        is Screen.Picker -> items.addAll(
+            pickerRows(s, screen.location, screen.slot, act, navigate)
+        )
 
         is Screen.City -> items.addAll(cityRows(s, act, navigate, setAmount))
 
@@ -1129,24 +1396,7 @@ fun buildItems(
             sellAmountRows(s, screen.productId, amount, setAmount, act, navigate)
         )
 
-        is Screen.Princess -> {
-            items.add(
-                Item(
-                    Texts.s(R.string.princess_header, s.princessFavour, s.princessStamp),
-                    isHeading = true
-                )
-            )
-            if (Engine.princessCanClaim(s, now)) {
-                items.add(Item(Texts.s(R.string.princess_take, Engine.fmt(Engine.princessGift(s)))) {
-                    act(Engine.princessVisit(s, System.currentTimeMillis()))
-                })
-            } else {
-                val wait = Engine.princessNextGiftAt(now) - now
-                items.add(Item(Texts.s(R.string.princess_taken, Durations.until(wait))))
-            }
-            items.add(Item(Texts.s(R.string.princess_favour_note)))
-            items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
-        }
+        is Screen.Princess -> items.addAll(princessRows(s, now, act, navigate))
 
         is Screen.Codex -> items.addAll(codexRows(s, codex, navigate))
         is Screen.Statistics -> items.addAll(statisticsRows(s, s.bestGold, s.playMillis, navigate))

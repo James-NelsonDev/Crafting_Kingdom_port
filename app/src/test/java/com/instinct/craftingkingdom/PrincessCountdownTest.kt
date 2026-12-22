@@ -64,6 +64,14 @@ class PrincessCountdownTest {
     }
 
     @Test
+    fun theGiftRowCarriesTheDeadlineToo() {
+        // "take it now or later" is answered by the time left, so the row that takes it says both
+        val take = Texts.s(R.string.princess_take, "1,000", "7 hours 12 minutes")
+        assertTrue("the take row lost the gold: $take", take.contains("1,000"))
+        assertTrue("the take row does not say how long is left: $take", take.contains("7 hours 12 minutes"))
+    }
+
+    @Test
     fun thePrincessScreenUsesTheCountdown() {
         val src = File("src/main/java/com/instinct/craftingkingdom/MainActivity.kt").readText()
         assertTrue(
