@@ -40,8 +40,8 @@ class PrincessFavourWorthTest {
         assertTrue("it does not name the good: $line", line.contains(cheese.display))
         assertTrue("it lost the base price: $line", line.contains(Engine.fmt(cheese.sale)))
         assertTrue(
-            "it lost the price with the favour on it: $line",
-            line.contains(Engine.fmt(s.applyPctUpPublic(cheese.sale, 30)))
+            "it lost what her favour is worth: $line",
+            line.contains(Engine.fmt(s.applyPctUpPublic(cheese.sale, 30) - cheese.sale))
         )
     }
 
@@ -58,12 +58,12 @@ class PrincessFavourWorthTest {
         val cheese = Data.productNamed("Cheese")!!
         val crown = Data.productNamed("Crown")!!
         assertTrue(
-            "the cheese price is wrong: $line",
-            line.contains("${Engine.fmt(cheese.sale)} gold becomes ${Engine.fmt(s.applyPctUpPublic(cheese.sale, 30))} gold")
+            "the cheese worth is wrong: $line",
+            line.contains("${Engine.fmt(s.applyPctUpPublic(cheese.sale, 30) - cheese.sale)} gold a unit, on a base price of ${Engine.fmt(cheese.sale)} gold")
         )
         assertTrue(
-            "the crown price is wrong: $line",
-            line.contains("${Engine.fmt(crown.sale)} gold becomes ${Engine.fmt(s.applyPctUpPublic(crown.sale, 30))} gold")
+            "the crown worth is wrong: $line",
+            line.contains("${Engine.fmt(s.applyPctUpPublic(crown.sale, 30) - crown.sale)} gold on a base of ${Engine.fmt(crown.sale)} gold")
         )
     }
 
@@ -96,7 +96,7 @@ class PrincessFavourWorthTest {
         assertTrue("it does not name the crown: $line", line.contains(crown.display))
         assertTrue(
             "it does not say what the crown would be worth: $line",
-            line.contains(Engine.fmt(s.applyPctUpPublic(crown.sale, 30)))
+            line.contains(Engine.fmt(s.applyPctUpPublic(crown.sale, 30) - crown.sale))
         )
     }
 
@@ -122,11 +122,45 @@ class PrincessFavourWorthTest {
                 R.string.princess_favour_worth_one,
                 30,
                 logs.display,
-                Engine.fmt(logs.sale),
-                Engine.fmt(s.applyPctUpPublic(logs.sale, 30))
+                Engine.fmt(s.applyPctUpPublic(logs.sale, 30) - logs.sale),
+                Engine.fmt(logs.sale)
             ),
             worth(s)
         )
+    }
+
+
+    @Test
+    fun theFigureIsHerWorthNotTheFullSalePrice() {
+        val s = GameState()
+        s.princessFavour = 30
+        val cheese = Data.productNamed("Cheese")!!
+        s.storage[cheese.id] = 2
+        val line = princessWorthLine(s)
+        val worth = s.applyPctUpPublic(cheese.sale, 30) - cheese.sale
+        assertTrue("it does not say what her favour is worth: $line", line.contains(Engine.fmt(worth)))
+        assertTrue("it does not name the base price: $line", line.contains(Engine.fmt(cheese.sale)))
+        assertFalse(
+            "it still claims to be the sale price: $line",
+            line.contains(Engine.fmt(s.applyPctUpPublic(cheese.sale, 30)))
+        )
+    }
+
+    @Test
+    fun bothRowsNameTheSameGoodEvenWhenTwoShareAPrice() {
+        val s = GameState()
+        s.princessFavour = 30
+        // two goods at the same price on the same site, so the tie-break is the only decider
+        val pair = Data.products.groupBy { it.sale }.values.first { group ->
+            group.size > 1 && group.map { s.salePrice(it) }.distinct().size == 1
+        }
+        pair.forEach { s.storage[it.id] = 5 }
+        val city = bestSaleLine(s)!!
+        val princess = princessWorthLine(s)
+        val winner = pair.minByOrNull { it.id }!!
+        assertTrue("the city row does not name the tie winner: $city", city.contains(winner.display))
+        assertTrue("the princess row names a different good: $princess", princess.contains(winner.display))
+        assertTrue("the princess row is not the worth form: $princess", princess.contains("a unit"))
     }
 
     @Test

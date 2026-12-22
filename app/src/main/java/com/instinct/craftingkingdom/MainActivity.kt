@@ -1312,32 +1312,34 @@ fun princessWorthLine(s: GameState): String {
     val held = s.storage.entries
         .filter { it.value > 0 }
         .mapNotNull { Data.product(it.key) }
-        .maxByOrNull { s.salePrice(it) }
+        .maxWithOrNull(bestSaleOrder(s))
         ?: Data.productNamed("Cheese")
     val made = Data.products
         .filter { s.locations[it.location]?.owned == true && (!it.needsRecipe || s.recipes.contains(it.id)) }
-        .maxByOrNull { s.salePrice(it) }
+        .maxWithOrNull(bestSaleOrder(s))
         ?: Data.productNamed("Logs")
     fun withFavour(p: Prod): Long = s.applyPctUpPublic(p.sale, favour.toLong())
+    // what her favour adds, never the price the good sells for: the city row explains that one
+    fun worth(p: Prod): Long = withFavour(p) - p.sale
     if (held == null || made == null || held.id == made.id) {
         val p = held ?: made ?: return Texts.s(R.string.princess_favour_none)
         return Texts.s(
             R.string.princess_favour_worth_one,
             favour,
             p.display,
-            Engine.fmt(p.sale),
-            Engine.fmt(withFavour(p))
+            Engine.fmt(worth(p)),
+            Engine.fmt(p.sale)
         )
     }
     return Texts.s(
         R.string.princess_favour_worth,
         favour,
         held.display,
+        Engine.fmt(worth(held)),
         Engine.fmt(held.sale),
-        Engine.fmt(withFavour(held)),
         made.display,
-        Engine.fmt(made.sale),
-        Engine.fmt(withFavour(made))
+        Engine.fmt(worth(made)),
+        Engine.fmt(made.sale)
     )
 }
 

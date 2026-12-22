@@ -162,8 +162,8 @@
     <!-- ===== the princess ===== -->
     <string name="princess_header">Princess. Favour %1$d percent on every sale price. Gifts taken so far: %2$d.</string>
     <string name="princess_take">Take today\'s gift, %1$s gold. You have %2$s left to take it</string>
-    <string name="princess_favour_worth">Favour %1$d percent. On %2$s, %3$s gold becomes %4$s gold. On %5$s, %6$s gold becomes %7$s gold.</string>
-    <string name="princess_favour_worth_one">Favour %1$d percent. On %2$s, %3$s gold becomes %4$s gold.</string>
+    <string name="princess_favour_worth">Favour %1$d percent. On %2$s that is worth %3$s gold a unit, on a base price of %4$s gold. On %5$s, %6$s gold on a base of %7$s gold.</string>
+    <string name="princess_favour_worth_one">Favour %1$d percent. On %2$s that is worth %3$s gold a unit, on a base price of %4$s gold.</string>
     <string name="princess_favour_none">Favour 0 percent, so her gift is not raising any price yet.</string>
     <string name="princess_taken">Today\'s gift is already taken. The next one is in %1$s.</string>
     <string name="duration_seconds">%1$d seconds</string>

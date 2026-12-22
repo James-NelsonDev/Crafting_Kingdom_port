@@ -124,8 +124,8 @@
     <string name="extend_storage">Perluas penyimpanan %1$d seharga %2$s emas</string>
     <string name="princess_header">Putri. Kemurahan %1$d persen untuk semua harga jual. Hadiah yang sudah diambil: %2$d.</string>
     <string name="princess_take">Ambil hadiah hari ini, %1$s emas. Kamu punya %2$s lagi untuk mengambilnya</string>
-    <string name="princess_favour_worth">Kemurahan %1$d persen. Di %2$s, %3$s emas menjadi %4$s emas. Di %5$s, %6$s emas menjadi %7$s emas.</string>
-    <string name="princess_favour_worth_one">Kemurahan %1$d persen. Di %2$s, %3$s emas menjadi %4$s emas.</string>
+    <string name="princess_favour_worth">Kemurahan %1$d persen. Di %2$s itu bernilai %3$s emas per unit, dari harga dasar %4$s emas. Di %5$s, %6$s emas dari harga dasar %7$s emas.</string>
+    <string name="princess_favour_worth_one">Kemurahan %1$d persen. Di %2$s itu bernilai %3$s emas per unit, dari harga dasar %4$s emas.</string>
     <string name="princess_favour_none">Kemurahan 0 persen, jadi hadiahnya belum menaikkan harga apa pun.</string>
     <string name="princess_taken">Hadiah hari ini sudah diambil. Hadiah berikutnya dalam %1$s.</string>
     <string name="duration_seconds">%1$d detik</string>

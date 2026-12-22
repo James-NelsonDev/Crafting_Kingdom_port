@@ -69,10 +69,16 @@ private fun boostSalesPct(s: GameState, p: Prod, now: Long): Long =
  * Every part that is zero is left out, and with nothing boosting it the row says only the two prices.
  * It names the best stack he actually holds, never a good that is not in his store.
  */
+/**
+ * The one rule both sale-price rows use to pick a good: highest sale price first, and on a tie the
+ * lower product id, so the princess row and the city row can never name different goods.
+ */
+fun bestSaleOrder(s: GameState): Comparator<Prod> = compareBy({ s.salePrice(it) }, { -it.id })
+
 fun bestSaleLine(s: GameState, now: Long = System.currentTimeMillis()): String? {
     val best = stockedGoods(s)
         .mapNotNull { (id, _) -> Data.product(id) }
-        .maxWithOrNull(compareBy({ s.salePrice(it) }, { -it.id }))
+        .maxWithOrNull(bestSaleOrder(s))
         ?: return null
     val boosts = boostSalesPct(s, best, now)
     val quests = s.salesPct(best.location) - boosts
