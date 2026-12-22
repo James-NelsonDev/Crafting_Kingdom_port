@@ -138,7 +138,14 @@
     <!-- ===== the city, where goods are sold ===== -->
     <string name="city_header">City. %1$s gold.</string>
     <string name="city_storage">Storage, %1$s of %2$s used</string>
-    <string name="city_line">%1$s, %2$d in storage, %3$s gold each. Sell all %4$d</string>
+    <string name="city_line">%1$s, %2$d in storage, %3$s gold each, %4$s for all of them.</string>
+    <string name="city_line_estate">%1$s, %2$d in storage, %3$s gold each, %4$s for all of them. The estate wants %5$s of these.</string>
+    <string name="city_sell_keep">Sell all but the %1$s the estate wants, for %2$s gold</string>
+    <string name="city_sell_keep_none">Sell all but the %1$s the estate wants: you hold %2$s, so there is nothing to sell</string>
+    <string name="sell_all_but_estate">Sell everything except what the estate needs, for %1$s gold</string>
+    <string name="sell_all_but_estate_done">Sold everything except what the estate needs, for %1$s gold.</string>
+    <string name="sell_all_but_estate_none">Everything you hold is what the estate is waiting for. Nothing was sold.</string>
+    <string name="sell_keep_nothing">The estate wants %1$s %2$s and you hold %3$s. Nothing was sold.</string>
     <string name="sell_everything">Sell everything for %1$s gold</string>
     <string name="extend_storage">Extend storage by %1$d for %2$s gold</string>
 
@@ -337,7 +344,7 @@
     <!-- ===== selling an amount he types himself ===== -->
     <string name="sell_an_amount">Sell an amount</string>
     <string name="sell_pick_header">Sell an amount. Choose a good.</string>
-    <string name="sell_pick_line">%1$s, %2$d in storage.</string>
+    <string name="sell_pick_line">%1$s, %2$d in storage, %3$s gold each, %4$s for all of them.</string>
     <string name="sell_amount_header">Sell an amount. %1$s, %2$d in storage, %3$s gold each.</string>
     <string name="sell_amount_ask">How many %1$s? Type a number, then press Sell.</string>
     <string name="sell_amount_do">Sell</string>
@@ -348,6 +355,10 @@
     <string name="sell_amount_letters">That has letters or symbols in it. Type digits only, for example 250.</string>
     <string name="sell_amount_zero">Zero sells nothing. Type at least one.</string>
     <string name="sell_amount_too_many">You only have %1$s %2$s. Type %1$s or less.</string>
+    <string name="sell_for">Sell %1$s for %2$s gold</string>
+    <string name="sell_quick_half">Sell half, %1$s, for %2$s gold</string>
+    <string name="sell_quick_all">Sell all %1$s for %2$s gold</string>
+    <string name="sell_clear">Clear the amount</string>
     <!-- ===== what each product is, one short line each ===== -->
     <string name="product_desc_Logs">Wood cut from trees</string>
     <string name="product_desc_Timber">Logs sawn into beams</string>
