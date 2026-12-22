@@ -86,6 +86,10 @@ class GameState {
     var estateLevel: Int = 0
     /** when he last had the app open, so the first thing he hears is what happened while it was shut */
     var lastOpenMs: Long = 0L
+    /** the most gold he has ever held, for the statistics screen */
+    var bestGold: Long = 0L
+    /** how long he has played in all, in milliseconds */
+    var playMillis: Long = 0L
     var ascensions: Int = 0
     var nextStoragePrice: Long = Tuning.STORAGE_EXTENSION_BASE_PRICE
     val storage: MutableMap<Int, Int> = mutableMapOf()
@@ -273,6 +277,8 @@ class GameState {
         o.put("storageExtensions", storageExtensions)
         o.put("estateLevel", estateLevel)
         o.put("lastOpenMs", lastOpenMs)
+        o.put("bestGold", bestGold)
+        o.put("playMillis", playMillis)
         o.put("ascensions", ascensions)
         o.put("nextStoragePrice", nextStoragePrice)
         o.put("storage", JSONObject().also { s -> storage.forEach { (k, v) -> s.put(k.toString(), v) } })
@@ -363,6 +369,9 @@ class GameState {
             s.estateLevel = o.optInt("estateLevel", 0)
             // a save written before there was an away report has no open time: it stays silent
             s.lastOpenMs = o.optLong("lastOpenMs", 0L)
+            // a save from before the statistics screen starts its best from what he holds now
+            s.bestGold = o.optLong("bestGold", s.gold)
+            s.playMillis = o.optLong("playMillis", 0L)
             s.ascensions = o.optInt("ascensions", 0)
             // a save written before the price was capped can hold a wrapped negative price
             s.nextStoragePrice = o.optLong("nextStoragePrice", Tuning.STORAGE_EXTENSION_BASE_PRICE)
@@ -527,6 +536,19 @@ object Engine {
         }
         true
     }.getOrDefault(false)
+
+    /**
+     * A second of play: the time he has played, and the most gold he has ever held. Returns true
+     * when he has just beaten his best, which is the one moment worth keeping at once.
+     */
+    fun noteSecond(s: GameState): Boolean {
+        s.playMillis += 1_000L
+        if (s.gold > s.bestGold) {
+            s.bestGold = s.gold
+            return true
+        }
+        return false
+    }
 
     // ---- locations ------------------------------------------------------------------------
 

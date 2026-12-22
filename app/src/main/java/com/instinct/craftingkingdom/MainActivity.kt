@@ -197,6 +197,9 @@ sealed class Screen {
     object Options : Screen()
     /** a save from a newer build is on the phone: he chooses what happens next, nothing is written */
     object NewerSave : Screen()
+    object Codex : Screen()
+    object Statistics : Screen()
+    object Help : Screen()
 }
 
 @Composable
@@ -212,6 +215,9 @@ fun App(speech: Speech, sound: Sound) {
     var announcement by remember { mutableStateOf(loaded.note?.text() ?: "") }
     var revision by remember { mutableIntStateOf(0) }
     var questCategory by remember { mutableStateOf("Selling") }
+    // where the codex is browsing, kept beside the quest category so a swipe away and back stays put
+    var codexSection by remember { mutableStateOf(Codex.PRODUCTS) }
+    var codexSite by remember { mutableStateOf("") }
     val ascendGuard = remember { AscendGuard() }
     var ascendRevision by remember { mutableIntStateOf(0) }
     val importGuard = remember { AscendGuard() }
@@ -383,6 +389,8 @@ fun App(speech: Speech, sound: Sound) {
             } else if (stack.last() is Screen.Location) {
                 revision++
             }
+            // the time he has played, and a new best, kept as he goes
+            if (Engine.noteSecond(state)) persist()
             // everything that changed while he was looking elsewhere, as one line
             notices.diff(state, now)?.let { say(it.text(), it.urgency) }
             kotlinx.coroutines.delay(1000)
@@ -391,7 +399,9 @@ fun App(speech: Speech, sound: Sound) {
 
     val screen = stack.last()
 
-    val items: List<Item> = remember(revision, screen, questCategory, ascendRevision, importRevision) {
+    val items: List<Item> = remember(
+        revision, screen, questCategory, codexSection, codexSite, ascendRevision, importRevision
+    ) {
         buildItems(
             state, screen, questCategory, ctx, ::act,
             ascendArmed = ascendGuard.armed,
@@ -421,6 +431,12 @@ fun App(speech: Speech, sound: Sound) {
             navigate = { s -> sound.play("popup_open"); stack = stack + s },
             amount = { TypedAmount.value },
             setAmount = { TypedAmount.value = it },
+            codex = CodexNav(
+                section = codexSection,
+                site = codexSite,
+                selectSection = { codexSection = it; revision++ },
+                selectSite = { codexSite = it; revision++ }
+            ),
             newerVersion = loaded.newerVersion,
             playAnyway = { stack = listOf(Screen.Map) },
             exitApp = { (ctx as? android.app.Activity)?.finish() }
@@ -680,6 +696,12 @@ fun mapRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) -> U
     items.add(Item(Texts.s(R.string.nav_princess, s.princessFavour)) { navigate(Screen.Princess) })
     items.add(Item(Texts.s(R.string.nav_estate, s.estateLevelsBuilt)) { navigate(Screen.Estate) })
 
+    // what the game knows and how far he has come, below the estate and above the sites: the eight
+    // sites keep the order he set, and the chest still never lands above Options
+    items.add(Item(Texts.s(R.string.nav_codex)) { navigate(Screen.Codex) })
+    items.add(Item(Texts.s(R.string.nav_statistics)) { navigate(Screen.Statistics) })
+    items.add(Item(Texts.s(R.string.nav_help)) { navigate(Screen.Help) })
+
     if (Engine.chestAvailable(s, now)) {
         // never above the heading or the Options row, so Options stays first
         val at = s.chestIndex.coerceIn(2, items.size)
@@ -772,6 +794,7 @@ fun buildItems(
     navigate: (Screen) -> Unit,
     amount: () -> String,
     setAmount: (String) -> Unit,
+    codex: CodexNav = CodexNav(),
     newerVersion: Int? = null,
     playAnyway: () -> Unit = {},
     exitApp: () -> Unit = {}
@@ -935,6 +958,10 @@ fun buildItems(
             items.add(Item(Texts.s(R.string.princess_favour_note)))
             items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
         }
+
+        is Screen.Codex -> items.addAll(codexRows(s, codex, navigate))
+        is Screen.Statistics -> items.addAll(statisticsRows(s, s.bestGold, s.playMillis, navigate))
+        is Screen.Help -> items.addAll(helpRows(navigate))
 
         is Screen.Estate -> items.addAll(estateRows(s, act, navigate))
         is Screen.Boosts -> items.addAll(boostRows(s, now, act, navigate))

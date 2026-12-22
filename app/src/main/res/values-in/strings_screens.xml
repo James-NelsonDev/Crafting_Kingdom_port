@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Indonesian for the codex, the statistics and the help screen. Same keys as
+  values/strings_screens.xml, same placeholders. Kept beside the English so the two are checked
+  against each other by a test.
+-->
+<resources>
+    <string name="codex_join">%1$s %2$s</string>
+    <string name="chain_separator">, lalu </string>
+
+    <string name="codex_section_products">Produk</string>
+    <string name="codex_section_sites">Tempat</string>
+    <string name="codex_section_boosts">Peningkatan</string>
+    <string name="codex_section_estate">Perkebunan</string>
+    <string name="codex_section_chains">Rantai</string>
+    <string name="codex_section_show">Tampilkan %1$s</string>
+    <string name="codex_section_showing">%1$s, sedang ditampilkan</string>
+    <string name="codex_header_products">Kodeks. Produk, %1$d barang di %2$d tempat. Pilih tempat.</string>
+    <string name="codex_header_site">Kodeks. %1$s, %2$d produk.</string>
+    <string name="codex_header_sites">Kodeks. Tempat, %1$d semuanya.</string>
+    <string name="codex_header_boosts">Kodeks. Peningkatan, %1$d semuanya.</string>
+    <string name="codex_header_estate">Kodeks. Perkebunan, %1$d tingkat.</string>
+    <string name="codex_header_chains">Kodeks. Rantai, %1$d barang yang mengakhiri rantai, yang terdalam dulu.</string>
+    <string name="codex_site_row">%1$s, %2$d produk</string>
+    <string name="codex_product_line">%1$s. %2$s. %3$s emas per buah, %4$s.</string>
+    <string name="codex_product_line_plain">%1$s. %2$s emas per buah, %3$s.</string>
+    <string name="codex_made_from">Dibuat dari %1$s.</string>
+    <string name="codex_nothing_needed">Tidak butuh bahan apa pun untuk membuatnya.</string>
+    <string name="codex_used_in">Dipakai untuk %1$s.</string>
+    <string name="codex_nothing_uses">Tidak dipakai barang lain.</string>
+    <string name="codex_recipe_locked">Resep %1$s emas, belum terbuka.</string>
+    <string name="codex_site_line">%1$s. %2$s Membuat %3$s. Terbuka seharga %4$s emas.</string>
+    <string name="codex_site_owned">%1$s. %2$s Membuat %3$s. Milikmu, %4$d slot. Slot berikutnya berharga %5$s emas, dan otomasi mulai dari %6$s emas untuk %7$d menit.</string>
+    <string name="codex_flavour_Lumberyard">Hutan, tempat batang kayu ditebang dan digergaji menjadi balok.</string>
+    <string name="codex_flavour_Farm">Ladang, tempat gandum, wol, dan daging berasal.</string>
+    <string name="codex_flavour_Quarry">Lereng bukit, tempat batu dan bijih dipecah dari karang.</string>
+    <string name="codex_flavour_Blacksmith">Tempat tempa, tempat logam menjadi peralatan, senjata, dan baju zirah.</string>
+    <string name="codex_flavour_Furnace">Perapian, tempat bijih dilebur menjadi logam.</string>
+    <string name="codex_flavour_Workshop">Bengkel, tempat wol dan kain menjadi pakaian, sabuk, dan permadani.</string>
+    <string name="codex_flavour_Mine">Tambang dalam, tempat bijih langka dan berlian berada.</string>
+    <string name="codex_flavour_Jeweler">Toko perhiasan, tempat batu menjadi cincin, mahkota, dan tiara.</string>
+    <string name="codex_boost_line">%1$s. %2$s. %3$s emas untuk %4$d menit.</string>
+    <string name="codex_boost_locked">%1$s. %2$s. %3$s emas untuk %4$d menit. Terkunci sampai %5$s.</string>
+    <string name="codex_need_site">kamu membuka %1$s</string>
+    <string name="codex_need_sold">kamu sudah menjual %1$d %2$s</string>
+    <string name="codex_need_recipe">kamu membuka resep %1$s</string>
+    <string name="codex_need_later">nanti dalam permainan</string>
+    <string name="codex_estate_level">Tingkat %1$d. Butuh %2$s, atau %3$s emas. Setiap tingkat menambah %4$d pada perluasan penyimpanan.</string>
+    <string name="codex_estate_built">Tingkat %1$d, sudah dibangun. Butuh %2$s, atau %3$s emas. Setiap tingkat menambah %4$d pada perluasan penyimpanan.</string>
+    <string name="codex_estate_free">Tingkat %1$d. Tidak butuh barang apa pun. Setiap tingkat menambah %2$d pada perluasan penyimpanan.</string>
+    <string name="codex_count_from">%1$d %2$s, dari %3$s</string>
+    <!-- between the ingredients a chain also needs, so a from clause ends clearly -->
+    <string name="chain_item_separator">; </string>
+    <string name="codex_chain_line">%1$s. Rantai, %2$d langkah: %3$s.</string>
+    <string name="codex_chain_line_also">%1$s. Rantai, %2$d langkah: %3$s. Juga butuh %4$s.</string>
+
+    <string name="stats_header">Statistik. Ronde %1$d, %2$d quest semuanya.</string>
+    <string name="stats_quests">Quest selesai, %1$d dari %2$d, %3$d persen.</string>
+    <string name="stats_products">Produk yang bisa kamu buat, %1$d dari %2$d.</string>
+    <string name="stats_sites">Tempat yang terbuka, %1$d dari %2$d.</string>
+    <string name="stats_made">Barang dibuat, %1$s.</string>
+    <string name="stats_sold">Barang terjual, %1$s.</string>
+    <string name="stats_best_gold">Emas terbanyak, %1$s.</string>
+    <string name="stats_gold">Emas sekarang, %1$s.</string>
+    <string name="stats_chests">Peti dibuka, %1$d.</string>
+    <string name="stats_boosts">Peningkatan dipakai, %1$d.</string>
+    <string name="stats_round">Ronde %1$d, setelah %2$d kenaikan.</string>
+    <string name="stats_played">Waktu bermain, %1$s.</string>
+
+    <string name="help_header">Bantuan. Cara bergerak, dan isi setiap layar.</string>
+    <string name="help_heading_moving">Bergerak</string>
+    <string name="help_move">Geser ke kanan untuk baris berikutnya dan ke kiri untuk baris sebelumnya. Setiap baris dibacakan saat lewat.</string>
+    <string name="help_choose">Ketuk dua kali sebuah baris untuk memilihnya. Baris yang hanya menjelaskan sesuatu tidak melakukan apa-apa saat diketuk.</string>
+    <string name="help_headings">Baris yang membuka bagian ditandai sebagai judul, jadi pembaca layar bisa melompat dari judul ke judul.</string>
+    <string name="help_top">Kalau pembaca layar dimatikan, game punya gesturnya sendiri: geser ke bawah melompat ke atas layar, dan ke atas melompat ke bawah.</string>
+    <string name="help_message">Hal terakhir yang terjadi tetap ada di atas setiap layar, jadi kamu bisa membacanya lagi.</string>
+    <string name="help_back">Jalan kembali ada di baris pertama setiap layar. Tombol kembali di ponsel juga naik satu layar.</string>
+    <string name="help_sound">Suara memberi tahu apa yang sedang terjadi: produksi berbunyi selama sebuah slot membuat sesuatu, dan peti berbunyi selama menunggu di peta.</string>
+    <string name="help_heading_screens">Isi setiap layar</string>
+    <string name="help_screen_map">Peta. Emas, penyimpanan, dan rondenya, lalu Pilihan, kota, kastil, peningkatan, putri, perkebunan, dan delapan tempat di bawahnya.</string>
+    <string name="help_screen_options">Pilihan. Bahasa, volume musik dan efek dengan tombol bisu masing-masing, notifikasi produksi, ekspor dan muat simpanan, serta versi yang kamu pakai.</string>
+    <string name="help_screen_city">Kota. Setiap barang di penyimpananmu dengan harga jualnya, baris untuk menjual semuanya, dan cara menjual jumlah yang kamu ketik.</string>
+    <string name="help_screen_castle">Kastil. Quest per kategori, masing-masing dengan kemajuannya, dan yang sudah selesai bertuliskan ambil. Di bawah quest ada cara naik ronde dan memulai ronde baru.</string>
+    <string name="help_screen_boosts">Peningkatan. Lima slot dan apa yang berjalan di masing-masing, lalu setiap peningkatan dengan efek dan harganya.</string>
+    <string name="help_screen_princess">Putri. Nikmatmu, yang menaikkan setiap harga jual, dan hadiah yang bisa diambil sekali sehari.</string>
+    <string name="help_screen_estate">Perkebunan. Tingkat berikutnya, barang yang dibutuhkan, yang sudah kamu punya, dan dua cara membangunnya.</string>
+    <string name="help_screen_site">Sebuah tempat. Setiap slot menyebut apa yang sedang dibuat dan sisa waktunya, dan di bawah setiap slot kamu bisa memilih produk lain atau membeli otomasinya.</string>
+    <string name="help_screen_picker">Memilih produk. Setiap barang yang dibuat tempat itu, dengan harga, waktu, dan bahannya. Barang terkunci menyebut harga resepnya.</string>
+    <string name="help_screen_codex">Kodeks. Setiap barang, tempat, peningkatan, dan tingkat perkebunan, serta rantainya: barang apa dibuat dari apa dan dipakai untuk apa.</string>
+    <string name="help_screen_statistics">Statistik. Quest selesai dari seluruh tangga, barang yang dibuat dan terjual, emas terbanyak, peti, peningkatan, ronde, dan waktu bermain.</string>
+    <string name="help_screen_help">Bantuan. Layar ini.</string>
+</resources>

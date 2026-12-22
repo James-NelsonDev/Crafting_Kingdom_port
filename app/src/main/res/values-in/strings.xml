@@ -385,4 +385,7 @@
     <string name="notice_boost_ended">sebuah peningkatan sudah berakhir</string>
     <string name="notice_chest">ada peti menunggu di peta</string>
     <string name="notice_gift">hadiah putri menunggu</string>
+    <string name="nav_codex">Kodeks, setiap barang, tempat, peningkatan, dan tingkat perkebunan</string>
+    <string name="nav_statistics">Statistik, quest selesai dan semua yang sudah kamu kumpulkan</string>
+    <string name="nav_help">Bantuan, cara bergerak dan isi setiap layar</string>
 </resources>

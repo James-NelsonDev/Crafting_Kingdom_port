@@ -38,9 +38,13 @@ class MapOrderTest {
         assertTrue("boosts moved", spoken[2].startsWith("Boosts"))
         assertTrue("princess moved", spoken[3].startsWith("Princess"))
         assertTrue("estate moved", spoken[4].startsWith("Estate"))
+        // then the codex, the statistics and the help, below the estate and above the sites
+        assertEquals(Texts.s(R.string.nav_codex), spoken[5])
+        assertEquals(Texts.s(R.string.nav_statistics), spoken[6])
+        assertEquals(Texts.s(R.string.nav_help), spoken[7])
         // then the eight sites, in his order, and nothing after them
-        assertEquals(13, spoken.size)
-        assertTrue("options is still at the bottom as well", !spoken.drop(5).contains(Texts.s(R.string.nav_options)))
+        assertEquals(16, spoken.size)
+        assertTrue("options is still at the bottom as well", !spoken.drop(8).contains(Texts.s(R.string.nav_options)))
     }
 
     @Test
