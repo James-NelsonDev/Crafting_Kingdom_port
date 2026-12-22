@@ -445,7 +445,9 @@ fun App(speech: Speech, sound: Sound) {
     }
 
     val items: List<Item> = remember(
-        revision, screen, questCategory, codexSection, codexSite, ascendRevision, importRevision, onboardStep
+        revision, screen, questCategory, codexSection, codexSite, ascendRevision, importRevision, onboardStep,
+        // the Sell row quotes the typed amount, so the rows are rebuilt as he types
+        TypedAmount.value
     ) {
         buildItems(
             state, screen, questCategory, ctx, ::act,
@@ -655,7 +657,6 @@ fun App(speech: Speech, sound: Sound) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 8.dp)
-                        .semantics(mergeDescendants = true) { }
                 ) {
                     Text(text = label, fontSize = 20.sp)
                     BasicTextField(
@@ -1122,55 +1123,11 @@ fun buildItems(
 
         is Screen.City -> items.addAll(cityRows(s, act, navigate, setAmount))
 
-        is Screen.SellPick -> {
-            items.add(Item(Texts.s(R.string.sell_pick_header), isHeading = true))
-            val stocked = stockedGoods(s)
-            if (stocked.isEmpty()) {
-                items.add(Item(Texts.s(R.string.storage_empty)))
-            } else {
-                for ((id, have) in stocked) {
-                    val p = Data.product(id) ?: continue
-                    items.add(Item(Texts.s(R.string.sell_pick_line, p.display, have)) {
-                        setAmount("")
-                        navigate(Screen.SellAmount(id))
-                    })
-                }
-            }
-            items.add(Item(Texts.s(R.string.back)) { navigate(Screen.City) })
-        }
+        is Screen.SellPick -> items.addAll(sellPickRows(s, navigate, setAmount))
 
-        is Screen.SellAmount -> {
-            val p = Data.product(screen.productId)
-            if (p == null) {
-                items.add(Item(Texts.s(R.string.unknown_product), isHeading = true))
-            } else {
-                val have = s.storage[screen.productId] ?: 0
-                items.add(
-                    Item(
-                        Texts.s(
-                            R.string.sell_amount_header,
-                            p.display,
-                            have,
-                            Engine.fmt(s.salePrice(p))
-                        ),
-                        isHeading = true
-                    )
-                )
-                items.add(
-                    Item(
-                        Texts.s(R.string.sell_amount_ask, p.display),
-                        textInput = TextInput(value = amount, onChange = setAmount)
-                    )
-                )
-                items.add(Item(Texts.s(R.string.sell_amount_do)) {
-                    val before = s.storage[screen.productId] ?: 0
-                    val result = Selling.byAmount(s, screen.productId, amount())
-                    if ((s.storage[screen.productId] ?: 0) < before) setAmount("")
-                    act(result)
-                })
-            }
-            items.add(Item(Texts.s(R.string.back)) { navigate(Screen.SellPick) })
-        }
+        is Screen.SellAmount -> items.addAll(
+            sellAmountRows(s, screen.productId, amount, setAmount, act, navigate)
+        )
 
         is Screen.Princess -> {
             items.add(

@@ -24,4 +24,60 @@ object Selling {
         if (want > have) return Msg(R.string.sell_amount_too_many, listOf(Engine.fmt(have.toLong()), p.display), "error")
         return Engine.sell(s, productId, want.toInt())
     }
+
+    /**
+     * The amount he has typed, when it is one this sale would actually take: a whole number of at
+     * least one and no more than he holds. Anything else comes back null, and the Sell row then
+     * says only "Sell" rather than quoting money for a sale that would be refused.
+     */
+    fun sellableAmount(raw: String, have: Int): Int? {
+        val typed = raw.trim()
+        if (typed.isEmpty()) return null
+        if (!typed.all { it in '0'..'9' }) return null
+        val n = typed.toLongOrNull() ?: return null
+        if (n < 1L || n > have.toLong()) return null
+        return n.toInt()
+    }
+
+    /** what the Sell row says while he types: the money this exact sale pays, or the plain word */
+    fun quote(s: GameState, productId: Int, raw: String): String {
+        val plain = Texts.s(R.string.sell_amount_do)
+        val p = Data.product(productId) ?: return plain
+        val n = sellableAmount(raw, s.storage[productId] ?: 0) ?: return plain
+        return Texts.s(R.string.sell_for, Engine.fmt(n.toLong()), Engine.fmt(s.salePrice(p) * n))
+    }
+
+    /** everything he holds above what the estate is waiting for, in gold */
+    fun sellAllButEstateValue(s: GameState): Long {
+        val needs = estateNeeds(s)
+        var total = 0L
+        for ((id, have) in s.storage) {
+            if (have <= 0) continue
+            val p = Data.product(id) ?: continue
+            val n = have - (needs[id] ?: 0)
+            if (n <= 0) continue
+            total += s.salePrice(p) * n
+        }
+        return total
+    }
+
+    /**
+     * Sells every stack down to what the estate still needs, in one tap, through the same sale the
+     * city rows use so the gold, the sold counts and the quest progress all move exactly as they do
+     * for a single row. Nothing is sold when every good he holds is one the estate is waiting for.
+     */
+    fun sellAllButEstate(s: GameState): Msg {
+        val needs = estateNeeds(s)
+        val before = s.gold
+        var soldSomething = false
+        for ((id, have) in s.storage.toMap()) {
+            if (have <= 0) continue
+            val n = have - (needs[id] ?: 0)
+            if (n <= 0) continue
+            Engine.sell(s, id, n)
+            soldSomething = true
+        }
+        if (!soldSomething) return Msg(R.string.sell_all_but_estate_none, sound = "error")
+        return Msg(R.string.sell_all_but_estate_done, listOf(Engine.fmt(s.gold - before)), "selling_goods")
+    }
 }

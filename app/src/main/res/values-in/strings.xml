@@ -102,7 +102,14 @@
     <string name="picker_header">Pilih produk untuk slot %1$d.</string>
     <string name="city_header">Kota. %1$s emas.</string>
     <string name="city_storage">Penyimpanan, %1$s dari %2$s terpakai</string>
-    <string name="city_line">%1$s, %2$d di penyimpanan, %3$s emas per buah. Jual semua %4$d</string>
+    <string name="city_line">%1$s, %2$d di penyimpanan, %3$s emas per buah, %4$s untuk semuanya.</string>
+    <string name="city_line_estate">%1$s, %2$d di penyimpanan, %3$s emas per buah, %4$s untuk semuanya. Perkebunan butuh %5$s.</string>
+    <string name="city_sell_keep">Jual semua kecuali %1$s yang dibutuhkan perkebunan, seharga %2$s emas</string>
+    <string name="city_sell_keep_none">Jual semua kecuali %1$s yang dibutuhkan perkebunan: kamu punya %2$s, jadi tidak ada yang bisa dijual</string>
+    <string name="sell_all_but_estate">Jual semua kecuali yang dibutuhkan perkebunan, seharga %1$s emas</string>
+    <string name="sell_all_but_estate_done">Semua kecuali yang dibutuhkan perkebunan sudah dijual, seharga %1$s emas.</string>
+    <string name="sell_all_but_estate_none">Semua yang kamu punya dibutuhkan perkebunan. Tidak ada yang dijual.</string>
+    <string name="sell_keep_nothing">Perkebunan butuh %1$s %2$s dan kamu punya %3$s. Tidak ada yang dijual.</string>
     <string name="sell_everything">Jual semua seharga %1$s emas</string>
     <string name="extend_storage">Perluas penyimpanan %1$d seharga %2$s emas</string>
     <string name="princess_header">Putri. Kemurahan %1$d persen untuk semua harga jual. Hadiah yang sudah diambil: %2$d.</string>
@@ -300,7 +307,7 @@
     <!-- ===== menjual sejumlah yang dia ketik sendiri ===== -->
     <string name="sell_an_amount">Jual sejumlah</string>
     <string name="sell_pick_header">Jual sejumlah. Pilih barang.</string>
-    <string name="sell_pick_line">%1$s, %2$d di penyimpanan.</string>
+    <string name="sell_pick_line">%1$s, %2$d di penyimpanan, %3$s emas per buah, %4$s untuk semuanya.</string>
     <string name="sell_amount_header">Jual sejumlah. %1$s, %2$d di penyimpanan, %3$s emas per buah.</string>
     <string name="sell_amount_ask">Berapa %1$s? Ketik angka, lalu tekan Jual.</string>
     <string name="sell_amount_do">Jual</string>
@@ -311,6 +318,10 @@
     <string name="sell_amount_letters">Itu ada huruf atau lambangnya. Ketik angka saja, misalnya 250.</string>
     <string name="sell_amount_zero">Nol tidak menjual apa pun. Ketik paling sedikit satu.</string>
     <string name="sell_amount_too_many">Kamu hanya punya %1$s %2$s. Ketik %1$s atau kurang.</string>
+    <string name="sell_for">Jual %1$s seharga %2$s emas</string>
+    <string name="sell_quick_half">Jual setengah, %1$s, seharga %2$s emas</string>
+    <string name="sell_quick_all">Jual semua %1$s seharga %2$s emas</string>
+    <string name="sell_clear">Kosongkan jumlahnya</string>
     <!-- ===== apa itu tiap produk, satu baris pendek ===== -->
     <string name="product_desc_Logs">Kayu yang ditebang dari pohon</string>
     <string name="product_desc_Timber">Kayu gelondongan yang sudah dipotong jadi balok</string>
