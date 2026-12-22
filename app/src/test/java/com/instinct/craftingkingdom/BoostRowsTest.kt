@@ -18,7 +18,7 @@ class BoostRowsTest {
 
     @Before
     fun setUp() {
-        TestStrings.install()
+        ScreensStrings.install()
         Data.loadFromText(File("src/main/assets/gamedata.json").readText())
     }
 
@@ -47,11 +47,27 @@ class BoostRowsTest {
     }
 
     @Test
-    fun theBoostListItselfIsPressable() {
-        val boosts = rows(GameState()).filter { it.text.startsWith("Boost ") || it.text.contains("locked") }
-        assertTrue("no boosts in the list", boosts.isNotEmpty())
-        for (b in boosts) {
-            assertTrue("a boost row cannot be pressed: ${b.text}", b.action != null)
+    fun theBoostsHeCanStartArePressable() {
+        val s = GameState()
+        val available = Data.boosts.filter { Engine.boostUnlocked(s, it) }
+        val list = rows(s)
+        assertTrue("no boosts in the list", available.isNotEmpty())
+        for (b in available) {
+            val row = list.first { it.text == Codex.boostLine(s, b) }
+            assertTrue("a boost he can start cannot be pressed: ${row.text}", row.action != null)
+        }
+    }
+
+    @Test
+    fun aLockedBoostIsNotAButtonThatOnlySaysItIsLocked() {
+        // the row now ends with what would open it, so a tap has nothing left to add
+        val s = GameState()
+        val locked = Data.boosts.filterNot { Engine.boostUnlocked(s, it) }
+        val list = rows(s)
+        assertTrue("no locked boosts to check", locked.isNotEmpty())
+        for (b in locked) {
+            val row = list.first { it.text == Codex.boostLine(s, b) }
+            assertNull("a locked boost is still a button: ${row.text}", row.action)
         }
     }
 

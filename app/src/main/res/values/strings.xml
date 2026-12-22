@@ -134,6 +134,11 @@
     <string name="product_line_desc_needs">%1$s, %2$s. %3$s gold each, %4$s. Needs %5$s</string>
     <string name="product_locked_line_desc">%1$s, %2$s. Locked, unlock for %3$s gold</string>
     <string name="picker_header">Choose a product for slot %1$d.</string>
+    <string name="picker_chosen">Chosen</string>
+    <string name="picker_can_run">It can run now</string>
+    <string name="picker_needs">It needs %1$s</string>
+    <string name="picker_need_count">%1$d more %2$s</string>
+    <string name="picker_join">%1$s. %2$s</string>
 
     <!-- ===== the city, where goods are sold ===== -->
     <string name="city_header">City. %1$s gold.</string>
@@ -151,7 +156,10 @@
 
     <!-- ===== the princess ===== -->
     <string name="princess_header">Princess. Favour %1$d percent on every sale price. Gifts taken so far: %2$d.</string>
-    <string name="princess_take">Take today\'s gift, %1$s gold</string>
+    <string name="princess_take">Take today\'s gift, %1$s gold. You have %2$s left to take it</string>
+    <string name="princess_favour_worth">Favour %1$d percent. On %2$s, %3$s gold becomes %4$s gold. On %5$s, %6$s gold becomes %7$s gold.</string>
+    <string name="princess_favour_worth_one">Favour %1$d percent. On %2$s, %3$s gold becomes %4$s gold.</string>
+    <string name="princess_favour_none">Favour 0 percent, so her gift is not raising any price yet.</string>
     <string name="princess_taken">Today\'s gift is already taken. The next one is in %1$s.</string>
     <string name="duration_seconds">%1$d seconds</string>
     <string name="duration_less_minute">less than a minute</string>
@@ -175,6 +183,8 @@
     <string name="boost_slot_empty">Slot %1$d, empty. Start one from the list below</string>
     <string name="boost_line">%1$s, %2$s</string>
     <string name="boost_line_locked">%1$s, %2$s, locked</string>
+    <string name="boost_group_available">Available now, %1$d</string>
+    <string name="boost_group_locked">Locked, %1$d</string>
     <string name="boost_is_locked">%1$s is locked.</string>
     <string name="all_boost_slots_busy">All boost slots are busy.</string>
     <string name="boost_effect_sales">%1$d percent higher sale prices</string>

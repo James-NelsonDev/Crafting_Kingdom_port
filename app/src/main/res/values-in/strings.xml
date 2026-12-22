@@ -100,6 +100,11 @@
     <string name="product_line_desc_needs">%1$s, %2$s. %3$s emas per buah, %4$s. Butuh %5$s</string>
     <string name="product_locked_line_desc">%1$s, %2$s. Terkunci, buka seharga %3$s emas</string>
     <string name="picker_header">Pilih produk untuk slot %1$d.</string>
+    <string name="picker_chosen">Dipilih</string>
+    <string name="picker_can_run">Bisa dijalankan sekarang</string>
+    <string name="picker_needs">Butuh %1$s</string>
+    <string name="picker_need_count">%1$d %2$s lagi</string>
+    <string name="picker_join">%1$s. %2$s</string>
     <string name="city_header">Kota. %1$s emas.</string>
     <string name="city_storage">Penyimpanan, %1$s dari %2$s terpakai</string>
     <string name="city_line">%1$s, %2$d di penyimpanan, %3$s emas per buah, %4$s untuk semuanya.</string>
@@ -113,7 +118,10 @@
     <string name="sell_everything">Jual semua seharga %1$s emas</string>
     <string name="extend_storage">Perluas penyimpanan %1$d seharga %2$s emas</string>
     <string name="princess_header">Putri. Kemurahan %1$d persen untuk semua harga jual. Hadiah yang sudah diambil: %2$d.</string>
-    <string name="princess_take">Ambil hadiah hari ini, %1$s emas</string>
+    <string name="princess_take">Ambil hadiah hari ini, %1$s emas. Kamu punya %2$s lagi untuk mengambilnya</string>
+    <string name="princess_favour_worth">Kemurahan %1$d persen. Di %2$s, %3$s emas menjadi %4$s emas. Di %5$s, %6$s emas menjadi %7$s emas.</string>
+    <string name="princess_favour_worth_one">Kemurahan %1$d persen. Di %2$s, %3$s emas menjadi %4$s emas.</string>
+    <string name="princess_favour_none">Kemurahan 0 persen, jadi hadiahnya belum menaikkan harga apa pun.</string>
     <string name="princess_taken">Hadiah hari ini sudah diambil. Hadiah berikutnya dalam %1$s.</string>
     <string name="duration_seconds">%1$d detik</string>
     <string name="duration_less_minute">kurang dari satu menit</string>
@@ -140,6 +148,8 @@
     <string name="boost_slot_empty">Slot %1$d, kosong. Mulai dari daftar di bawah</string>
     <string name="boost_line">%1$s, %2$s</string>
     <string name="boost_line_locked">%1$s, %2$s, terkunci</string>
+    <string name="boost_group_available">Tersedia sekarang, %1$d</string>
+    <string name="boost_group_locked">Terkunci, %1$d</string>
     <string name="boost_slot_unknown">Slot Peningkatan itu tidak ada.</string>
     <string name="boost_slot_busy">Slot Peningkatan itu sedang dipakai.</string>
     <string name="unknown_boost">Peningkatan tidak dikenal.</string>
