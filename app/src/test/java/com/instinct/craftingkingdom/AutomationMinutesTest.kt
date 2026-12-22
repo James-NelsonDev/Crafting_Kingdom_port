@@ -19,17 +19,15 @@ class AutomationMinutesTest {
     }
 
     @Test
-    fun aSiteOnlyCountsItsOwnDurationRewards() {
+    fun everySiteIsToldWhatItIsPaid() {
         val s = GameState()
         val mine = Data.quests.first { it.rewardType == "AutomationDuration" && it.affectedLocation == "Farm" }
         s.claims.add(mine.id)
         s.invalidateSums()
-        assertEquals(Tuning.AUTOMATION_MINUTES + mine.rewardValue, s.automationMinutesAt("Farm"))
-        assertEquals(
-            "another site got the Farm's minutes",
-            Tuning.AUTOMATION_MINUTES,
-            s.automationMinutesAt("Quarry")
-        )
+        // Engine.automate pays the whole-map total, so the row has to say the same number
+        assertEquals(s.automationMinutes(), s.automationMinutesAt("Farm"))
+        assertEquals(s.automationMinutes(), s.automationMinutesAt("Quarry"))
+        assertEquals(Tuning.AUTOMATION_MINUTES + mine.rewardValue, s.automationMinutesAt("Quarry"))
     }
 
     @Test

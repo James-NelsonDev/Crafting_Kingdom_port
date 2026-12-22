@@ -93,6 +93,15 @@ class AwayReportTest {
     }
 
     @Test
+    fun theReportAndTheNoteAreOneUtterance() {
+        // the app speaks with a flush, so a second message cuts the first off
+        val line = AwayReport.together(listOf("Away 3 hours", "Your save could not be read."))
+        assertEquals("Away 3 hours. Your save could not be read.", line)
+        assertEquals("one part is not padded", "Away 3 hours.", AwayReport.together(listOf("Away 3 hours")))
+        assertEquals("", AwayReport.together(listOf("", " ")))
+    }
+
+    @Test
     fun aFullStoreIsSaidFirst() {
         val s = GameState()
         s.storageCap = 5

@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random
@@ -236,13 +237,12 @@ class GameState {
     fun automationMinutes(): Int = Tuning.AUTOMATION_MINUTES + automationBonusMinutes()
 
     /**
-     * The minutes of automation one site gets. A duration reward that names a site only buys its
-     * minutes there, so a single total over every site over-reports the rest of the map.
+     * The minutes of automation one site gets. This has to be the number he is actually paid by
+     * [automate], or the row promises one figure and the purchase says another: every duration
+     * reward counts, wherever it names a site, and the site's own RefreshAll bonus will count here
+     * too once that reward does something.
      */
-    fun automationMinutesAt(site: String): Int =
-        Tuning.AUTOMATION_MINUTES + claimsOf("AutomationDuration")
-            .filter { it.affectedLocation == site || it.affectedLocation == "None" }
-            .sumOf { it.rewardValue.toInt() }
+    fun automationMinutesAt(site: String): Int = automationMinutes()
 
     fun boostDurationBonus(): Int = claimsOf("QuickBoostDuration").sumOf { it.rewardValue.toInt() }
 
@@ -458,6 +458,9 @@ class GameState {
 /** All game actions. Each returns a sentence to speak. */
 object Engine {
 
+    /** the one lock every write of the save takes, wherever it comes from */
+    private val WRITE_LOCK = Any()
+
     private fun saveFile(ctx: Context) = File(ctx.filesDir, "game.json")
     private fun saveTemp(ctx: Context) = File(ctx.filesDir, "game.json.tmp")
     private fun saveBackup(ctx: Context) = File(ctx.filesDir, "game.json.bak")
@@ -560,15 +563,30 @@ object Engine {
      * happen looked exactly like one that did and he lost the round without a word.
      */
     fun writeJson(json: String, main: File, temp: File, backup: File): Boolean = runCatching {
-        temp.writeText(json)
+        // one lock for every path that writes: the writer thread, the pause write and a crash. A
+        // crash lands at an arbitrary instant, so it has to queue behind a write in flight rather
+        // than share its temporary file with it.
+        synchronized(WRITE_LOCK) {
+            writeJsonLocked(json, main, temp, backup)
+        }
+    }.getOrDefault(false)
+
+    private fun writeJsonLocked(json: String, main: File, temp: File, backup: File): Boolean {
+        // the bytes reach the disk before the file is moved into place, so a power loss cannot leave
+        // a main file that is there and empty
+        FileOutputStream(temp).use { out ->
+            out.write(json.toByteArray(Charsets.UTF_8))
+            out.flush()
+            out.fd.sync()
+        }
         // never roll a newer build's save into the backup: it is not ours to replace
         if (main.exists() && read(main) is Read.Ok) main.copyTo(backup, overwrite = true)
         if (!temp.renameTo(main)) {
             main.writeText(json)
             temp.delete()
         }
-        true
-    }.getOrDefault(false)
+        return true
+    }
 
     /**
      * A second of play: the time he has played, and the most gold he has ever held. Returns true

@@ -10,15 +10,12 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
-import android.view.View
-import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -44,11 +41,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -247,11 +241,6 @@ fun App(speech: Speech, sound: Sound) {
     }
     val announcer = remember { Announcer(ctx) }
     val notices = remember { Notices() }
-    // the rows as they are now, for the accessibility delegate, and whether his focus has ever been
-    // seen at all: without that the sound would have to guess, and silence is the worse guess
-    val rowsNow = remember { java.util.concurrent.atomic.AtomicReference<List<Item>>(emptyList()) }
-    val a11yFocusSeen = remember { mutableStateOf(false) }
-    val focusIsVisible = a11yFocusSeen.value || selfVoiced
 
     /**
      * A message that has just happened: it goes to the screen reader as an announcement, straight
@@ -349,15 +338,19 @@ fun App(speech: Speech, sound: Sound) {
             val caughtUp = Engine.tick(state, now)
             Engine.tickBoosts(state, now)
             Engine.tickChest(state, now)
-            AwayReport.build(state, now, lastOpen, caughtUp?.finished ?: 0)?.let { say(it.text()) }
+            val away = AwayReport.build(state, now, lastOpen, caughtUp?.finished ?: 0)?.text()
             // the away report has said what happened while the app was shut, so the notices start here
             notices.reset()
             state.lastOpenMs = now
             revision++
             persist()
+            // the report and a save that had to be rolled back are one utterance, so the second
+            // cannot cut the first off and both are left in the row
+            val both = listOfNotNull(away, loaded.note?.text())
+            if (both.isNotEmpty()) say(AwayReport.together(both))
+        } else {
+            loaded.note?.let { say(it.text()) }
         }
-        // a save that had to be rolled back is the last thing said, so it is the line left in the row
-        loaded.note?.let { say(it.text()) }
     }
 
     fun exportSave(): Msg {
@@ -419,14 +412,11 @@ fun App(speech: Speech, sound: Sound) {
                     // a quiet tick has nothing to say: automation finishing a cycle is not news
                     val spoken = r.message?.text()
                     if (spoken != null) say(spoken, r.message.urgency)
-                    // the finish sound is for the slot he is on. When his focus cannot be seen at
-                    // all, a slot finishing on the site he is looking at still says so.
-                    val focused = FocusedSlot.at(stack.last(), focusedSlot, selectedSlot)
-                    val anyFinishedHere = (stack.last() as? Screen.Location)?.let { site ->
+                    // a slot finishing on the site he is looking at says so
+                    val finishedHere = (stack.last() as? Screen.Location)?.let { site ->
                         r.slots.any { it.first == site.name }
                     } == true
-                    val heard = if (focused != null) r.slots.contains(focused) else (!focusIsVisible && anyFinishedHere)
-                    if (heard) sound.play("production_finished")
+                    if (finishedHere) sound.play("production_finished")
                 }
             } else if (stack.last() is Screen.Location) {
                 revision++
@@ -488,7 +478,9 @@ fun App(speech: Speech, sound: Sound) {
                     codexSite = site
                     revision++
                     sound.play("button_tap")
-                    say(Texts.s(R.string.codex_chosen, Data.siteName(site)))
+                    // going back out of a site names the section, not an empty site
+                    val name = if (site.isBlank()) Codex.sectionName(codexSection) else Data.siteName(site)
+                    say(Texts.s(R.string.codex_chosen, name))
                 }
             ),
             newerVersion = loaded.newerVersion,
@@ -498,30 +490,6 @@ fun App(speech: Speech, sound: Sound) {
     }
 
     var firstScreen by remember { mutableStateOf(true) }
-    val headingFocus = remember { FocusRequester() }
-
-    rowsNow.set(items)
-
-    // TalkBack moves accessibility focus, not input focus, so the only way to know which row he is
-    // on is the focus event the view sends. It carries the row's words, which turn back into a row.
-    val hostView = LocalView.current
-    DisposableEffect(hostView) {
-        val delegate = object : View.AccessibilityDelegate() {
-            override fun sendAccessibilityEventUnchecked(host: View, event: AccessibilityEvent) {
-                super.sendAccessibilityEventUnchecked(host, event)
-                if (event?.eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) {
-                    val spoken = event.text.lastOrNull()?.toString().orEmpty()
-                    if (spoken.isNotEmpty()) {
-                        a11yFocusSeen.value = true
-                        val at = FocusText.index(rowsNow.get(), spoken)
-                        if (at >= 0) focusIndex = at
-                    }
-                }
-            }
-        }
-        hostView.accessibilityDelegate = delegate
-        onDispose { hostView.accessibilityDelegate = null }
-    }
 
     LaunchedEffect(screen) {
         focusIndex = 0
@@ -530,13 +498,10 @@ fun App(speech: Speech, sound: Sound) {
         // the heading as the first row, so it is not said a second time there.
         if (firstScreen) {
             firstScreen = false
-        } else {
-            // put the screen reader on the heading of the screen he has landed on. The announcement
-            // is only the fallback for when the focus cannot be moved, so he is never told twice.
-            val moved = runCatching { headingFocus.requestFocus() }.isSuccess
-            if (!moved && !selfVoiced) {
-                items.firstOrNull { it.isHeading }?.let { announcer.announce(it.text) }
-            }
+        } else if (!selfVoiced) {
+            // name the screen he has landed on. Nothing in this Compose version can move TalkBack's
+            // own focus to the heading, so the announcement is the only thing that names it.
+            items.firstOrNull { it.isHeading }?.let { announcer.announce(it.text) }
         }
         if (screen !is Screen.Location) selectedSlot = null
         // walking away from the castle cancels a half pressed ascend, and from options a half
@@ -558,18 +523,15 @@ fun App(speech: Speech, sound: Sound) {
         }
     }
 
-    // The production sound follows the slot he is on, not the site: it loops only while the row
-    // under his focus is a slot that is producing, and it moves to whichever slot he moves to. Any
-    // other row, on any other screen, is silence.
-    val slotUnderFocus = FocusedSlot.at(screen, focusedSlot, selectedSlot)
-    val producingUnderFocus = FocusedSlot.isProducing(state, slotUnderFocus)
-    // when the screen reader's focus cannot be seen at all, the site plays rather than nothing
-    val siteIsProducing = (screen as? Screen.Location)
-        ?.let { state.locations[it.name]?.slots?.any { slot -> slot.producing } } == true
+    // The production loop plays while anything at the site he is on is producing. That is not what
+    // the original does, and it is not what he asked for either: TalkBack's focus cannot be observed
+    // from this app, so a sound that followed it would be a guess. A site he can hear is better than
+    // a game he cannot navigate; the alternative is a slot he sets by hand, which is his to choose.
     val siteNow = (screen as? Screen.Location)?.name
-    val loopShouldPlay = siteNow != null && (producingUnderFocus || (!focusIsVisible && siteIsProducing))
-    LaunchedEffect(screen, revision, loopShouldPlay, siteNow) {
-        if (loopShouldPlay && siteNow != null) sound.startProductionLoop(productionSoundFor(siteNow))
+    val siteIsProducing = siteNow
+        ?.let { state.locations[it]?.slots?.any { slot -> slot.producing } } == true
+    LaunchedEffect(screen, revision, siteIsProducing, siteNow) {
+        if (siteIsProducing && siteNow != null) sound.startProductionLoop(productionSoundFor(siteNow))
         else sound.stopProductionLoop()
     }
 
@@ -716,16 +678,7 @@ fun App(speech: Speech, sound: Sound) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 8.dp)
-                        .then(
-                            if (item.isHeading) {
-                                Modifier
-                                    .focusRequester(headingFocus)
-                                    .focusable()
-                                    .semantics { heading() }
-                            } else {
-                                Modifier
-                            }
-                        )
+                        .then(if (item.isHeading) Modifier.semantics { heading() } else Modifier)
                 )
             }
         }

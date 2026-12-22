@@ -12,6 +12,15 @@ object AwayReport {
     /** below this he has only just been here, and being told he was away for seconds is noise */
     const val MIN_AWAY_MS = 60_000L
 
+    /**
+     * Two things that both have to be heard, said as one utterance: the app speaks with a flush, so
+     * a second message would cut the first off rather than follow it.
+     */
+    fun together(parts: List<String>): String =
+        parts.filter { it.isNotBlank() }
+            .joinToString(" ") { it.trimEnd('.', ' ') + "." }
+            .trim()
+
     fun build(s: GameState, now: Long, lastOpenMs: Long, finished: Int): Msg? {
         // a first run has no last visit to be away from
         if (lastOpenMs <= 0L) return null
@@ -29,10 +38,10 @@ object AwayReport {
         if (finished <= 0 && stocked <= 0 && automated <= 0 && !gift) return null
 
         val parts = mutableListOf<String>()
-        if (finished > 0) parts.add(Texts.s(R.string.away_finished, finished))
-        // a full store is the one thing that actually stopped the game, so it is said before the rest
+        // a full store is the one thing that actually stopped the game, so it comes first
         if (stocked >= s.storageCap) parts.add(Texts.s(R.string.away_store_full))
         else if (stocked > 0) parts.add(Texts.s(R.string.away_store, stocked, Engine.fmt(worth)))
+        if (finished > 0) parts.add(Texts.s(R.string.away_finished, finished))
         if (automated > 0) parts.add(Texts.s(R.string.away_automated, automated))
         if (gift) parts.add(Texts.s(R.string.away_gift))
 
