@@ -523,10 +523,11 @@ fun App(speech: Speech, sound: Sound) {
         }
     }
 
-    // The production loop plays while anything at the site he is on is producing. That is not what
-    // the original does, and it is not what he asked for either: TalkBack's focus cannot be observed
-    // from this app, so a sound that followed it would be a guess. A site he can hear is better than
-    // a game he cannot navigate; the alternative is a slot he sets by hand, which is his to choose.
+    // The production loop plays while anything at the site he is on is producing, and the finish
+    // sound plays when a slot there finishes. That is his decision, made after hearing both: the
+    // original follows the cursor, but TalkBack's focus cannot be observed from this app, so a sound
+    // that followed it would be a guess. The site-wide sound is the one that ships, and the slot he
+    // sets by hand was offered and turned down. Do not change this without asking him again.
     val siteNow = (screen as? Screen.Location)?.name
     val siteIsProducing = siteNow
         ?.let { state.locations[it]?.slots?.any { slot -> slot.producing } } == true
