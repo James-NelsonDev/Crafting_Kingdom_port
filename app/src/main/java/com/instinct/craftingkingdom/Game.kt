@@ -331,9 +331,10 @@ class GameState {
     companion object {
         /**
          * The shape of the save. 1 is a save written before there was a version key at all; 2 adds
-         * the key itself. Bump this whenever the shape changes, and add the step to [migrate].
+         * the key itself; 3 adds the open time, the best gold and the time played. Bump this
+         * whenever the shape changes, and add the step to [migrate].
          */
-        const val SAVE_VERSION = 2
+        const val SAVE_VERSION = 3
 
         fun versionOf(o: JSONObject): Int = o.optInt("version", 1)
 
@@ -347,6 +348,7 @@ class GameState {
             while (version < SAVE_VERSION) {
                 save = when (version) {
                     1 -> migrateFrom1(save)
+                    2 -> migrateFrom2(save)
                     else -> save
                 }
                 version++
@@ -358,6 +360,17 @@ class GameState {
         /** 1 to 2: the version key. Everything else a version 1 save holds is read with a default. */
         private fun migrateFrom1(o: JSONObject): JSONObject {
             o.put("version", 2)
+            return o
+        }
+
+        /**
+         * 2 to 3: the open time, the best gold and the time played. All three are read with a
+         * default, and the best starts from the gold he holds, so there is nothing to rewrite; the
+         * step exists so a build from before them refuses the save instead of dropping them.
+         */
+        private fun migrateFrom2(o: JSONObject): JSONObject {
+            if (!o.has("bestGold")) o.put("bestGold", o.optLong("gold", Tuning.START_GOLD))
+            o.put("version", 3)
             return o
         }
 
@@ -521,12 +534,21 @@ object Engine {
     fun save(ctx: Context, s: GameState): Boolean =
         saveTo(saveFile(ctx), saveTemp(ctx), saveBackup(ctx), s)
 
+    fun saveTo(main: File, temp: File, backup: File, s: GameState): Boolean =
+        writeJson(s.toJson().toString(), main, temp, backup)
+
+    /**
+     * Writes save text that was built on the drawing thread. The round is never read from the writer
+     * thread, so a save cannot catch a map halfway through a change.
+     */
+    fun saveText(ctx: Context, json: String): Boolean =
+        writeJson(json, saveFile(ctx), saveTemp(ctx), saveBackup(ctx))
+
     /**
      * True when the round reached the disk. It used to swallow every failure, so a save that did not
      * happen looked exactly like one that did and he lost the round without a word.
      */
-    fun saveTo(main: File, temp: File, backup: File, s: GameState): Boolean = runCatching {
-        val json = s.toJson().toString()
+    fun writeJson(json: String, main: File, temp: File, backup: File): Boolean = runCatching {
         temp.writeText(json)
         // never roll a newer build's save into the backup: it is not ours to replace
         if (main.exists() && read(main) is Read.Ok) main.copyTo(backup, overwrite = true)

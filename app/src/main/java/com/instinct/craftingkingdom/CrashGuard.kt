@@ -10,6 +10,10 @@ import java.io.File
  * Now the round is written on the way down, and the first line of what went wrong is kept together
  * with the version he is running. It is one short line, not a report: he reads it out, or exports
  * it, and the fault can be found again.
+ *
+ * Two rules it must not break: it never writes over a save that came from a newer build (that is
+ * what [maySave] is for, and the choice screen depends on it), and it chains one handler per
+ * process, however many times the screen is created again.
  */
 object CrashGuard {
 
@@ -18,18 +22,36 @@ object CrashGuard {
     /** the round being played, so the handler can write it without reaching into the screen */
     @Volatile var live: GameState? = null
 
-    /**
-     * Takes over from whatever handler was there, and hands the crash on to it afterwards, so the
-     * system still does what it would have done.
-     */
+    /** false while a newer build's save is on the phone: nothing may be written over it */
+    @Volatile var maySave: Boolean = true
+
+    private var save: ((GameState) -> Boolean)? = null
+    private var write: ((String) -> Unit)? = null
+    private var version: String = ""
+
+    /** how many handlers this process has chained: one, however often the screen is created */
+    @Volatile var chained: Int = 0
+        private set
+
     fun install(save: (GameState) -> Boolean, version: String, write: (String) -> Unit) {
+        this.save = save
+        this.version = version
+        this.write = write
+        if (chained > 0) return
+        chained = 1
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            runCatching {
-                live?.let { save(it) }
-                write(describe(error, version))
-            }
+            handle(error)
+            // the system still does what it would have done
             previous?.uncaughtException(thread, error)
+        }
+    }
+
+    /** what the handler does with a crash, apart from handing it on */
+    fun handle(error: Throwable) {
+        runCatching {
+            if (maySave) live?.let { save?.invoke(it) }
+            write?.invoke(describe(error, version))
         }
     }
 

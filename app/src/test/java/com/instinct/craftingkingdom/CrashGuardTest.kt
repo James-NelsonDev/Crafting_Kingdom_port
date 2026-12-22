@@ -56,6 +56,28 @@ class CrashGuardTest {
     }
 
     @Test
+    fun aNewerSaveOnThePhoneIsNeverWrittenOverByACrash() {
+        val writes = java.util.concurrent.atomic.AtomicInteger()
+        CrashGuard.live = GameState()
+        CrashGuard.maySave = false
+        CrashGuard.install(save = { writes.incrementAndGet(); true }, version = "1.0", write = { })
+        CrashGuard.handle(RuntimeException("boom"))
+        assertEquals("a crash wrote over a newer build's save", 0, writes.get())
+        // and when it is our save again, a crash writes it
+        CrashGuard.maySave = true
+        CrashGuard.handle(RuntimeException("boom"))
+        assertEquals(1, writes.get())
+    }
+
+    @Test
+    fun oneHandlerPerProcessHoweverOftenTheScreenIsCreated() {
+        CrashGuard.install(save = { true }, version = "1.0", write = { })
+        CrashGuard.install(save = { true }, version = "1.0", write = { })
+        CrashGuard.install(save = { true }, version = "1.0", write = { })
+        assertEquals("a handler was chained again on every screen", 1, CrashGuard.chained)
+    }
+
+    @Test
     fun theRoundBeingPlayedIsWhatTheHandlerWouldWrite() {
         // the handler writes whatever round it is pointed at, so a crash on a new screen does not
         // save the round from an old one
