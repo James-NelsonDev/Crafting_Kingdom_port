@@ -48,6 +48,7 @@
     <string name="codex_estate_level">Tingkat %1$d. Butuh %2$s, atau %3$s emas. Setiap tingkat menambah %4$d pada perluasan penyimpanan.</string>
     <string name="codex_estate_built">Tingkat %1$d, sudah dibangun. Butuh %2$s, atau %3$s emas. Setiap tingkat menambah %4$d pada perluasan penyimpanan.</string>
     <string name="codex_estate_free">Tingkat %1$d. Tidak butuh barang apa pun. Setiap tingkat menambah %2$d pada perluasan penyimpanan.</string>
+    <string name="codex_count_from">%1$d %2$s, dari %3$s</string>
     <string name="codex_chain_line">%1$s. Rantai, %2$d langkah: %3$s.</string>
     <string name="codex_chain_line_also">%1$s. Rantai, %2$d langkah: %3$s. Juga butuh %4$s.</string>
 

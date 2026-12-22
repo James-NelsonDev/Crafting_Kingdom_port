@@ -193,7 +193,14 @@ object Codex {
             return Texts.s(R.string.codex_chain_line, p.display, spine.size, names)
         }
         val also = others.joinToString(Texts.s(R.string.list_separator)) { (name, count) ->
-            Texts.s(R.string.count_then_name, count, Data.displayOf(name))
+            val made = Data.productNamed(name)
+            // an ingredient that is itself made says what it is made of, so the branch of the
+            // chain that the deepest run does not follow is not left as a name on its own
+            if (made != null && made.ingredients.isNotEmpty()) {
+                Texts.s(R.string.codex_count_from, count, made.display, ProductLine.needs(made))
+            } else {
+                Texts.s(R.string.count_then_name, count, Data.displayOf(name))
+            }
         }
         return Texts.s(R.string.codex_chain_line_also, p.display, spine.size, names, also)
     }

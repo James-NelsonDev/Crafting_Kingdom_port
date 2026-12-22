@@ -39,8 +39,12 @@ class CodexScreenTest {
     @Test
     fun theProductsAreOneSiteAtATime() {
         val sites = rows(Codex.PRODUCTS)
-        val siteRows = sites.count { it.action != null }
-        assertEquals(Data.locations.size, siteRows)
+        // the heading, the sections, one row per site, and the way back
+        assertEquals(1 + Codex.sections.size + Data.locations.size + 1, sites.size)
+        for (loc in Codex.sites()) {
+            val row = Texts.s(R.string.codex_site_row, Data.siteName(loc.name), Codex.productsAt(loc.name).size)
+            assertTrue("${loc.name} has no row", sites.any { it.text == row })
+        }
         // the header counts every good and every site
         val header = sites.first().text
         assertTrue("no good count: $header", header.contains(Data.products.size.toString()))
@@ -71,11 +75,15 @@ class CodexScreenTest {
     }
 
     @Test
-    fun logsAreUsedInTimberToolsAndFishingRods() {
+    fun logsFeedTimberAndToolsAndThroughThemTheFishingRods() {
         val used = Codex.usedIn("Logs").map { it.name }
         assertTrue("Timber is missing: $used", used.contains("Timber"))
         assertTrue("Tools is missing: $used", used.contains("Tools"))
-        assertTrue("Fishing Rods is missing: $used", used.contains("FishingRod"))
+        // the fishing rod takes timber rather than logs, so it is one step further along the chain
+        val throughTimber = Codex.usedIn("Timber").map { it.name }
+        assertTrue("Fishing Rods is missing: $throughTimber", throughTimber.contains("FishingRod"))
+        val line = Codex.productLine(GameState(), Data.productNamed("Logs")!!)
+        assertTrue("the logs line says nothing about timber: $line", line.contains(Data.displayOf("Timber")))
     }
 
     @Test
@@ -88,16 +96,37 @@ class CodexScreenTest {
 
     @Test
     fun aChainReadsFromTheRawGoodUp() {
-        val cart = Data.productNamed("Cart")!!
-        val line = Codex.chainLine(cart)
-        val order = listOf("Logs", "Timber", "Ladder", "Cart").map { Data.displayOf(it) }
+        // every step of a chain is a real recipe, it starts at a raw good and ends at the good,
+        // and it is as long as that good is deep
+        for (p in Codex.finishedGoods()) {
+            val spine = Codex.spine(p)
+            assertEquals("${p.name} is not as deep as its chain", Codex.depth(p), spine.size)
+            assertEquals("the chain does not end at ${p.name}", p.name, spine.last().name)
+            assertTrue(
+                "the chain does not start at a raw good: ${spine.first().name}",
+                spine.first().ingredients.isEmpty()
+            )
+            for (i in 1 until spine.size) {
+                assertTrue(
+                    "${spine[i].name} does not use ${spine[i - 1].name}",
+                    spine[i].ingredients.any { it.first == spine[i - 1].name }
+                )
+            }
+        }
+
+        // the ladder, end to end
+        val ladder = Codex.chainLine(Data.productNamed("Ladder")!!)
         var at = -1
-        for (name in order) {
-            val next = line.indexOf(name, at + 1)
-            assertTrue("$name is out of order or missing: $line", next > at)
+        for (name in listOf("Logs", "Timber", "Ladder").map { Data.displayOf(it) }) {
+            val next = ladder.indexOf(name, at + 1)
+            assertTrue("$name is out of order or missing: $ladder", next > at)
             at = next
         }
-        assertTrue("the other ingredients are missing: $line", line.contains(Data.displayOf("Barrel")))
+
+        // the branch the deepest run does not follow is still named, with what it is made of
+        val cart = Codex.chainLine(Data.productNamed("Cart")!!)
+        assertTrue("the other ingredients are missing: $cart", cart.contains(Data.displayOf("Ladder")))
+        assertTrue("what the ladder is made of is missing: $cart", cart.contains(Data.displayOf("Timber")))
     }
 
     @Test

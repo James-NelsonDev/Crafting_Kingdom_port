@@ -53,6 +53,7 @@
     <string name="codex_estate_level">Level %1$d. Needs %2$s, or %3$s gold. Each level adds %4$d to a storage extension.</string>
     <string name="codex_estate_built">Level %1$d, built. It took %2$s, or %3$s gold. Each level adds %4$d to a storage extension.</string>
     <string name="codex_estate_free">Level %1$d. It asks for no goods. Each level adds %2$d to a storage extension.</string>
+    <string name="codex_count_from">%1$d %2$s, from %3$s</string>
     <string name="codex_chain_line">%1$s. Chain, %2$d steps: %3$s.</string>
     <string name="codex_chain_line_also">%1$s. Chain, %2$d steps: %3$s. It also needs %4$s.</string>
 
