@@ -34,6 +34,9 @@ object TestStrings {
         }
         val m = mutableMapOf<Int, String>()
         for (f in R.string::class.java.fields) {
+            // a plain JVM harness may build R as a Kotlin object, which also carries INSTANCE;
+            // only the int fields are string ids, and the real R has nothing else
+            if (f.type != Int::class.javaPrimitiveType) continue
             val v = byName[f.name] ?: continue
             m[f.getInt(null)] = v
         }

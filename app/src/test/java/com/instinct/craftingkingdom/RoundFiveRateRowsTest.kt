@@ -349,5 +349,5 @@ class RoundFiveRateRowsTest {
     }
 
     private fun idName(id: Int): String =
-        R.string::class.java.fields.first { it.getInt(null) == id }.name
+        R.string::class.java.fields.first { it.type == Int::class.javaPrimitiveType && it.getInt(null) == id }.name
 }

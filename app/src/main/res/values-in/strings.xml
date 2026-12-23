@@ -266,6 +266,14 @@
     <string name="watch_full_text_contents">Produksi berhenti. Isi penyimpanan: %1$s. Jual sesuatu supaya jalan lagi.</string>
     <string name="watch_auto_title">Otomasi sudah selesai</string>
     <string name="watch_auto_text">Buka game untuk memulainya lagi.</string>
+    <string name="watch_full_action">Jual semua kecuali yang dibutuhkan perkebunan</string>
+    <string name="alert_sell_not_full">Penyimpanan sekarang tidak penuh, jadi tidak ada yang dijual.</string>
+    <string name="watch_now_store_empty">Penyimpanan kosong.</string>
+    <string name="watch_now_store_full">Penyimpanan penuh di %1$d.</string>
+    <string name="watch_now_store">Penyimpanan berisi %1$d dari %2$d.</string>
+    <string name="watch_now_no_automation">Tidak ada otomasi yang berjalan.</string>
+    <string name="watch_now_one_automation">Satu otomasi berjalan; selesai dalam %1$s.</string>
+    <string name="watch_now_automations">%1$d otomasi berjalan; yang berikutnya selesai dalam %2$s.</string>
     <string name="site_Lumberyard">Pengolahan kayu</string>
     <string name="site_Farm">Pertanian</string>
     <string name="site_Quarry">Tambang</string>
