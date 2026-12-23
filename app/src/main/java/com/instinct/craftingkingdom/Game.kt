@@ -142,8 +142,20 @@ data class LocState(
     var expansions: Int = 0
 )
 
+/**
+ * The sale he could take back: what left the store, and the gold it paid for it.
+ *
+ * One record, so one undo. It is deliberately not part of the save: an undo that survives closing
+ * the app is not an undo, and a save that carries one is a save that can be reloaded to duplicate
+ * the goods it puts back. It lives in memory until anything else moves money, which is one action
+ * away at most.
+ */
+class LastSale(val lines: List<Pair<Int, Int>>, val gold: Long)
+
 class GameState {
     var gold: Long = Tuning.START_GOLD
+    /** the sale that can still be taken back, in memory only and never written to the save */
+    var lastSale: LastSale? = null
     var storageCap: Int = Tuning.START_STORAGE
     var storageExtensions: Int = 0
     /** set once the store filling up has been said, so it is not said again every second */
@@ -1176,7 +1188,10 @@ object Engine {
         s.storage[productId] = have - n
         s.gold += unit * n
         s.sold[productId] = (s.sold[productId] ?: 0L) + n
-        return Msg(R.string.sold, listOf(n, p.display, fmt(unit * n)), "selling_goods")
+        // the gold it paid is kept as it was paid, not worked out again on the way back: a price
+        // that moves in between would otherwise make the undo pay a different number
+        s.lastSale = LastSale(listOf(productId to n), unit * n)
+        return Msg(R.string.sold, listOf(n, p.display, fmt(unit * n)), "selling_goods", keepsLastSale = true)
     }
 
     /** what selling the whole storage would fetch right now, so the city can say it before he commits */
@@ -1193,6 +1208,8 @@ object Engine {
     fun sellAll(s: GameState): Msg {
         var total = 0L
         val lines = mutableListOf<String>()
+        // every stack that left, so one undo can put all of them back
+        val taken = mutableListOf<Pair<Int, Int>>()
         for ((id, have) in s.storage.toMap()) {
             if (have <= 0) continue
             val p = Data.product(id) ?: continue
@@ -1201,10 +1218,63 @@ object Engine {
             s.gold += unit * have
             s.sold[id] = (s.sold[id] ?: 0L) + have
             total += unit * have
+            taken.add(id to have)
             lines.add(Texts.s(R.string.count_then_name, have, p.display))
         }
         if (lines.isEmpty()) return Msg(R.string.storage_empty, sound = "error")
-        return Msg(R.string.sold_all, listOf(lines.joinToString(Texts.s(R.string.list_separator)), fmt(total)), "selling_goods")
+        s.lastSale = LastSale(taken, total)
+        return Msg(
+            R.string.sold_all,
+            listOf(lines.joinToString(Texts.s(R.string.list_separator)), fmt(total)),
+            "selling_goods",
+            keepsLastSale = true
+        )
+    }
+
+    /**
+     * Takes back the last sale: the goods return to the store and the gold it paid leaves again.
+     *
+     * Exactly what was taken, never more, and the record is gone once it has been used, so it
+     * cannot be pressed twice and cannot be repeated for gain. The sold counts go back with the
+     * goods, because a sale he took back is a sale that did not happen, and leaving the tally
+     * standing would let the same stack pay a sell-ladder reward twice.
+     *
+     * The store may end up over its room when the slots filled the space the sale freed. That is
+     * allowed on purpose: clamping it would quietly keep goods he owns, and production simply waits
+     * until he sells again.
+     */
+    fun undoSale(s: GameState): Msg {
+        val rec = s.lastSale ?: return Msg(R.string.undo_none, sound = "error")
+        if (s.gold < rec.gold) {
+            // nothing else can take gold away between the sale and the undo, so this is a guard
+            // rather than a path; the record stays so the row is still there when he has it back
+            return Msg(R.string.undo_short, listOf(fmt(rec.gold), fmt(s.gold)), "error")
+        }
+        s.lastSale = null
+        for ((id, n) in rec.lines) {
+            s.storage[id] = (s.storage[id] ?: 0) + n
+            val left = (s.sold[id] ?: 0L) - n
+            // a good whose tally is back to zero goes back to having no entry, so the state after
+            // the undo is the state before the sale and not a save grown by a row of zeros
+            if (left > 0L) s.sold[id] = left else s.sold.remove(id)
+        }
+        s.gold -= rec.gold
+        val one = rec.lines.singleOrNull()
+        val p = one?.let { Data.product(it.first) }
+        return if (one != null && p != null) {
+            Msg(R.string.undo_done_one, listOf(one.second, p.display, fmt(rec.gold)), "storage_up")
+        } else {
+            Msg(R.string.undo_done_many, listOf(rec.lines.size, fmt(rec.gold)), "storage_up")
+        }
+    }
+
+    /**
+     * Any action other than a sale or the undo itself puts the last sale out of reach, so the undo
+     * can never reach back past something else he did. One rule, called from the one place every
+     * action passes through.
+     */
+    fun clearLastSaleUnless(s: GameState, keeps: Boolean) {
+        if (!keeps) s.lastSale = null
     }
 
     fun extendStorage(s: GameState): Msg {

@@ -70,14 +70,26 @@ object Selling {
         val needs = estateNeeds(s)
         val before = s.gold
         var soldSomething = false
+        // the whole tap is one sale he can take back, not just the last stack it reached
+        val taken = mutableListOf<Pair<Int, Int>>()
         for ((id, have) in s.storage.toMap()) {
             if (have <= 0) continue
             val n = have - (needs[id] ?: 0)
             if (n <= 0) continue
+            s.lastSale = null
             Engine.sell(s, id, n)
+            // read back the sale the engine has just written, never a record left over from the
+            // stack before it
+            s.lastSale?.lines?.let { taken.addAll(it) }
             soldSomething = true
         }
         if (!soldSomething) return Msg(R.string.sell_all_but_estate_none, sound = "error")
-        return Msg(R.string.sell_all_but_estate_done, listOf(Engine.fmt(s.gold - before)), "selling_goods")
+        s.lastSale = LastSale(taken, s.gold - before)
+        return Msg(
+            R.string.sell_all_but_estate_done,
+            listOf(Engine.fmt(s.gold - before)),
+            "selling_goods",
+            keepsLastSale = true
+        )
     }
 }

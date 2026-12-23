@@ -100,7 +100,7 @@
 
     <!-- ===== joining pieces into one sentence ===== -->
     <string name="count_then_name">%1$d %2$s</string>
-    <string name="list_separator">, </string>
+    <string name="list_separator">,\u0020</string>
 
     <!-- ===== the map ===== -->
     <string name="map_header">World map. You have %1$s gold, %2$s of %3$s storage. Round %4$d.</string>
@@ -179,6 +179,19 @@
     <string name="sell_keep_nothing">The estate wants %1$s %2$s and you hold %3$s. Nothing was sold.</string>
     <string name="sell_everything">Sell everything for %1$s gold</string>
     <string name="extend_storage">Extend storage by %1$d for %2$s gold</string>
+
+    <!-- ===== taking back the last sale, and the second tap on a big purchase ===== -->
+    <string name="undo_sale_one">Undo the sale of %1$d %2$s for %3$s gold</string>
+    <string name="undo_sale_many">Undo the sale of %1$d stacks for %2$s gold</string>
+    <string name="undo_done_one">Put back %1$d %2$s and took back %3$s gold.</string>
+    <string name="undo_done_many">Put back %1$d stacks and took back %2$s gold.</string>
+    <string name="undo_none">There is no sale to take back.</string>
+    <string name="undo_short">Taking that sale back means paying %1$s gold again. You have %2$s.</string>
+    <string name="big_spend_ask">Buy %1$s for %2$s gold? Double tap to confirm. You will have %3$s left.</string>
+    <string name="big_spend_storage">the storage extension</string>
+    <string name="big_spend_estate">this estate level</string>
+    <string name="big_spend_boost">the %1$s boost</string>
+    <string name="big_spend_slot">another slot</string>
 
     <!-- ===== the princess ===== -->
     <string name="princess_header">Princess. Favour %1$d percent on every sale price. Gifts taken so far: %2$d.</string>

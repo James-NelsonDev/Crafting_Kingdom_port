@@ -131,7 +131,9 @@ fun cityRows(
     s: GameState,
     act: (Msg) -> Unit,
     navigate: (Screen) -> Unit,
-    setAmount: (String) -> Unit
+    setAmount: (String) -> Unit,
+    extendArmed: Boolean = false,
+    extendTap: (Long) -> Unit = { act(Engine.extendStorage(s)) }
 ): List<Item> {
     val items = mutableListOf<Item>()
     items.add(Item(Texts.s(R.string.city_header, Engine.fmt(s.gold)), isHeading = true))
@@ -189,9 +191,31 @@ fun cityRows(
         // here for are still the first thing within reach
         bestSaleLine(s)?.let { items.add(Item(it)) }
     }
+    // the sale he could take back, directly under the rows that sold it and above everything else
+    // he can spend on. It is here rather than inside the list of goods because selling everything
+    // empties that list, and that is exactly the sale he most wants back.
+    s.lastSale?.let { rec ->
+        val one = rec.lines.singleOrNull()
+        val p = one?.let { Data.product(it.first) }
+        items.add(
+            Item(
+                if (one != null && p != null) {
+                    Texts.s(R.string.undo_sale_one, one.second, p.display, Engine.fmt(rec.gold))
+                } else {
+                    Texts.s(R.string.undo_sale_many, rec.lines.size, Engine.fmt(rec.gold))
+                }
+            ) { act(Engine.undoSale(s)) }
+        )
+    }
     items.add(
-        Item(Texts.s(R.string.extend_storage, s.storageExtensionSize(), Engine.fmt(s.storageExtensionPrice()))) {
-            act(Engine.extendStorage(s))
+        Item(
+            if (extendArmed) {
+                bigSpendAskLine(Texts.s(R.string.big_spend_storage), s.storageExtensionPrice(), s.gold)
+            } else {
+                Texts.s(R.string.extend_storage, s.storageExtensionSize(), Engine.fmt(s.storageExtensionPrice()))
+            }
+        ) {
+            extendTap(s.storageExtensionPrice())
         }
     )
     for ((id, have) in stocked) {

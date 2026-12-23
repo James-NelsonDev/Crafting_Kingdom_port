@@ -136,6 +136,17 @@
     <string name="sell_keep_nothing">Perkebunan butuh %1$s %2$s dan kamu punya %3$s. Tidak ada yang dijual.</string>
     <string name="sell_everything">Jual semua seharga %1$s emas</string>
     <string name="extend_storage">Perluas penyimpanan %1$d seharga %2$s emas</string>
+    <string name="undo_sale_one">Batalkan penjualan %1$d %2$s seharga %3$s emas</string>
+    <string name="undo_sale_many">Batalkan penjualan %1$d tumpukan seharga %2$s emas</string>
+    <string name="undo_done_one">%1$d %2$s dikembalikan dan %3$s emas diambil kembali.</string>
+    <string name="undo_done_many">%1$d tumpukan dikembalikan dan %2$s emas diambil kembali.</string>
+    <string name="undo_none">Tidak ada penjualan yang bisa dibatalkan.</string>
+    <string name="undo_short">Membatalkan penjualan itu berarti membayar %1$s emas lagi. Kamu punya %2$s.</string>
+    <string name="big_spend_ask">Beli %1$s seharga %2$s emas? Ketuk dua kali untuk memastikan. Sisa %3$s.</string>
+    <string name="big_spend_storage">perluasan penyimpanan</string>
+    <string name="big_spend_estate">tingkat perkebunan ini</string>
+    <string name="big_spend_boost">peningkatan %1$s</string>
+    <string name="big_spend_slot">slot lain</string>
     <string name="princess_header">Putri. Kemurahan %1$d persen untuk semua harga jual. Hadiah yang sudah diambil: %2$d.</string>
     <string name="princess_take">Ambil hadiah hari ini, %1$s emas. Kamu punya %2$s lagi untuk mengambilnya</string>
     <string name="princess_favour_worth">Kemurahan %1$d persen. Di %2$s itu bernilai %3$s emas per unit, dari harga dasar %4$s emas. Di %5$s, %6$s emas dari harga dasar %7$s emas.</string>
@@ -245,7 +256,7 @@
     <string name="item_selected">%1$s, dipilih</string>
     <string name="message_then_item">%1$s. %2$s</string>
     <string name="count_then_name">%1$d %2$s</string>
-    <string name="list_separator">,</string>
+    <string name="list_separator">,\u0020</string>
     <string name="watch_channel_alerts">Peringatan produksi</string>
     <string name="watch_channel_service">Pemantau latar</string>
     <string name="watch_title">Crafting Kingdom Access</string>

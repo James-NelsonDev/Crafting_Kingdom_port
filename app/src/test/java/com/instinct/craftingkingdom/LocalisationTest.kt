@@ -93,6 +93,18 @@ class LocalisationTest {
     }
 
     @Test
+    fun aListSeparatorKeepsTheSpaceAfterItsComma() {
+        // James hears the Indonesian away report, and it read "100 di gudang, bernilai 100,1 masih
+        // otomatis,hadiah putri menunggu": no space after either comma, and the comma is the decimal
+        // mark in Indonesian, so "100,1" read as one number. aapt trims trailing whitespace in a
+        // string resource, so the space has to be the escape or the app drops it again.
+        for (path in listOf("src/main/res/values/strings.xml", "src/main/res/values-in/strings.xml")) {
+            val raw = load(path)["list_separator"] ?: ""
+            assertEquals("$path does not keep a space after its comma", ", ", raw.replace("\\u0020", " "))
+        }
+    }
+
+    @Test
     fun everyIndonesianSentenceFormats() {
         val idn = load("src/main/res/values-in/strings.xml")
         for ((k, v) in idn) {

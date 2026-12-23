@@ -14,7 +14,9 @@ package com.instinct.craftingkingdom
 fun estateRows(
     s: GameState,
     act: (Msg) -> Unit,
-    navigate: (Screen) -> Unit
+    navigate: (Screen) -> Unit,
+    spendArmed: Boolean = false,
+    spendTap: (Long, () -> Unit) -> Unit = { _, spend -> spend() }
 ): List<Item> {
     val items = mutableListOf<Item>()
     val req = Engine.estateRequirements(s)
@@ -95,7 +97,9 @@ fun estateRows(
         items.add(Item(Texts.s(R.string.estate_build_goods)) { act(Engine.buildEstateWithProducts(s)) })
         items.add(
             Item(
-                if (s.gold >= goldCost) {
+                if (spendArmed) {
+                    bigSpendAskLine(Texts.s(R.string.big_spend_estate), goldCost, s.gold)
+                } else if (s.gold >= goldCost) {
                     Texts.s(R.string.estate_build_gold_enough, Engine.fmt(goldCost), Engine.fmt(s.gold))
                 } else {
                     Texts.s(
@@ -106,7 +110,7 @@ fun estateRows(
                     )
                 }
             ) {
-                act(Engine.buildEstateWithGold(s))
+                spendTap(goldCost) { act(Engine.buildEstateWithGold(s)) }
             }
         )
     }

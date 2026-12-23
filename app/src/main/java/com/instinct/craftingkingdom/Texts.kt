@@ -38,7 +38,13 @@ data class Msg(
     @StringRes val id: Int,
     val args: List<Any> = emptyList(),
     val sound: String = "button_tap",
-    val urgency: Urgency = Urgency.NOW
+    val urgency: Urgency = Urgency.NOW,
+    /**
+     * True only for a sale and for the undo itself, the two things that may leave the last sale
+     * standing. Every other action is said through this one object, so this is where the undo is
+     * put out of reach without a second list of what counts as an action.
+     */
+    val keepsLastSale: Boolean = false
 ) {
     fun text(): String = Texts.s(id, *args.toTypedArray())
 }
