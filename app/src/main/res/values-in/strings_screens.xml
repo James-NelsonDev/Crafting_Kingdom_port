@@ -6,7 +6,7 @@
 -->
 <resources>
     <string name="codex_join">%1$s %2$s</string>
-    <string name="chain_separator">, lalu </string>
+    <string name="chain_separator">,\u0020lalu\u0020</string>
 
     <string name="codex_section_products">Produk</string>
     <string name="codex_section_sites">Tempat</string>
@@ -51,7 +51,7 @@
     <string name="codex_estate_free">Tingkat %1$d. Tidak butuh barang apa pun. Setiap tingkat menambah %2$d pada perluasan penyimpanan.</string>
     <string name="codex_count_from">%1$d %2$s, dari %3$s</string>
     <!-- between the ingredients a chain also needs, so a from clause ends clearly -->
-    <string name="chain_item_separator">; </string>
+    <string name="chain_item_separator">;\u0020</string>
     <string name="codex_chain_line">%1$s. Rantai, %2$d langkah: %3$s.</string>
     <string name="codex_chain_line_also">%1$s. Rantai, %2$d langkah: %3$s. Juga butuh %4$s.</string>
 

@@ -13,6 +13,30 @@ gradle-8.7-bin.zip.
 
 Output: app/build/outputs/apk/debug/app-debug.apk
 
+## 0.9.26 - round five
+
+- Undo the last sale. A row in the city, directly under the rows that sold it, puts the goods back
+  and takes back exactly the gold that was paid. Any other action puts it out of reach, so a sale
+  that opened a reward cannot be taken back after the reward has paid, and one stack cannot pay a
+  ladder step twice.
+- A purchase over a tenth of his purse asks twice. Sites, the storage extension, estate levels,
+  boosts and slots all say the price and what he will have left, and the second tap spends.
+  Walking away from the screen disarms it. A purchase he cannot afford is never armed, so the
+  existing refusal is still the answer on the first tap.
+- The picker compares a candidate with what the slot makes now: "This pays less than your Cart,
+  about 20 gold a minute".
+- The map prices a site in hours of his own factory income.
+- The boosts screen marks the boosts that would change nothing today.
+- The store row says when it will be full, and the away report ends with the two times that matter:
+  when the store fills and when the first automation runs out.
+- Localisation, and this one has been wrong for many builds: the list separator was "," in
+  Indonesian against ", " in English, so a clause ending on a number merged into the next one and
+  read as a different number ("bernilai 100,1 masih otomatis"). The separator now keeps its space
+  in both languages, and the codex's two chain separators, which had the same defect, keep theirs.
+  Android's resource compiler trims a trailing space from a string, which is why the English side
+  was already losing it in the shipped build: 0.9.25's APK carries "," for that resource in both
+  languages. The escape survives compilation, and this build is the first where the space is real.
+
 ## 0.9.25 - round four
 
 - The estate runs to forty levels, and every level from twenty-one hands him a free slot. A site's

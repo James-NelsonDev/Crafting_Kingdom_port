@@ -11,8 +11,8 @@ android {
         applicationId = "com.instinct.craftingkingdom"
         minSdk = 26
         targetSdk = 34
-        versionCode = 15
-        versionName = "0.9.25"
+        versionCode = 16
+        versionName = "0.9.26"
     }
 
     signingConfigs {
