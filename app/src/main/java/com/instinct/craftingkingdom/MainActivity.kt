@@ -121,6 +121,74 @@ class SiteGuard {
     }
 }
 
+/**
+ * The rule for a purchase big enough to be worth a second tap: at least a tenth of his gold, and at
+ * least 1,000 gold.
+ *
+ * Two numbers, because either one alone is wrong at one end. A tenth of the purse is what makes a
+ * purchase big whatever stage he is at, but on a small purse a tenth is a few coins, and the first
+ * storage extension he ever buys would take two taps for 300 gold. The 1,000 floor is what keeps
+ * his early game at one tap. A purchase he cannot afford is not armed either: there is nothing to
+ * confirm, and the engine's own refusal is the answer he needs.
+ */
+object BigSpend {
+    const val FLOOR = 1_000L
+
+    fun needsTwoTaps(price: Long, gold: Long): Boolean {
+        if (price <= 0L || price < FLOOR || price > gold) return false
+        // the tenth rounded up, worked out without multiplying the price, so a big number cannot
+        // overflow its way out of the guard
+        val tenth = gold / 10L + if (gold % 10L > 0L) 1L else 0L
+        return price >= tenth
+    }
+}
+
+/** The line an armed purchase says: what it costs, and what he will have left. */
+fun bigSpendAskLine(what: String, price: Long, gold: Long): String = Texts.s(
+    R.string.big_spend_ask,
+    what,
+    Engine.fmt(price),
+    Engine.fmt((gold - price).coerceAtLeast(0L))
+)
+
+/** the three rows the one purchase guard covers, each known by a key of its own */
+const val SPEND_STORAGE = "storage"
+const val SPEND_ESTATE_GOLD = "estate_gold"
+
+fun boostSpendKey(boostId: String): String = "boost:" + boostId
+
+/**
+ * The guard on every purchase that clears [BigSpend], beside the one on a site.
+ *
+ * One guard for the whole game rather than one per screen, keyed by the row it was armed from: the
+ * storage extension, a boost and the estate's gold route all spend on one tap today, and three
+ * copies of this would let two of them stand armed at once. Arming a second row moves the arming
+ * there instead of buying the first, leaving the screen cancels it, and the tap that spends always
+ * clears it, so the next purchase of the same thing takes two taps and never three.
+ */
+class PurchaseGuard {
+    var armed: String? = null
+        private set
+
+    /** true on the tap that spends: the second tap on the row that is already armed */
+    fun tap(key: String, price: Long, gold: Long): Boolean {
+        if (!BigSpend.needsTwoTaps(price, gold)) {
+            armed = null
+            return true
+        }
+        if (armed == key) {
+            armed = null
+            return true
+        }
+        armed = key
+        return false
+    }
+
+    fun cancel() {
+        armed = null
+    }
+}
+
 /** One spoken line on a screen. The same list drives TalkBack and the built-in voice. */
 class Item(
     val text: String,
@@ -372,6 +440,9 @@ fun App(speech: Speech, sound: Sound) {
     var importRevision by remember { mutableIntStateOf(0) }
     val buyGuard = remember { SiteGuard() }
     var buyRevision by remember { mutableIntStateOf(0) }
+    // one guard for every purchase that clears BigSpend, whichever screen it is on
+    val spendGuard = remember { PurchaseGuard() }
+    var spendRevision by remember { mutableIntStateOf(0) }
     var focusedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var selectedSlot by remember { mutableStateOf<Pair<String, Int>?>(null) }
     // the one sentence a new player gets on the map heading, kept on the phone so it survives a
@@ -488,6 +559,9 @@ fun App(speech: Speech, sound: Sound) {
     fun act(result: Msg) {
         val text = result.text()
         say(text, result.urgency)
+        // a sale stays takeable-back until he does something else; the sale itself and the undo
+        // are the only two answers that leave the record standing
+        Engine.clearLastSaleUnless(state, result.keepsLastSale)
         revision++
         persist()
         sound.play(result.sound)
@@ -626,7 +700,8 @@ fun App(speech: Speech, sound: Sound) {
     }
 
     val items: List<Item> = remember(
-        revision, screen, questCategory, codexSection, codexSite, ascendRevision, importRevision, buyRevision, onboardStep,
+        revision, screen, questCategory, codexSection, codexSite, ascendRevision, importRevision, buyRevision,
+        spendRevision, onboardStep,
         // the Sell row quotes the typed amount, so the rows are rebuilt as he types
         TypedAmount.value
     ) {
@@ -654,6 +729,17 @@ fun App(speech: Speech, sound: Sound) {
             buyTap = { name ->
                 if (buyGuard.tap(name)) act(Engine.openLocation(state, name))
                 buyRevision++
+            },
+            spendArmed = spendGuard.armed,
+            spendTap = { key, price, what, spend ->
+                if (spendGuard.tap(key, price, state.gold)) {
+                    spend()
+                } else {
+                    // the first tap never spends: it says the price and what he will have left, and
+                    // the row he is on says the same words until he taps it again
+                    act(Msg(R.string.big_spend_ask, listOf(what, Engine.fmt(price), Engine.fmt((state.gold - price).coerceAtLeast(0L)))))
+                }
+                spendRevision++
             },
             selectCategory = { c -> questCategory = c; revision++ },
             exportSave = ::exportSave,
@@ -716,6 +802,9 @@ fun App(speech: Speech, sound: Sound) {
         buyGuard.cancel()
         ascendRevision++
         buyRevision++
+        // and so is a purchase waiting for its second tap
+        spendGuard.cancel()
+        spendRevision++
     }
 
     LaunchedEffect(focusIndex, items.size, screen) {
@@ -1257,7 +1346,14 @@ fun locationRows(
 }
 
 /** The boosts screen, built without a Context so what each row is can be tested. */
-fun boostRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) -> Unit): List<Item> {
+fun boostRows(
+    s: GameState,
+    now: Long,
+    act: (Msg) -> Unit,
+    navigate: (Screen) -> Unit,
+    spendArmed: String? = null,
+    spendTap: (String, Long, String, () -> Unit) -> Unit = { _, _, _, spend -> spend() }
+): List<Item> {
     val items = mutableListOf<Item>()
     items.add(
         Item(
@@ -1284,13 +1380,30 @@ fun boostRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) ->
     val available = Data.boosts.filter { Engine.boostUnlocked(s, it) }
     val locked = Data.boosts.filterNot { Engine.boostUnlocked(s, it) }
     items.add(Item(Texts.s(R.string.boost_group_available, available.size)))
+    val boostPrice = Engine.boostCost(s)
     for (b in available) {
-        // the codex's own line: what it does, what it costs, how long it runs
-        items.add(Item(Codex.boostLine(s, b)) {
-            val free = s.boostSlots.indexOfFirst { !it.active }
-            if (free < 0) act(Msg(R.string.all_boost_slots_busy, sound = "error"))
-            else act(Engine.activateBoost(s, free, b.id, System.currentTimeMillis()))
-        })
+        val key = boostSpendKey(b.id)
+        // the codex's own line: what it does, what it costs, how long it runs. Once it is armed the
+        // row asks the price again, in the same words the site row uses before it spends.
+        items.add(
+            Item(
+                if (spendArmed == key) {
+                    bigSpendAskLine(Texts.s(R.string.big_spend_boost, boostName(b.id)), boostPrice, s.gold)
+                } else {
+                    Codex.boostLine(s, b)
+                }
+            ) {
+                val free = s.boostSlots.indexOfFirst { !it.active }
+                if (free < 0) {
+                    // nothing to buy, so nothing to arm: the refusal is the answer
+                    act(Msg(R.string.all_boost_slots_busy, sound = "error"))
+                } else {
+                    spendTap(key, boostPrice, Texts.s(R.string.big_spend_boost, boostName(b.id))) {
+                        act(Engine.activateBoost(s, free, b.id, System.currentTimeMillis()))
+                    }
+                }
+            }
+        )
     }
     if (locked.isNotEmpty()) {
         items.add(Item(Texts.s(R.string.boost_group_locked, locked.size)))
@@ -1469,7 +1582,9 @@ fun buildItems(
     exitApp: () -> Unit = {},
     onboard: Int = Onboarding.DONE,
     buyArmed: String? = null,
-    buyTap: (String) -> Unit = {}
+    buyTap: (String) -> Unit = {},
+    spendArmed: String? = null,
+    spendTap: (String, Long, String, () -> Unit) -> Unit = { _, _, _, spend -> spend() }
 ): List<Item> {
     val items = mutableListOf<Item>()
     val now = System.currentTimeMillis()
@@ -1491,7 +1606,20 @@ fun buildItems(
             pickerRows(s, screen.location, screen.slot, act, navigate)
         )
 
-        is Screen.City -> items.addAll(cityRows(s, act, navigate, setAmount))
+        is Screen.City -> items.addAll(
+            cityRows(
+                s = s,
+                act = act,
+                navigate = navigate,
+                setAmount = setAmount,
+                extendArmed = spendArmed == SPEND_STORAGE,
+                extendTap = { price ->
+                    spendTap(SPEND_STORAGE, price, Texts.s(R.string.big_spend_storage)) {
+                        act(Engine.extendStorage(s))
+                    }
+                }
+            )
+        )
 
         is Screen.SellPick -> items.addAll(sellPickRows(s, navigate, setAmount))
 
@@ -1505,8 +1633,18 @@ fun buildItems(
         is Screen.Statistics -> items.addAll(statisticsRows(s, s.bestGold, s.playMillis, navigate))
         is Screen.Help -> items.addAll(helpRows(navigate))
 
-        is Screen.Estate -> items.addAll(estateRows(s, act, navigate))
-        is Screen.Boosts -> items.addAll(boostRows(s, now, act, navigate))
+        is Screen.Estate -> items.addAll(
+            estateRows(
+                s = s,
+                act = act,
+                navigate = navigate,
+                spendArmed = spendArmed == SPEND_ESTATE_GOLD,
+                spendTap = { price, spend ->
+                    spendTap(SPEND_ESTATE_GOLD, price, Texts.s(R.string.big_spend_estate), spend)
+                }
+            )
+        )
+        is Screen.Boosts -> items.addAll(boostRows(s, now, act, navigate, spendArmed, spendTap))
 
         is Screen.Castle -> items.addAll(
             castleRows(
