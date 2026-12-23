@@ -10,6 +10,7 @@ object Settings {
     private const val SFX_MUTED = "sfxMuted"
     private const val NOTIF = "notifications"
     private const val LANGUAGE = "language"
+    private const val WATCH_BEAT = "watchBeat"
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -38,6 +39,14 @@ object Settings {
 
     fun notifications(ctx: Context): Boolean = prefs(ctx).getBoolean(NOTIF, true)
     fun setNotifications(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean(NOTIF, on).apply()
+
+    /**
+     * When the watcher last looked at the store, in milliseconds, or 0 when it never has. Written
+     * by [WatchService]'s own loop and by nothing else: an app that could write this would be the
+     * toggle again, and Options would claim a watcher that is not running.
+     */
+    fun watchBeat(ctx: Context): Long = prefs(ctx).getLong(WATCH_BEAT, 0L)
+    fun setWatchBeat(ctx: Context, at: Long) = prefs(ctx).edit().putLong(WATCH_BEAT, at).apply()
 
     /** "" means follow the phone's own language */
     fun language(ctx: Context): String = prefs(ctx).getString(LANGUAGE, "") ?: ""

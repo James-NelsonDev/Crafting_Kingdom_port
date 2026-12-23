@@ -42,7 +42,7 @@ class WatchService : Service() {
         Texts.install(this)
         // the alert names the goods in the store, which needs the game data
         runCatching { Data.load(this) }
-        createChannels()
+        ensureChannels(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -55,6 +55,9 @@ class WatchService : Service() {
         if (job == null) {
             job = scope.launch {
                 while (isActive) {
+                    // the pulse Options reads: written here, by the loop, on every pass, so it
+                    // exists only while this service is actually running
+                    WatchHeartbeat.write(this@WatchService, System.currentTimeMillis())
                     checkOnce()
                     delay(60_000)
                 }
@@ -66,17 +69,6 @@ class WatchService : Service() {
     override fun onDestroy() {
         job?.cancel()
         super.onDestroy()
-    }
-
-    private fun createChannels() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ALERTS, Texts.s(R.string.watch_channel_alerts), NotificationManager.IMPORTANCE_DEFAULT)
-        )
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_SERVICE, Texts.s(R.string.watch_channel_service), NotificationManager.IMPORTANCE_LOW)
-        )
     }
 
     private fun persistent(text: String): Notification =
@@ -109,17 +101,6 @@ class WatchService : Service() {
         runCatching {
             getSystemService(NotificationManager::class.java).notify(PERSISTENT_ID, persistent(text))
         }
-    }
-
-    private fun alert(title: String, text: String, action: PendingIntent? = null) {
-        val builder = Notification.Builder(this, CHANNEL_ALERTS)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setAutoCancel(true)
-        // the alert about a full store carries the sale itself, so the press is the answer
-        if (action != null) builder.addAction(0, Texts.s(R.string.watch_full_action), action)
-        getSystemService(NotificationManager::class.java).notify(ALERT_ID, builder.build())
     }
 
     private fun checkOnce() {
@@ -158,18 +139,13 @@ class WatchService : Service() {
                 val contents = runCatching {
                     Engine.storageContents(GameState.fromJson(state))
                 }.getOrNull().orEmpty()
-                // the action carries a token armed for this alert and no other, so the press can
-                // only ever sell once and only for the alert he is looking at
-                val token = now.toString()
-                AlertToken.arm(AlertToken.store(this), token)
-                alert(
-                    Texts.s(R.string.watch_full_title),
-                    if (contents.isEmpty()) Texts.s(R.string.watch_full_text)
-                    else Texts.s(R.string.watch_full_text_contents, contents),
-                    AlertAction.pending(this, token)
-                )
+                postFullAlert(this, contents, now)
             }
-            automationEnded -> alert(Texts.s(R.string.watch_auto_title), Texts.s(R.string.watch_auto_text))
+            automationEnded -> postAlert(
+                this,
+                Texts.s(R.string.watch_auto_title),
+                Texts.s(R.string.watch_auto_text)
+            )
         }
     }
 
@@ -189,6 +165,55 @@ class WatchService : Service() {
 
         fun stop(ctx: Context) {
             ctx.stopService(Intent(ctx, WatchService::class.java))
+        }
+
+        /**
+         * The two channels, made whenever they might be missing. They used to be made only in the
+         * service's own creation, which was fine while the service posted every alert; the test
+         * row posts one with the service stopped, and a notification on a channel that does not
+         * exist is dropped without a word on Android 8 and later.
+         */
+        fun ensureChannels(ctx: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+            val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_ALERTS, Texts.s(R.string.watch_channel_alerts), NotificationManager.IMPORTANCE_DEFAULT)
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_SERVICE, Texts.s(R.string.watch_channel_service), NotificationManager.IMPORTANCE_LOW)
+            )
+        }
+
+        /**
+         * One alert, built in one place. Everything that posts an alert comes through here, so the
+         * test row posts exactly the notification the watcher posts, action and all.
+         */
+        fun postAlert(ctx: Context, title: String, text: String, action: PendingIntent? = null) {
+            val builder = Notification.Builder(ctx, CHANNEL_ALERTS)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setAutoCancel(true)
+            // the alert about a full store carries the sale itself, so the press is the answer
+            if (action != null) builder.addAction(0, Texts.s(R.string.watch_full_action), action)
+            runCatching {
+                ctx.getSystemService(NotificationManager::class.java)?.notify(ALERT_ID, builder.build())
+            }
+        }
+
+        /**
+         * The full-store alert, armed with a token for this alert and no other. The watcher calls
+         * this when the store fills while the game is shut; the Options test row calls it so he can
+         * meet the alert and its action without waiting for a store to fill. The token and the
+         * intent are the real ones, so the press lands in [AlertAction.perform] like any other.
+         */
+        fun postFullAlert(ctx: Context, contents: String, now: Long) {
+            ensureChannels(ctx)
+            val token = now.toString()
+            AlertToken.arm(AlertToken.store(ctx), token)
+            val text = if (contents.isEmpty()) Texts.s(R.string.watch_full_text)
+            else Texts.s(R.string.watch_full_text_contents, contents)
+            postAlert(ctx, Texts.s(R.string.watch_full_title), text, AlertAction.pending(ctx, token))
         }
     }
 }

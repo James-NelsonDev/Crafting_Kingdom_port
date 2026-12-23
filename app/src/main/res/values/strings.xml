@@ -273,6 +273,15 @@
     <string name="notifications_toggle_on">Turn production notifications on</string>
     <string name="notifications_now_on">Notifications on.</string>
     <string name="notifications_now_off">Notifications off.</string>
+    <string name="options_watch_alive">The watcher is watching. It last looked at the store %1$s ago.</string>
+    <string name="options_watch_stale">The watcher is not running. It last looked at the store %1$s ago.</string>
+    <string name="options_watch_never">The watcher has not looked at the store yet.</string>
+    <string name="options_watch_off">The watcher is off, because production notifications are off.</string>
+    <string name="options_blocked_row">Android is blocking this game\'s notifications, so a full store and a finished automation will go unsaid. Open the notification settings to allow them.</string>
+    <string name="options_blocked_opening">Opening this game\'s notification settings.</string>
+    <string name="options_test_alert_row">Send a test alert about the store</string>
+    <string name="options_test_alert_sent">Test alert sent. Open the notification shade and press its action to see what it does.</string>
+    <string name="options_test_alert_blocked">The test alert cannot arrive, because Android is blocking this game\'s notifications.</string>
     <string name="export_save">Export save to a file and the clipboard</string>
     <string name="import_save">Load a save from the clipboard. This replaces everything you have</string>
     <string name="import_save_ask">Load the save on the clipboard now and replace everything you have? Tap again to confirm</string>

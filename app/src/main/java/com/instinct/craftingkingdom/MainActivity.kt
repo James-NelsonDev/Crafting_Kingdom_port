@@ -1913,6 +1913,33 @@ fun buildItems(
                     )
                 }
             )
+            // the watcher's own pulse, not the toggle: a beat exists only while the service's loop
+            // is running, so a watcher that died says so instead of being assumed alive
+            items.add(Item(WatchHeartbeat.line(WatchHeartbeat.read(ctx), notif, now)))
+
+            // Android's own block, asked fresh every time this screen is drawn, so changing it in
+            // the phone's settings changes this row the moment he comes back here
+            if (Blocking.reasons(ctx)) {
+                items.add(
+                    Item(Texts.s(R.string.options_blocked_row)) {
+                        Blocking.openSettings(ctx)
+                        act(Msg(R.string.options_blocked_opening))
+                    }
+                )
+            }
+
+            // the alert he can fire himself: the same builder the watcher posts through, armed with
+            // a real token, so pressing its action travels the same path a real alert's press does
+            items.add(
+                Item(Texts.s(R.string.options_test_alert_row)) {
+                    if (Blocking.reasons(ctx)) {
+                        act(Msg(R.string.options_test_alert_blocked, sound = "error"))
+                    } else {
+                        WatchService.postFullAlert(ctx, Engine.storageContents(s), now)
+                        act(Msg(R.string.options_test_alert_sent))
+                    }
+                }
+            )
             items.add(Item(Texts.s(R.string.export_save)) { act(exportSave()) })
             // what went wrong the last time the app stopped, in one line he can say back or export
             val problem = CrashGuard.lastProblem(ctx)
