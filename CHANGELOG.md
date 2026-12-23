@@ -13,6 +13,38 @@ gradle-8.7-bin.zip.
 
 Output: app/build/outputs/apk/debug/app-debug.apk
 
+## 0.9.28 - round seven
+
+- One name for the store. It was "storage" in the older lines and "the store" in the newer ones, and
+  in Indonesian "penyimpanan" against "gudang", so the city and the map disagreed with the away
+  report, the house rules and the records about the place he sells from. It is "the store" and
+  "gudang" everywhere now, and the castle's category row says Store rather than Storage.
+- The Indonesian Mine is no longer called a landmine. It was "Ranjau", which means landmine, and
+  "Tambang", the word a mine should have, was sitting on the Quarry. The Mine is "Tambang" and the
+  Quarry is "Penggalian".
+- Counts read properly: a count of one is written as one thing instead of a plural, so a fresh game
+  says "1 slot" and not "1 slots". A few rows outside this change still say the plural and are
+  queued for the next round: the location header, the screen header, the codex site rows, the
+  duration and automation rows, the boost rows and the boosts header. The codex site row can reach
+  a count of one today.
+- The castle remembers the quest category he was last in, and the codex remembers the section and
+  the site he was looking at. The codex's find field opens empty on purpose: a search is a question
+  he asked once, not a place he was in.
+- Coming back to the game says what happened while he was in another app, in one line, instead of
+  whatever the tick happened to say next. It is the same report the game gives on opening, and the
+  finishes it names are not said again by the tick that follows it.
+- The records say "no record yet" until he sets one, instead of claiming a best of zero.
+- The watcher comes back after a phone restart, and the Options screen tells him whether it is
+  running, when it last looked at the store, and when Android is blocking the game's notifications.
+  There is a row that sends a real alert so he can try the notification action himself.
+- The full-store alert depends on the save file advancing while the app is in the background, because
+  that is what the watcher reads. The app now keeps ticking and saving there, silently and with both
+  house rules still off, so a store that fills behind the app is still seen. That was very nearly
+  shipped broken this round, and a test now fails if the background stops writing.
+- Not tried on a phone yet, plainly: the boot receiver that restarts the watcher, the notification
+  action itself, and the Options row that opens Android's own notification settings page. Everything
+  else in this build has been run on a phone.
+
 ## 0.9.27 - round six
 
 - Two house rules, both off until he turns them on, and both only while the game is open. "Keep the
