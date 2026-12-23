@@ -3,6 +3,7 @@ package com.instinct.craftingkingdom
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -27,6 +28,8 @@ class WatchService : Service() {
     private val scope = CoroutineScope(Dispatchers.Default)
     private var job: Job? = null
     private var lastState = ""
+    /** the words on the permanent notification now, so it is only re-posted when they change */
+    private var lastPersistent = ""
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -43,7 +46,12 @@ class WatchService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(PERSISTENT_ID, persistent())
+        // the permanent line says where he stands from the first moment, read from the save the
+        // app last wrote, and falls back to the plain sentence only when there is no save yet
+        val opening = runCatching { saveJson()?.let { state -> statusLine(state, System.currentTimeMillis()) } }
+            .getOrNull() ?: Texts.s(R.string.watch_text)
+        lastPersistent = opening
+        startForeground(PERSISTENT_ID, persistent(opening))
         if (job == null) {
             job = scope.launch {
                 while (isActive) {
@@ -71,22 +79,47 @@ class WatchService : Service() {
         )
     }
 
-    private fun persistent(): Notification =
+    private fun persistent(text: String): Notification =
         Notification.Builder(this, CHANNEL_SERVICE)
             .setContentTitle(Texts.s(R.string.watch_title))
-            .setContentText(Texts.s(R.string.watch_text))
+            .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_menu_manage)
             .setOngoing(true)
             .build()
 
-    private fun alert(title: String, text: String) {
-        val n = Notification.Builder(this, CHANNEL_ALERTS)
+    /** the save the app last wrote, or null when it has never been written */
+    private fun saveJson(): JSONObject? {
+        val f = File(filesDir, "game.json")
+        if (!f.exists()) return null
+        return runCatching { JSONObject(f.readText()) }.getOrNull()
+    }
+
+    private fun statusLine(state: JSONObject, now: Long): String =
+        WatchStatus.line(WatchStatus.read(state, now), now)
+
+    /**
+     * Re-posts the permanent notification only when its words have changed: the store's count, the
+     * number of automations running and the countdown to the next one. Between changes the line
+     * stays as it was, so the shade is not rewritten for nothing.
+     */
+    private fun refreshPersistent(state: JSONObject, now: Long) {
+        val text = runCatching { statusLine(state, now) }.getOrNull() ?: return
+        if (text == lastPersistent) return
+        lastPersistent = text
+        runCatching {
+            getSystemService(NotificationManager::class.java).notify(PERSISTENT_ID, persistent(text))
+        }
+    }
+
+    private fun alert(title: String, text: String, action: PendingIntent? = null) {
+        val builder = Notification.Builder(this, CHANNEL_ALERTS)
             .setContentTitle(title)
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setAutoCancel(true)
-            .build()
-        getSystemService(NotificationManager::class.java).notify(ALERT_ID, n)
+        // the alert about a full store carries the sale itself, so the press is the answer
+        if (action != null) builder.addAction(0, Texts.s(R.string.watch_full_action), action)
+        getSystemService(NotificationManager::class.java).notify(ALERT_ID, builder.build())
     }
 
     private fun checkOnce() {
@@ -94,6 +127,8 @@ class WatchService : Service() {
         if (!f.exists()) return
         val state = runCatching { JSONObject(f.readText()) }.getOrNull() ?: return
         val now = System.currentTimeMillis()
+        // the permanent line follows the same save, on every pass, before anything is alerted
+        refreshPersistent(state, now)
 
         val storage = state.optJSONObject("storage")
         var used = 0
@@ -123,10 +158,15 @@ class WatchService : Service() {
                 val contents = runCatching {
                     Engine.storageContents(GameState.fromJson(state))
                 }.getOrNull().orEmpty()
+                // the action carries a token armed for this alert and no other, so the press can
+                // only ever sell once and only for the alert he is looking at
+                val token = now.toString()
+                AlertToken.arm(AlertToken.store(this), token)
                 alert(
                     Texts.s(R.string.watch_full_title),
                     if (contents.isEmpty()) Texts.s(R.string.watch_full_text)
-                    else Texts.s(R.string.watch_full_text_contents, contents)
+                    else Texts.s(R.string.watch_full_text_contents, contents),
+                    AlertAction.pending(this, token)
                 )
             }
             automationEnded -> alert(Texts.s(R.string.watch_auto_title), Texts.s(R.string.watch_auto_text))

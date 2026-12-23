@@ -315,6 +315,15 @@
     <string name="watch_full_text_contents">Production has stopped. In the store: %1$s. Sell something to get going again.</string>
     <string name="watch_auto_title">An automation has finished</string>
     <string name="watch_auto_text">Open the game to restart it.</string>
+    <!-- the action on the full-store alert, and what the permanent line says -->
+    <string name="watch_full_action">Sell everything except what the estate needs</string>
+    <string name="alert_sell_not_full">The store is not full now, so nothing was sold.</string>
+    <string name="watch_now_store_empty">The store is empty.</string>
+    <string name="watch_now_store_full">The store is full at %1$d.</string>
+    <string name="watch_now_store">The store holds %1$d of %2$d.</string>
+    <string name="watch_now_no_automation">No automation is running.</string>
+    <string name="watch_now_one_automation">One automation is running; it finishes in %1$s.</string>
+    <string name="watch_now_automations">%1$d automations are running; the next finishes in %2$s.</string>
 
     <!-- ===== boost names, exactly as the original game showed them ===== -->
     <string name="boost_name_PrivateInvestor">Bag of Gold</string>

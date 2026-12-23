@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -35,6 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -340,6 +342,8 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var speech: Speech
     private lateinit var sound: Sound
+    /** the alert's action, when this launch or this moment came from pressing it */
+    private val alertPress = mutableStateOf<AlertPress?>(null)
 
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -360,6 +364,9 @@ class MainActivity : ComponentActivity() {
             version = version.orEmpty(),
             write = { CrashGuard.record(this, it) }
         )
+        // only a real creation takes a press off the launch intent: a screen rebuilt after the
+        // process died is not a second press, and its token was spent the first time anyway
+        if (savedInstanceState == null) alertPress.value = AlertAction.take(intent)
         speech = Speech(this)
         sound = Sound(this)
         sound.start()
@@ -372,10 +379,20 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    App(speech, sound)
+                    App(speech, sound, alertPress)
                 }
             }
         }
+    }
+
+    /**
+     * A press while the game is already open: the alert's action brings this activity to the front
+     * and the sale happens in it, said out loud, never behind its back in the watcher.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        AlertAction.take(intent)?.let { alertPress.value = it }
     }
 
     override fun onPause() {
@@ -422,7 +439,7 @@ sealed class Screen {
 }
 
 @Composable
-fun App(speech: Speech, sound: Sound) {
+fun App(speech: Speech, sound: Sound, alertPress: MutableState<AlertPress?>) {
     val ctx = LocalContext.current
     val loaded = remember { Engine.load(ctx) }
     var state by remember { mutableStateOf(loaded.state) }
@@ -432,6 +449,9 @@ fun App(speech: Speech, sound: Sound) {
     }
     var focusIndex by remember { mutableIntStateOf(0) }
     var announcement by remember { mutableStateOf(loaded.note?.text() ?: "") }
+    // false until the opening sequence has caught up and taken any press, so a press that arrives
+    // mid-way is not handled twice
+    var entryDone by remember { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
     var questCategory by remember { mutableStateOf("Selling") }
     // where the codex is browsing, kept beside the quest category so a swipe away and back stays put
@@ -583,18 +603,46 @@ fun App(speech: Speech, sound: Sound) {
             val caughtUp = Engine.tick(state, now)
             Engine.tickBoosts(state, now)
             Engine.tickChest(state, now)
+            // the alert's own action, before the report and against the save as it is now: the
+            // press sells the store it was about, or says why it sold nothing
+            val pressed = alertPress.value?.let { press ->
+                alertPress.value = null
+                AlertAction.perform(AlertToken.store(ctx), state, press.token)?.let { result ->
+                    AlertAction.dismiss(ctx)
+                    result.text()
+                }
+            }
             val away = AwayReport.build(state, now, lastOpen, caughtUp?.finished ?: 0)?.text()
             // the away report has said what happened while the app was shut, so the notices start here
             notices.reset()
             state.lastOpenMs = now
             revision++
             persist()
-            // the report and a save that had to be rolled back are one utterance, so the second
-            // cannot cut the first off and both are left in the row
-            val both = listOfNotNull(away, loaded.note?.text())
+            // the sale, the report and a save that had to be rolled back are one utterance, so the
+            // second cannot cut the first off and all of them are left in the row
+            val both = listOfNotNull(pressed, away, loaded.note?.text())
             if (both.isNotEmpty()) say(AwayReport.together(both))
         } else {
             loaded.note?.let { say(it.text()) }
+        }
+        entryDone = true
+    }
+
+    /**
+     * A press that arrives while the game is already open. It is handled on its own, without an
+     * away report, because nothing was missed; the token makes it impossible for this and the entry
+     * path to both act on one press.
+     */
+    val waitingPress = alertPress.value
+    LaunchedEffect(waitingPress?.token, entryDone) {
+        val press = waitingPress ?: return@LaunchedEffect
+        if (!entryDone) return@LaunchedEffect
+        alertPress.value = null
+        AlertAction.perform(AlertToken.store(ctx), state, press.token)?.let { result ->
+            AlertAction.dismiss(ctx)
+            say(result.text())
+            revision++
+            persist()
         }
     }
 
