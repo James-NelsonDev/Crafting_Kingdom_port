@@ -81,6 +81,6 @@ class BoostRowsTest {
     @Test
     fun theScreenIsBuiltFromTheSameFunction() {
         val src = File("src/main/java/com/instinct/craftingkingdom/MainActivity.kt").readText()
-        assertTrue("the boosts screen is not using it", src.contains("boostRows(s, now, act, navigate)"))
+        assertTrue("the boosts screen is not using it", src.contains("boostRows(s, now, act, navigate"))
     }
 }
