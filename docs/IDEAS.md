@@ -55,10 +55,10 @@ Append one table per lens, or one table per round in the same shape as the table
   `f9eacc6` and `c0b6a0e`, shipped as 0.9.26 on 23 Dec 2026.
 - Round six: five lenses, 27 ideas, reported 23 Dec 2026 against `8a6cd2f` (0.9.26). It carries the
   three round five rows that did not ship, `R5-N1`, `R5-N2` and `R5-G1`, and it defers `R6-K1` to
-  round seven by his decision.
+  round seven by the assistant's call, not by James's.
 - Totals: 163 rows recorded. 48 built, 82 queued, 32 rejected, 1 deferred, 0 below the 7.5 floor
   as a whole idea. The 48 is 47 ideas built plus one defect fixed rather than proposed (`R5-X1`),
-  and the one deferred row is `R6-K1`, pushed to round seven by James's decision.
+  and the one deferred row is `R6-K1`, pushed to round seven by the assistant's call, not by James, who has not seen it.
 
 Rounds three and four were carry-over rounds, not lens rounds: each took rows an earlier round had already written and left queued. That is why the ledger names no lens for them and why the lenses spent after four rounds were still the ten from rounds one and two.
 
@@ -427,7 +427,7 @@ The five were chosen for five things the game still cannot do. It cannot be aske
 
 | Id | Lens | Round | Idea | What it is | Status | Where it stands |
 |---|---|---|---|---|---|---|
-| R6-K1 | Keeping the save | 6 | A copy of each day, and a screen to go back to one | One save, one rolling backup and one copy per app version: a round lost to a bad load, a crash mid-write or a phone that dies has no way back, and he cannot open a JSON file to look for one himself. | deferred | Deferred to round seven by James's decision on 23 Dec 2026, not by the brainstormer's judgement, so the panel did not get to weigh it against round six's other rows. The brief stands as written: round six, brief `K1`: on the first open of each day the save is copied to a dated file, the last seven are kept, and a Restore screen under Options lists them newest first with the round, the gold and the estate level each one held, and restores the one he picks after two taps. Files only, no new dependency. |
+| R6-K1 | Keeping the save | 6 | A copy of each day, and a screen to go back to one | One save, one rolling backup and one copy per app version: a round lost to a bad load, a crash mid-write or a phone that dies has no way back, and he cannot open a JSON file to look for one himself. | deferred | Deferred to round seven by the assistant's call on 23 Dec 2026, not by the brainstormer's judgement and not by James, who has not seen this row. The grounds were that it is the only row in the round that adds files and the round can ship without it; it goes to round seven for the panel to weigh against that round's rows. The brief stands as written: round six, brief `K1`: on the first open of each day the save is copied to a dated file, the last seven are kept, and a Restore screen under Options lists them newest first with the round, the gold and the estate level each one held, and restores the one he picks after two taps. Files only, no new dependency. |
 | R6-K2 | Keeping the save | 6 | The round before an ascension is kept, and one row goes back to it | Ascending is the one action that throws a round away on purpose, and the two taps make it deliberate but not reversible. | queued | later round: it is `K1`'s file layer with a named snapshot taken at the ascend, and the restore row is the same one. |
 | R6-K3 | Keeping the save | 6 | The restore screen says how healthy the save is | When it was last written, how big it is, which shape, and whether the last load had to fall back to the copy. | queued | later round: the rows `K1` builds already say the date and what each copy held, and a size in bytes is a number he cannot act on until there is a second one to compare it with. |
 | R6-K4 | Keeping the save | 6 | A write that fails says so, and keeps a copy | A save that did not happen would look like one that did. | rejected | Built: `R1-T1` says it once per streak and the round stays marked, so the next quiet moment writes again. |
@@ -436,7 +436,7 @@ The five were chosen for five things the game still cannot do. It cannot be aske
 
 ## What round six is building
 
-Nine rows to build now, three of them carried from round five and still worth building. All nine ask him for less: a tap, a swipe, a guess at why it stopped, or a clock he has to trust. The tenth row of the brainstorm, `K1`, the daily copy and the Restore screen, is deferred to round seven by James's decision on 23 Dec 2026 rather than by the panel's, and its brief is kept below as written for when it runs.
+Nine rows to build now, three of them carried from round five and still worth building. All nine ask him for less: a tap, a swipe, a guess at why it stopped, or a clock he has to trust. The tenth row of the brainstorm, `K1`, the daily copy and the Restore screen, is deferred to round seven by the assistant's call on 23 Dec 2026 rather than by the panel's or James's, because it is the only row that adds files and the round can ship without it. Its brief is kept below as written for when it runs.
 
 `G1`, `H1` and `H2` all add a field to the save, so they share one bump to `SAVE_VERSION` 5 with one `migrateFrom4` step rather than two migrations in one round. A 0.9.26 save opens with the records at zero and both rules off.
 
