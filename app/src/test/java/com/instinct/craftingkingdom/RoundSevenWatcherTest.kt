@@ -41,7 +41,8 @@ class RoundSevenWatcherTest {
     fun aFreshBeatSaysTheWatcherIsWatching() {
         val line = WatchHeartbeat.line(now - 30_000L, notifications = true, now = now)
         assertTrue("a beat half a minute old is not called watching: $line", line.contains("watching"))
-        assertTrue("the row does not say how long ago it looked: $line", line.contains("less than a minute"))
+        // the countdown is rounded up, so half a minute is "1 minute" and never "0 minutes"
+        assertTrue("the row does not say how long ago it looked: $line", line.contains("1 minute"))
     }
 
     @Test
