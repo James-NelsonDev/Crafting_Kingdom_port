@@ -157,6 +157,9 @@ const val SPEND_ESTATE_GOLD = "estate_gold"
 
 fun boostSpendKey(boostId: String): String = "boost:" + boostId
 
+/** a slot is bought at one site, so the site is part of the key */
+fun slotSpendKey(site: String): String = "slot:" + site
+
 /**
  * The guard on every purchase that clears [BigSpend], beside the one on a site.
  *
@@ -1263,7 +1266,9 @@ fun locationRows(
     name: String,
     now: Long,
     act: (Msg) -> Unit,
-    navigate: (Screen) -> Unit
+    navigate: (Screen) -> Unit,
+    spendArmed: String? = null,
+    spendTap: (String, Long, String, () -> Unit) -> Unit = { _, _, _, spend -> spend() }
 ): List<Item> {
     val items = mutableListOf<Item>()
     val st = s.loc(name)
@@ -1337,9 +1342,21 @@ fun locationRows(
             })
         }
     }
-    items.add(Item(Texts.s(R.string.buy_slot, Engine.fmt(s.slotPrice(name, st.slots.size)))) {
-        act(Engine.buySlot(s, name))
-    })
+    val slotKey = slotSpendKey(name)
+    val slotPrice = s.slotPrice(name, st.slots.size)
+    items.add(
+        Item(
+            if (spendArmed == slotKey) {
+                bigSpendAskLine(Texts.s(R.string.big_spend_slot), slotPrice, s.gold)
+            } else {
+                Texts.s(R.string.buy_slot, Engine.fmt(slotPrice))
+            }
+        ) {
+            spendTap(slotKey, slotPrice, Texts.s(R.string.big_spend_slot)) {
+                act(Engine.buySlot(s, name))
+            }
+        }
+    )
     items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
     MenuOrder.backFirst(items)
     return items
@@ -1600,7 +1617,17 @@ fun buildItems(
 
         is Screen.Map -> items.addAll(mapRows(s, now, act, navigate, onboard, buyArmed, buyTap))
 
-        is Screen.Location -> items.addAll(locationRows(s, screen.name, now, act, navigate))
+        is Screen.Location -> items.addAll(
+            locationRows(
+                s = s,
+                name = screen.name,
+                now = now,
+                act = act,
+                navigate = navigate,
+                spendArmed = spendArmed,
+                spendTap = spendTap
+            )
+        )
 
         is Screen.Picker -> items.addAll(
             pickerRows(s, screen.location, screen.slot, act, navigate)

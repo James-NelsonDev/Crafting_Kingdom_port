@@ -22,7 +22,7 @@ class RoundFourFreeSlotTest {
     }
 
     private fun rows(s: GameState, site: String, act: (Msg) -> Unit = {}): List<Item> =
-        locationRows(s, site, 0L, act) { }
+        locationRows(s, site, 0L, act = act, navigate = { })
 
     private fun freeRow(s: GameState, site: String, act: (Msg) -> Unit = {}): Item? =
         rows(s, site, act).firstOrNull { it.text.contains("free slot", ignoreCase = true) }

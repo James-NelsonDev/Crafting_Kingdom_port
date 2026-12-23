@@ -24,7 +24,13 @@ object TestStrings {
         for (i in 0 until nodes.length) {
             val el = nodes.item(i)
             val name = el.attributes.getNamedItem("name").nodeValue
-            byName[name] = el.textContent.replace("\\'", "'").replace("\\\"", "\"")
+            byName[name] = el.textContent
+                .replace("\\'", "'")
+                .replace("\\\"", "\"")
+                // aapt resolves \uXXXX escapes, and a trailing space only survives that way, so the
+                // harness has to resolve the one the list separator uses or it reads a different
+                // sentence from the one he hears
+                .replace("\\u0020", " ")
         }
         val m = mutableMapOf<Int, String>()
         for (f in R.string::class.java.fields) {

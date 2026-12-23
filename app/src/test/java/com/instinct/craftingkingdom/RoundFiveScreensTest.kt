@@ -365,6 +365,113 @@ class RoundFiveScreensTest {
         )
     }
 
+    /** a Lumberyard with enough slots bought that another one costs over the floor */
+    private fun siteWithAnExpensiveSlot(): GameState {
+        val s = GameState()
+        s.loc("Lumberyard").owned = true
+        s.gold = 1_000_000_000L
+        while (s.slotPrice("Lumberyard", s.loc("Lumberyard").slots.size) < BigSpend.FLOOR) {
+            Engine.buySlot(s, "Lumberyard")
+        }
+        return s
+    }
+
+    private fun siteRows(
+        s: GameState,
+        guard: PurchaseGuard,
+        acted: MutableList<Msg>
+    ): List<Item> = locationRows(
+        s = s,
+        name = "Lumberyard",
+        now = 0L,
+        act = { acted.add(it) },
+        navigate = { },
+        spendArmed = guard.armed,
+        spendTap = { key, price, what, spend ->
+            if (guard.tap(key, price, s.gold)) spend()
+            else acted.add(
+                Msg(
+                    R.string.big_spend_ask,
+                    listOf(what, Engine.fmt(price), Engine.fmt((s.gold - price).coerceAtLeast(0L)))
+                )
+            )
+        }
+    )
+
+    private fun slotRow(s: GameState, guard: PurchaseGuard, acted: MutableList<Msg>): Item =
+        siteRows(s, guard, acted).first {
+            it.text.startsWith(Texts.s(R.string.buy_slot).substringBefore("%")) || it.text.startsWith("Buy ")
+        }
+
+    @Test
+    fun aSlotOverTheFloorAsksTwiceAndThenBuys() {
+        val s = siteWithAnExpensiveSlot()
+        val price = s.slotPrice("Lumberyard", s.loc("Lumberyard").slots.size)
+        s.gold = price * 5L
+        val guard = PurchaseGuard()
+        val acted = mutableListOf<Msg>()
+        val slotsBefore = s.loc("Lumberyard").slots.size
+        slotRow(s, guard, acted).action!!.invoke()
+        assertEquals("the first tap bought the slot", slotsBefore, s.loc("Lumberyard").slots.size)
+        assertEquals(price * 5L, s.gold)
+        assertEquals(
+            Texts.s(R.string.big_spend_ask, Texts.s(R.string.big_spend_slot), Engine.fmt(price), Engine.fmt(price * 4L)),
+            acted[0].text()
+        )
+        val second = slotRow(s, guard, acted)
+        assertEquals("the row he is on does not ask twice: ${second.text}", acted[0].text(), second.text)
+        second.action!!.invoke()
+        assertEquals("the second tap did not buy it", slotsBefore + 1, s.loc("Lumberyard").slots.size)
+        assertEquals(price * 4L, s.gold)
+        assertNull("the guard stayed armed after it spent", guard.armed)
+    }
+
+    @Test
+    fun theSameSlotOnAFatPurseIsUnderATenthAndOneTap() {
+        val s = siteWithAnExpensiveSlot()
+        val price = s.slotPrice("Lumberyard", s.loc("Lumberyard").slots.size)
+        s.gold = price * 20L
+        val guard = PurchaseGuard()
+        val acted = mutableListOf<Msg>()
+        val slotsBefore = s.loc("Lumberyard").slots.size
+        slotRow(s, guard, acted).action!!.invoke()
+        assertEquals("a slot worth a twentieth of his gold asked twice", slotsBefore + 1, s.loc("Lumberyard").slots.size)
+        assertEquals(price * 19L, s.gold)
+    }
+
+    @Test
+    fun aSlotUnderTheFloorStaysOneTap() {
+        // the Lumberyard's first extra slot is well under 1,000 gold
+        val s = GameState()
+        s.loc("Lumberyard").owned = true
+        s.gold = 100_000L
+        val price = s.slotPrice("Lumberyard", s.loc("Lumberyard").slots.size)
+        assertTrue("this slot is not under the floor any more", price < BigSpend.FLOOR)
+        val guard = PurchaseGuard()
+        val acted = mutableListOf<Msg>()
+        val slotsBefore = s.loc("Lumberyard").slots.size
+        slotRow(s, guard, acted).action!!.invoke()
+        assertEquals("a cheap slot waited for a second tap", slotsBefore + 1, s.loc("Lumberyard").slots.size)
+        assertEquals(100_000L - price, s.gold)
+    }
+
+    @Test
+    fun anArmedSlotRowSaysThePriceAndWhatIsLeft() {
+        val s = siteWithAnExpensiveSlot()
+        val price = s.slotPrice("Lumberyard", s.loc("Lumberyard").slots.size)
+        s.gold = price * 5L
+        val row = locationRows(
+            s, "Lumberyard", 0L, act = { }, navigate = { },
+            spendArmed = slotSpendKey("Lumberyard"),
+            spendTap = { _, _, _, _ -> }
+        ).firstOrNull {
+            it.text == bigSpendAskLine(Texts.s(R.string.big_spend_slot), price, s.gold)
+        }
+        assertNotNull("the armed slot row is not saying the price", row)
+        assertTrue("it does not say what is left: ${row!!.text}", row.text.contains(Engine.fmt(price * 4L)))
+        assertTrue("it does not name what he is buying: ${row.text}", row.text.contains(Texts.s(R.string.big_spend_slot)))
+    }
+
     @Test
     fun thePlainEstateGoldRowIsUnchanged() {
         val s = store()
