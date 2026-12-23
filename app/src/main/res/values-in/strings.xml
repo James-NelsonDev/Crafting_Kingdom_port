@@ -241,6 +241,15 @@
     <string name="notifications_toggle_on">Nyalakan notifikasi produksi</string>
     <string name="notifications_now_on">Notifikasi aktif.</string>
     <string name="notifications_now_off">Notifikasi mati.</string>
+    <string name="options_watch_alive">Pemantau sedang bekerja. Terakhir memeriksa gudang %1$s yang lalu.</string>
+    <string name="options_watch_stale">Pemantau tidak berjalan. Terakhir memeriksa gudang %1$s yang lalu.</string>
+    <string name="options_watch_never">Pemantau belum pernah memeriksa gudang.</string>
+    <string name="options_watch_off">Pemantau mati, karena notifikasi produksi dimatikan.</string>
+    <string name="options_blocked_row">Android memblokir notifikasi game ini, jadi gudang penuh dan otomasi yang selesai tidak akan diberitahukan. Buka pengaturan notifikasi untuk mengizinkannya.</string>
+    <string name="options_blocked_opening">Membuka pengaturan notifikasi game ini.</string>
+    <string name="options_test_alert_row">Kirim peringatan percobaan tentang gudang</string>
+    <string name="options_test_alert_sent">Peringatan percobaan terkirim. Buka panel notifikasi dan tekan tombolnya untuk melihat apa yang terjadi.</string>
+    <string name="options_test_alert_blocked">Peringatan percobaan tidak bisa masuk, karena Android memblokir notifikasi game ini.</string>
     <string name="export_save">Ekspor simpanan ke file dan clipboard</string>
     <string name="import_save">Muat simpanan dari clipboard. Ini mengganti semua yang kamu punya</string>
     <string name="import_save_ask">Muat simpanan di clipboard sekarang dan ganti semua yang kamu punya? Ketuk lagi untuk memastikan</string>

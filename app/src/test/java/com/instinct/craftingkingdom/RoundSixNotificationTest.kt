@@ -314,8 +314,11 @@ class RoundSixNotificationTest {
     @Test
     fun theAlertCarriesTheActionAndArmsItsToken() {
         val src = File("src/main/java/com/instinct/craftingkingdom/WatchService.kt").readText()
-        assertTrue(src.contains("AlertToken.arm(AlertToken.store(this), token)"))
-        assertTrue(src.contains("AlertAction.pending(this, token)"))
+        // round seven moved the full-store alert into WatchService.postFullAlert, which is the one
+        // builder the watcher and the Options test row both post through; the token and the action
+        // are still armed together and nowhere else
+        assertTrue(src.contains("AlertToken.arm(AlertToken.store(ctx), token)"))
+        assertTrue(src.contains("AlertAction.pending(ctx, token)"))
         assertTrue(src.contains("addAction(0, Texts.s(R.string.watch_full_action)"))
     }
 

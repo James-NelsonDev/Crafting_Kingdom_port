@@ -14,6 +14,8 @@ object Settings {
     private const val QUEST_CATEGORY = "questCategory"
     private const val CODEX_SECTION = "codexSection"
     private const val CODEX_SITE = "codexSite"
+    /** when the watcher last looked, written by the service and read by Options */
+    private const val WATCH_BEAT = "watchBeat"
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -64,6 +66,14 @@ object Settings {
         Remembered.site(prefs(ctx).getString(CODEX_SITE, null), section)
     fun setCodexSite(ctx: Context, site: String) =
         prefs(ctx).edit().putString(CODEX_SITE, site).apply()
+
+    /**
+     * When the watcher last looked at the store, in milliseconds, or 0 when it never has. Written
+     * by [WatchService]'s own loop and by nothing else: an app that could write this would be the
+     * toggle again, and Options would claim a watcher that is not running.
+     */
+    fun watchBeat(ctx: Context): Long = prefs(ctx).getLong(WATCH_BEAT, 0L)
+    fun setWatchBeat(ctx: Context, at: Long) = prefs(ctx).edit().putLong(WATCH_BEAT, at).apply()
 
     /** "" means follow the phone's own language */
     fun language(ctx: Context): String = prefs(ctx).getString(LANGUAGE, "") ?: ""
