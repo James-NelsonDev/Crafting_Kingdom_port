@@ -625,11 +625,11 @@ fun App(speech: Speech, sound: Sound, alertPress: MutableState<AlertPress?>) {
             state.lastOpenMs = now
             revision++
             persist()
-            // the press, the clock and the report, and a save that had to be rolled back, are one
-            // utterance: the second would otherwise cut the first off, and all of them are left in
-            // the row. A press answers what he just did, so it is said first; the clock notice
-            // explains why times look different, and the report says what he missed.
-            val both = listOfNotNull(pressed, clockMoved, away, loaded.note?.text())
+            // the clock notice, the report and a save that had to be rolled back are one
+            // utterance, so the second cannot cut the first off and all of them are left in the
+            // row. A press answers what he just did, so it is said before any of them.
+            val report = listOfNotNull(clockMoved, away, loaded.note?.text())
+            val both = listOfNotNull(pressed) + report
             if (both.isNotEmpty()) say(AwayReport.together(both))
         } else {
             loaded.note?.let { say(it.text()) }

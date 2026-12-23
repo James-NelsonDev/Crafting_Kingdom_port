@@ -13,6 +13,34 @@ gradle-8.7-bin.zip.
 
 Output: app/build/outputs/apk/debug/app-debug.apk
 
+## 0.9.27 - round six
+
+- Two house rules, both off until he turns them on, and both only while the game is open. "Keep the
+  store clear" sells what is in the store once it is nine tenths full, and "Restart automation by
+  itself" starts each automation again the moment its minutes run out. Neither ever runs on time the
+  app was shut: the catch-up tick cannot reach them, and they are given the app's real foreground
+  state. Neither will sell or restart anything the estate is waiting for.
+- The full-store alert now carries the sale itself. Swiping to its action sells the store it is
+  about, keeping what the estate needs, and says so in the app. There is deliberately no undo: a
+  sale he did not watch is not one to take back. The alert is taken out of the shade when it runs,
+  and a press that arrives after he has already made room says so instead of selling.
+- The alert action is new and has not been tried on a phone. Untested: TalkBack reading the action
+  label, a cold press landing in the app with the sale said once, the app already being open when
+  the action is pressed, the permanent line refreshing in the background, and the action icon
+  rendering. Everything else in this build has been run on a phone; that one row has not.
+- The permanent notification says where he stands: what the store holds, how many automations are
+  running and how long the next one has left.
+- A phone whose clock moved backwards is caught when the app opens. Every timer keeps the time it
+  had left rather than restarting or extending, and today's princess gift is not lost.
+- A stalled slot says what it is short of, by name, and the map says why nothing in the factory is
+  producing when it is not.
+- Three records on the statistics screen, best hour, biggest single sale and most goods held, each
+  said once when it is beaten.
+- The codex has a find row: type a good's name and it answers where that good is made, what it sells
+  for and what it earns a minute.
+- Save version 5. A 0.9.26 save opens with the records at zero and both house rules off, nothing of
+  his rewritten, and the file is written back as version 5.
+
 ## 0.9.26 - round five
 
 - Undo the last sale. A row in the city, directly under the rows that sold it, puts the goods back

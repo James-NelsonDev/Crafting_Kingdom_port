@@ -118,4 +118,18 @@
     <string name="onboard_automation">Otomasi untuk slot 1 berharga %1$s emas dan berjalan sendiri %2$d menit.</string>
     <string name="onboard_storage">Penyimpanan menampung %1$s. Kota bisa memperluasnya seharga %2$s emas.</string>
     <string name="onboard_quests">Quest di kastil memberi bonus permanen.</string>
+    <!-- ===== finding a good by name, on the codex ===== -->
+    <string name="codex_find_row">Cari barang berdasarkan nama</string>
+    <string name="codex_find_one">1 barang cocok dengan %1$s</string>
+    <string name="codex_find_many">%1$d barang cocok dengan %2$s</string>
+    <string name="codex_find_none">Tidak ada barang yang cocok dengan %1$s.</string>
+    <string name="codex_find_clear">Hapus pencarian</string>
+    <string name="codex_find_result">%1$s, dibuat di %2$s, dijual %3$s emas, %4$s</string>
+    <string name="codex_find_result_plain">%1$s, dibuat di %2$s, dijual %3$s emas</string>
+
+    <!-- ===== the records, on the statistics screen ===== -->
+    <string name="stats_best_hour">Emas terbanyak dalam satu jam: %1$s.</string>
+    <string name="stats_best_sale">Penjualan terbesar sekali jual: %1$s emas.</string>
+    <string name="stats_most_held">Barang terbanyak di gudang sekaligus: %1$s.</string>
+
 </resources>

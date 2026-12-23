@@ -499,14 +499,4 @@
     <string name="auto_restart_off">Otomatis mulai sendiri: mati. Setiap otomatis menunggu kamu menyalakannya lagi.</string>
     <string name="auto_restart_now_on">Otomatis akan mulai sendiri dari sekarang, selama permainan terbuka.</string>
     <string name="auto_restart_now_off">Otomatis akan menunggu kamu menyalakannya lagi.</string>
-    <string name="stats_best_hour">Emas terbanyak dalam satu jam: %1$s.</string>
-    <string name="stats_best_sale">Penjualan terbesar sekali jual: %1$s emas.</string>
-    <string name="stats_most_held">Barang terbanyak di gudang sekaligus: %1$s.</string>
-    <string name="codex_find_row">Cari barang berdasarkan nama</string>
-    <string name="codex_find_one">1 barang cocok dengan %1$s</string>
-    <string name="codex_find_many">%1$d barang cocok dengan %2$s</string>
-    <string name="codex_find_none">Tidak ada barang yang cocok dengan %1$s.</string>
-    <string name="codex_find_clear">Hapus pencarian</string>
-    <string name="codex_find_result">%1$s, dibuat di %2$s, dijual %3$s emas, %4$s</string>
-    <string name="codex_find_result_plain">%1$s, dibuat di %2$s, dijual %3$s emas</string>
 </resources>

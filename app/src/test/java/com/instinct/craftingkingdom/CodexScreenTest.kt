@@ -39,8 +39,8 @@ class CodexScreenTest {
     @Test
     fun theProductsAreOneSiteAtATime() {
         val sites = rows(Codex.PRODUCTS)
-        // the heading, the sections, one row per site, and the way back
-        assertEquals(1 + Codex.sections.size + Data.locations.size + 1, sites.size)
+        // the heading, the sections, the find row, one row per site, and the way back
+        assertEquals(1 + Codex.sections.size + 1 + Data.locations.size + 1, sites.size)
         for (loc in Codex.sites()) {
             val row = Texts.s(R.string.codex_site_row, Data.siteName(loc.name), Codex.productsAt(loc.name).size)
             assertTrue("${loc.name} has no row", sites.any { it.text == row })
@@ -51,8 +51,13 @@ class CodexScreenTest {
         assertTrue("no site count: $header", header.contains(Data.locations.size.toString()))
 
         val one = rows(Codex.PRODUCTS, "Lumberyard")
-        // the goods are the rows that only say something: the sections and the way back act
-        assertEquals(Data.productsFor("Lumberyard").size, one.count { it.action == null && !it.isHeading })
+        // the goods are the rows that only say something: the sections and the way back act, and
+        // the find row is the one other row that does nothing when pressed
+        val findRow = Texts.s(R.string.codex_find_row)
+        assertEquals(
+            Data.productsFor("Lumberyard").size,
+            one.count { it.action == null && !it.isHeading && it.text != findRow }
+        )
         // and it goes back to the list of sites, not all the way to the map
         assertTrue(one.any { it.text == Texts.s(R.string.back) })
         assertFalse(one.any { it.text == Texts.s(R.string.back_to_map) })

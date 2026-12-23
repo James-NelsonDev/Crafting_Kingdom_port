@@ -126,4 +126,18 @@
     <string name="onboard_automation">Automation for slot 1 costs %1$s gold and runs %2$d minutes by itself.</string>
     <string name="onboard_storage">Storage holds %1$s. The city extends it for %2$s gold.</string>
     <string name="onboard_quests">The quests in the castle pay permanent bonuses.</string>
+    <!-- ===== finding a good by name, on the codex ===== -->
+    <string name="codex_find_row">Find a good by name</string>
+    <string name="codex_find_one">1 good matches %1$s</string>
+    <string name="codex_find_many">%1$d goods match %2$s</string>
+    <string name="codex_find_none">No good matches %1$s.</string>
+    <string name="codex_find_clear">Clear the search</string>
+    <string name="codex_find_result">%1$s, made at the %2$s, sells for %3$s gold, %4$s</string>
+    <string name="codex_find_result_plain">%1$s, made at the %2$s, sells for %3$s gold</string>
+
+    <!-- ===== the records, on the statistics screen ===== -->
+    <string name="stats_best_hour">The most gold in one hour: %1$s.</string>
+    <string name="stats_best_sale">The biggest single sale: %1$s gold.</string>
+    <string name="stats_most_held">The most goods held at once: %1$s.</string>
+
 </resources>

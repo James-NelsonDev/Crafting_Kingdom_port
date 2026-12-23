@@ -108,7 +108,11 @@ class RestartAllTest {
         Engine.openLocation(s, "Lumberyard")
         Engine.selectProduct(s, "Lumberyard", 0, Data.productNamed("Logs")!!.id)
         val items = locationRows(s, "Lumberyard", now, act = { }, navigate = { })
-        assertTrue("a restart row is there with nothing to restart", items.none { it.text.contains("Restart") })
+        // the house-rule row also begins with "Restart", so this matches the restart-all row itself
+        assertTrue(
+            "a restart row is there with nothing to restart",
+            items.none { it.text.startsWith("Restart all") || it.text == Texts.s(R.string.restart_all_row_one) }
+        )
     }
 
     @Test

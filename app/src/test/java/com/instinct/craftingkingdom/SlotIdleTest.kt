@@ -85,7 +85,7 @@ class SlotIdleTest {
     @Test
     fun theSiteScreenUsesIt() {
         val src = File("src/main/java/com/instinct/craftingkingdom/MainActivity.kt").readText()
-        assertTrue("the site screen does not ask why a slot is idle", src.contains("SlotStatus.idleReason(s, product)"))
-        assertTrue("the idle lines do not name the product", src.contains("Texts.s(R.string.slot_idle, index + 1, product.display)"))
+        assertTrue("the site screen does not ask why a slot is idle", src.contains("SlotStatus.idleLine(s, product, index + 1)"))
+        assertTrue("the site screen does not use the line it is given", src.contains("val idle = SlotStatus.idleLine(s, product, index + 1)"))
     }
 }
