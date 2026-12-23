@@ -136,15 +136,30 @@ fun cityRows(
     val items = mutableListOf<Item>()
     items.add(Item(Texts.s(R.string.city_header, Engine.fmt(s.gold)), isHeading = true))
     items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
+    // what is left of the store, so a full store is not a subtraction in his head, and when it
+    // will be full, from the units the producing slots are turning out: a full store stops every
+    // slot in the game at once, and this row was the only place that never said it was coming
+    val used = s.storageUsed()
+    val free = (s.storageCap - used).coerceAtLeast(0)
+    val fillsIn = RateWords.storeFillPhrase(s)
     items.add(
         Item(
-            Texts.s(
-                R.string.city_storage,
-                Engine.fmt(s.storageUsed().toLong()),
-                Engine.fmt(s.storageCap.toLong()),
-                // what is left of the store, so a full store is not a subtraction in his head
-                Engine.fmt((s.storageCap - s.storageUsed()).coerceAtLeast(0).toLong())
-            )
+            if (fillsIn == null) {
+                Texts.s(
+                    R.string.city_storage,
+                    Engine.fmt(used.toLong()),
+                    Engine.fmt(s.storageCap.toLong()),
+                    Engine.fmt(free.toLong())
+                )
+            } else {
+                Texts.s(
+                    R.string.city_storage_full_in,
+                    Engine.fmt(used.toLong()),
+                    Engine.fmt(s.storageCap.toLong()),
+                    Engine.fmt(free.toLong()),
+                    fillsIn
+                )
+            }
         )
     )
     val stocked = stockedGoods(s)

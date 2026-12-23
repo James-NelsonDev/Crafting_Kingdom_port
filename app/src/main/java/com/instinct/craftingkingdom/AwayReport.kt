@@ -45,9 +45,19 @@ object AwayReport {
         if (automated > 0) parts.add(Texts.s(R.string.away_automated, automated))
         if (gift) parts.add(Texts.s(R.string.away_gift))
 
+        // the two times that matter at the moment he comes back, which is the only decision he has
+        // then: when the store fills, and when the first automation runs out. Each is left out when
+        // it does not exist, and with neither the report ends where it always did.
+        val times = mutableListOf<String>()
+        RateWords.storeFillPhrase(s)?.let { times.add(Texts.s(R.string.away_store_fills, it)) }
+        RateWords.firstAutomationEnd(s, now)?.let { times.add(Texts.s(R.string.away_first_automation_ends, it)) }
+        val duration = Durations.until(away)
+        val body = parts.joinToString(Texts.s(R.string.list_separator))
+        if (times.isEmpty()) return Msg(R.string.away_report, listOf(duration, body))
+
         return Msg(
-            R.string.away_report,
-            listOf(Durations.until(away), parts.joinToString(Texts.s(R.string.list_separator)))
+            R.string.away_report_times,
+            listOf(duration, body, together(times))
         )
     }
 }
