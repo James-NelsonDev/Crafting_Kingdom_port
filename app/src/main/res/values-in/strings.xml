@@ -77,6 +77,11 @@
     <string name="loc_yours">%1$s, milikmu, %2$d slot, %3$d memproduksi</string>
     <string name="loc_price_have">%1$s, %2$s emas. Kamu punya %3$s, sisa %4$s.</string>
     <string name="loc_price_short">%1$s, %2$s emas. Kamu punya %3$s, kurang %4$s.</string>
+    <string name="loc_price_have_hours">%1$s, %2$s emas. Kamu punya %3$s, sisa %4$s. %5$s</string>
+    <string name="loc_price_short_hours">%1$s, %2$s emas. Kamu punya %3$s, kurang %4$s. %5$s</string>
+    <string name="map_hours_many">Sekitar %1$s jam dari pendapatan pabrikmu</string>
+    <string name="map_hours_one">Sekitar 1 jam dari pendapatan pabrikmu</string>
+    <string name="map_hours_under">Kurang dari satu jam dari pendapatan pabrikmu</string>
     <string name="loc_buy_ask">Beli %1$s seharga %2$s emas? Ketuk dua kali untuk memastikan.</string>
     <string name="screen_header">%1$s. %2$d slot.</string>
     <string name="slot_empty">Slot %1$d, kosong, pilih produk</string>
@@ -107,8 +112,15 @@
     <string name="picker_needs">Butuh %1$s</string>
     <string name="picker_need_count">%1$d %2$s lagi</string>
     <string name="picker_join">%1$s. %2$s</string>
+    <string name="picker_rate_more">Ini memberi lebih banyak daripada %1$s milikmu, %2$s</string>
+    <string name="picker_rate_less">Ini memberi lebih sedikit daripada %1$s milikmu, %2$s</string>
+    <string name="picker_rate_same">Ini memberi sama banyak dengan %1$s milikmu, %2$s</string>
+    <string name="picker_rate_only">Ini memberi %1$s</string>
+    <string name="rate_per_minute">sekitar %1$s emas per menit</string>
+    <string name="rate_under_a_minute">kurang dari satu emas per menit</string>
     <string name="city_header">Kota. %1$s emas.</string>
     <string name="city_storage">Penyimpanan, %1$s dari %2$s terpakai, %3$s kosong</string>
+    <string name="city_storage_full_in">Penyimpanan, %1$s dari %2$s terpakai, %3$s kosong, penuh dalam sekitar %4$s</string>
     <string name="city_line">%1$s, %2$d di penyimpanan, %3$s emas per buah, %4$s untuk semuanya.</string>
     <string name="city_line_estate">%1$s, %2$d di penyimpanan, %3$s emas per buah, %4$s untuk semuanya. Perkebunan butuh %5$s.</string>
     <string name="city_best_sale">Penjualan terbaik hari ini: %1$s, %2$s emas dasar, sekarang %3$s emas.</string>
@@ -417,6 +429,9 @@
     <string name="save_newer_play">Main tanpa menyimpan. Semua yang kamu lakukan tidak disimpan, dan simpananmu dari versi %1$d tetap apa adanya.</string>
     <string name="save_newer_back">Kembali dan pasang versi %1$d. Simpananmu tetap apa adanya, dan tidak ada yang hilang.</string>
     <string name="away_report">Kamu pergi %1$s. %2$s</string>
+    <string name="away_report_times">Kamu pergi %1$s. %2$s. %3$s</string>
+    <string name="away_store_fills">Gudang penuh dalam sekitar %1$s</string>
+    <string name="away_first_automation_ends">Otomasi pertama berakhir dalam %1$s</string>
     <string name="away_finished">%1$d selesai</string>
     <string name="away_store">%1$d di gudang, bernilai %2$s</string>
     <string name="away_automated">%1$d masih otomatis</string>
