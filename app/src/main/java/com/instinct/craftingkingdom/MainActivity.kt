@@ -342,6 +342,13 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var speech: Speech
     private lateinit var sound: Sound
+    /**
+     * Where he went and when he came back. It lives with the activity rather than the round,
+     * because a return is about this app's life and not about the game he is playing.
+     */
+    private val resumeWatch = ResumePath.Watch()
+    /** the cycles that finished while the app was in the background, named once on his return */
+    private val background = BackgroundTally()
     /** the alert's action, when this launch or this moment came from pressing it */
     private val alertPress = mutableStateOf<AlertPress?>(null)
 
@@ -379,7 +386,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    App(speech, sound, alertPress)
+                    App(speech, sound, alertPress, resumeWatch, background)
                 }
             }
         }
@@ -400,6 +407,8 @@ class MainActivity : ComponentActivity() {
         AppLifecycle.inForeground = false
         // whatever is still unwritten goes to disk now, before anything else happens
         SaveOnPause.run()
+        // the moment he left is the moment the report on his return is measured from
+        resumeWatch.left(System.currentTimeMillis())
         speech.stop()
         sound.pauseAll()
         if (Settings.notifications(this)) WatchService.start(this)
@@ -439,7 +448,13 @@ sealed class Screen {
 }
 
 @Composable
-fun App(speech: Speech, sound: Sound, alertPress: MutableState<AlertPress?>) {
+fun App(
+    speech: Speech,
+    sound: Sound,
+    alertPress: MutableState<AlertPress?>,
+    resume: ResumePath.Watch = ResumePath.Watch(),
+    background: BackgroundTally = BackgroundTally()
+) {
     val ctx = LocalContext.current
     val loaded = remember { Engine.load(ctx) }
     var state by remember { mutableStateOf(loaded.state) }
@@ -453,11 +468,13 @@ fun App(speech: Speech, sound: Sound, alertPress: MutableState<AlertPress?>) {
     // mid-way is not handled twice
     var entryDone by remember { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
-    var questCategory by remember { mutableStateOf("Selling") }
-    // where the codex is browsing, kept beside the quest category so a swipe away and back stays put
-    var codexSection by remember { mutableStateOf(Codex.PRODUCTS) }
-    var codexSite by remember { mutableStateOf("") }
-    // what he has typed into the codex find row, kept beside the section so a swipe away stays put
+    var questCategory by remember { mutableStateOf(Settings.questCategory(ctx)) }
+    // where the codex is browsing, kept beside the quest category so a swipe away and back stays
+    // put, and kept on the phone so closing the game does not lose it either
+    var codexSection by remember { mutableStateOf(Settings.codexSection(ctx)) }
+    var codexSite by remember { mutableStateOf(Settings.codexSite(ctx, Settings.codexSection(ctx))) }
+    // what he has typed into the codex find row. A search is a question he asked once and not a
+    // place he was in, so this one is deliberately not remembered: it opens empty
     var codexQuery by remember { mutableStateOf("") }
     val ascendGuard = remember { AscendGuard() }
     var ascendRevision by remember { mutableIntStateOf(0) }
@@ -701,6 +718,38 @@ fun App(speech: Speech, sound: Sound, alertPress: MutableState<AlertPress?>) {
     LaunchedEffect(Unit) {
         while (true) {
             val now = System.currentTimeMillis()
+            // While he is in another app the game keeps ticking and keeps writing the save, because
+            // that file is what the watcher reads to decide the store is full: a paused loop would
+            // make a store that fills behind the app invisible to it. Nothing is said, no house rule
+            // fires, and what finished is tallied for the report on his return.
+            if (!AppLifecycle.inForeground) {
+                val step = BackgroundTick.step(state, now)
+                background.add(step.finished)
+                if (step.changed) {
+                    revision++
+                    persist()
+                }
+                kotlinx.coroutines.delay(1000)
+                continue
+            }
+            // A return is not an open. The cold open already says its own report, so only a game
+            // that actually left the front gets here, and it is caught up and said in one line.
+            // The live tick below is skipped for this second, which is what keeps the finishes in
+            // the report from being said a second time by the tick that lands on them.
+            val back = resume.arrived(now)
+            if (back !is ResumePath.Return.First) {
+                // the tally is spent here whether or not there is anything to say, so a second
+                // return cannot name the same cycles again
+                val away = ResumePath.report(state, now, state.lastOpenMs, background.take())?.text()
+                // the report has said what happened while he was away, so the notices start here
+                notices.reset()
+                state.lastOpenMs = now
+                revision++
+                persist()
+                if (away != null) say(away)
+                kotlinx.coroutines.delay(1000)
+                continue
+            }
             Engine.ensureBaselines(state)
             // the live tick, never the catch-up one: the two house rules act only while the app is
             // open and in front, and the catch-up path above stays Engine.tick so neither rule can
@@ -812,7 +861,13 @@ fun App(speech: Speech, sound: Sound, alertPress: MutableState<AlertPress?>) {
                 }
                 spendRevision++
             },
-            selectCategory = { c -> questCategory = c; revision++ },
+            selectCategory = { c ->
+                questCategory = c
+                // written here, on the change, and not on the way out: a process killed in the
+                // background never reaches a close, and this is the row he just picked
+                Settings.setQuestCategory(ctx, c)
+                revision++
+            },
             exportSave = ::exportSave,
             importSave = ::importSave,
             exportProblem = ::exportProblem,
@@ -829,6 +884,10 @@ fun App(speech: Speech, sound: Sound, alertPress: MutableState<AlertPress?>) {
                 site = codexSite,
                 selectSection = { section ->
                     codexSection = section
+                    // the site only means anything in the goods, so a section change drops it
+                    codexSite = Remembered.NO_SITE
+                    Settings.setCodexSection(ctx, section)
+                    Settings.setCodexSite(ctx, Remembered.NO_SITE)
                     revision++
                     // choosing used to be silent: no sound, nothing said, and the row he pressed gone
                     sound.play("button_tap")
@@ -836,6 +895,7 @@ fun App(speech: Speech, sound: Sound, alertPress: MutableState<AlertPress?>) {
                 },
                 selectSite = { site ->
                     codexSite = site
+                    Settings.setCodexSite(ctx, site)
                     revision++
                     sound.play("button_tap")
                     // going back out of a site names the section, not an empty site

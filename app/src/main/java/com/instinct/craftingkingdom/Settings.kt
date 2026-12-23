@@ -10,6 +10,10 @@ object Settings {
     private const val SFX_MUTED = "sfxMuted"
     private const val NOTIF = "notifications"
     private const val LANGUAGE = "language"
+    /** where he was looking, kept here because it is about him and not about the round */
+    private const val QUEST_CATEGORY = "questCategory"
+    private const val CODEX_SECTION = "codexSection"
+    private const val CODEX_SITE = "codexSite"
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -38,6 +42,28 @@ object Settings {
 
     fun notifications(ctx: Context): Boolean = prefs(ctx).getBoolean(NOTIF, true)
     fun setNotifications(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean(NOTIF, on).apply()
+
+    /**
+     * The castle's category filter, remembered so he does not re-pick it every session.
+     *
+     * Written the moment he changes it, never on the way out: a process killed in the background
+     * never reaches a close, and the one thing he would notice losing is the row he just chose.
+     */
+    fun questCategory(ctx: Context): String =
+        Remembered.category(prefs(ctx).getString(QUEST_CATEGORY, null))
+    fun setQuestCategory(ctx: Context, category: String) =
+        prefs(ctx).edit().putString(QUEST_CATEGORY, category).apply()
+
+    /** the codex's section, and the site whose goods were open, kept the same way */
+    fun codexSection(ctx: Context): String =
+        Remembered.section(prefs(ctx).getString(CODEX_SECTION, null))
+    fun setCodexSection(ctx: Context, section: String) =
+        prefs(ctx).edit().putString(CODEX_SECTION, section).apply()
+
+    fun codexSite(ctx: Context, section: String = codexSection(ctx)): String =
+        Remembered.site(prefs(ctx).getString(CODEX_SITE, null), section)
+    fun setCodexSite(ctx: Context, site: String) =
+        prefs(ctx).edit().putString(CODEX_SITE, site).apply()
 
     /** "" means follow the phone's own language */
     fun language(ctx: Context): String = prefs(ctx).getString(LANGUAGE, "") ?: ""

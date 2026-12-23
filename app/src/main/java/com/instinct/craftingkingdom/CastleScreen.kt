@@ -69,7 +69,7 @@ fun castleRows(
             ) { act(claimAll(s, ready)) }
         )
     }
-    for (cat in listOf("All", "Selling", "Boosts", "Gold", "Chests", "Storage", "Automations", "Slots")) {
+    for (cat in Remembered.categories) {
         items.add(
             Item(
                 if (cat == questCategory) Texts.s(R.string.quest_category_selected, categoryName(cat))
