@@ -114,6 +114,11 @@
     <string name="loc_yours">%1$s, yours, %2$d slots, %3$d producing</string>
     <string name="loc_price_have">%1$s, %2$s gold. You have %3$s, leaving %4$s.</string>
     <string name="loc_price_short">%1$s, %2$s gold. You have %3$s, short by %4$s.</string>
+    <string name="loc_price_have_hours">%1$s, %2$s gold. You have %3$s, leaving %4$s. %5$s</string>
+    <string name="loc_price_short_hours">%1$s, %2$s gold. You have %3$s, short by %4$s. %5$s</string>
+    <string name="map_hours_many">About %1$s hours of what the factory earns</string>
+    <string name="map_hours_one">About 1 hour of what the factory earns</string>
+    <string name="map_hours_under">Less than an hour of what the factory earns</string>
     <string name="loc_buy_ask">Buy the %1$s for %2$s gold? Double tap to confirm.</string>
 
     <!-- ===== one production site ===== -->
@@ -148,10 +153,17 @@
     <string name="picker_needs">It needs %1$s</string>
     <string name="picker_need_count">%1$d more %2$s</string>
     <string name="picker_join">%1$s. %2$s</string>
+    <string name="picker_rate_more">This pays more than your %1$s, %2$s</string>
+    <string name="picker_rate_less">This pays less than your %1$s, %2$s</string>
+    <string name="picker_rate_same">This pays the same as your %1$s, %2$s</string>
+    <string name="picker_rate_only">This pays %1$s</string>
+    <string name="rate_per_minute">about %1$s gold a minute</string>
+    <string name="rate_under_a_minute">less than a gold a minute</string>
 
     <!-- ===== the city, where goods are sold ===== -->
     <string name="city_header">City. %1$s gold.</string>
     <string name="city_storage">Storage, %1$s of %2$s used, %3$s free</string>
+    <string name="city_storage_full_in">Storage, %1$s of %2$s used, %3$s free, full in about %4$s</string>
     <string name="city_line">%1$s, %2$d in storage, %3$s gold each, %4$s for all of them.</string>
     <string name="city_line_estate">%1$s, %2$d in storage, %3$s gold each, %4$s for all of them. The estate wants %5$s of these.</string>
     <string name="city_best_sale">Best sale today: %1$s, %2$s gold base, %3$s gold now.</string>
@@ -454,6 +466,9 @@
     <string name="save_newer_play">Play without saving. Nothing you do is kept, and your save from version %1$d stays exactly as it is.</string>
     <string name="save_newer_back">Go back and install version %1$d. Your save stays exactly as it is, and nothing is lost.</string>
     <string name="away_report">Away %1$s. %2$s</string>
+    <string name="away_report_times">Away %1$s. %2$s. %3$s</string>
+    <string name="away_store_fills">The store fills in about %1$s</string>
+    <string name="away_first_automation_ends">The first automation ends in %1$s</string>
     <string name="away_finished">%1$d finished</string>
     <string name="away_store">%1$d in the store, worth %2$s</string>
     <string name="away_automated">%1$d still automated</string>

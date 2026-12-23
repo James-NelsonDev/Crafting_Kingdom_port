@@ -1654,6 +1654,31 @@ object Engine {
 
     fun boostDurationMinutes(s: GameState): Int = Tuning.BOOST_MINUTES + s.boostDurationBonus()
 
+    /**
+     * Whether this boost would reach nothing he owns today.
+     *
+     * Every boost row says what the boost does and what it costs, and none of them said that a
+     * boost for a good no slot is making, or for a site he has not bought, costs the same as one
+     * that works and changes nothing at all. The answer is read from the boost's own affected
+     * product or site and nothing else, so the row cannot drift from what the boost really does.
+     *
+     * A boost that names a good reaches that good only, so it needs a slot set to it; a boost that
+     * names a site needs the site. The four that name neither reach the whole game, one way or
+     * another, and are never marked.
+     */
+    fun boostDoesNothing(s: GameState, b: BoostDef): Boolean {
+        if (b.rewardType == "ProductionOutput" && b.affectedProduct != "None") {
+            val p = Data.productNamed(b.affectedProduct) ?: return false
+            for ((_, st) in s.locations) {
+                if (!st.owned) continue
+                if (st.slots.any { it.product == p.id }) return false
+            }
+            return true
+        }
+        if (b.affectedLocation != "None") return s.locations[b.affectedLocation]?.owned != true
+        return false
+    }
+
     fun boostUnlocked(s: GameState, b: BoostDef): Boolean {
         if (!b.lockedAtStart) return true
         return when (b.requirement) {

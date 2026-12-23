@@ -41,6 +41,7 @@
     <string name="codex_flavour_Jeweler">Toko perhiasan, tempat batu menjadi cincin, mahkota, dan tiara.</string>
     <string name="codex_boost_line">%1$s. %2$s. %3$s emas untuk %4$d menit.</string>
     <string name="codex_boost_locked">%1$s. %2$s. %3$s emas untuk %4$d menit. Terkunci sampai %5$s.</string>
+    <string name="boost_nothing_today">Tidak akan mengubah apa pun hari ini.</string>
     <string name="codex_need_site">kamu membuka %1$s</string>
     <string name="codex_need_sold">kamu sudah menjual %1$d %2$s</string>
     <string name="codex_need_recipe">kamu membuka resep %1$s</string>
