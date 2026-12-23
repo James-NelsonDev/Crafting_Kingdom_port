@@ -10,7 +10,10 @@ class CodexNav(
     val section: String = Codex.PRODUCTS,
     val site: String = "",
     val selectSection: (String) -> Unit = {},
-    val selectSite: (String) -> Unit = {}
+    val selectSite: (String) -> Unit = {},
+    /** what he has typed into the find row, read when the screen is drawn */
+    val query: () -> String = { "" },
+    val setQuery: (String) -> Unit = {}
 )
 
 /**
@@ -27,6 +30,38 @@ fun codexRows(s: GameState, nav: CodexNav, navigate: (Screen) -> Unit): List<Ite
     val known = site.isNotEmpty() && Data.location(site) != null
 
     items.add(Item(codexHeading(s, nav.section, site), isHeading = true))
+
+    // The find row sits at the top, above everything he can browse: a good he has just heard named
+    // is answered here rather than by opening eight sites in turn.
+    val query = nav.query()
+    items.add(
+        Item(
+            Texts.s(R.string.codex_find_row),
+            textInput = TextInput(value = nav.query, onChange = nav.setQuery)
+        )
+    )
+    val found = Find.goods(query)
+    if (query.isNotBlank()) {
+        if (found.isEmpty()) {
+            items.add(Item(Texts.s(R.string.codex_find_none, query.trim())))
+        } else {
+            // the count first, then the goods themselves, above the browse rather than instead of it
+            items.add(
+                Item(
+                    if (found.size == 1) Texts.s(R.string.codex_find_one, query.trim())
+                    else Texts.s(R.string.codex_find_many, found.size, query.trim())
+                )
+            )
+            for (p in found) {
+                items.add(Item(findLine(s, p)) {
+                    // picking one opens that good's own line: its site, in the products section
+                    nav.selectSection(Codex.PRODUCTS)
+                    nav.selectSite(p.location)
+                })
+            }
+        }
+        items.add(Item(Texts.s(R.string.codex_find_clear)) { nav.setQuery("") })
+    }
 
     for (key in Codex.sections) {
         items.add(
@@ -66,6 +101,25 @@ fun codexRows(s: GameState, nav: CodexNav, navigate: (Screen) -> Unit): List<Ite
     }
 
     return items
+}
+
+/**
+ * One search result: the good, the site that makes it, the price it sells for now and what it
+ * earns a minute there.
+ *
+ * The rate is the good's own, worked out by [Rates] from the same three numbers the picker uses,
+ * and not the slot's: he is asking what this good is worth, whether or not he owns the site or has
+ * a slot free. A good the model has no number for says only its price rather than inventing a rate.
+ */
+private fun findLine(s: GameState, p: Prod): String {
+    val site = Data.siteName(p.location)
+    val price = Engine.fmt(s.salePrice(p))
+    val rate = Rates.rateOf(s, p)
+    return if (rate is Rate.Earns) {
+        Texts.s(R.string.codex_find_result, p.display, site, price, RateWords.perMinute(rate))
+    } else {
+        Texts.s(R.string.codex_find_result_plain, p.display, site, price)
+    }
 }
 
 /** What the top of the codex says: the section, and how much is in it */

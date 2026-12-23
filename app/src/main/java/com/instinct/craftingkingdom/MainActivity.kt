@@ -437,6 +437,8 @@ fun App(speech: Speech, sound: Sound) {
     // where the codex is browsing, kept beside the quest category so a swipe away and back stays put
     var codexSection by remember { mutableStateOf(Codex.PRODUCTS) }
     var codexSite by remember { mutableStateOf("") }
+    // what he has typed into the codex find row, kept beside the section so a swipe away stays put
+    var codexQuery by remember { mutableStateOf("") }
     val ascendGuard = remember { AscendGuard() }
     var ascendRevision by remember { mutableIntStateOf(0) }
     val importGuard = remember { AscendGuard() }
@@ -579,6 +581,11 @@ fun App(speech: Speech, sound: Sound) {
         if (loaded.newerVersion == null) {
             val now = System.currentTimeMillis()
             val lastOpen = state.lastOpenMs
+            // A phone whose clock moved back is caught here, before anything is caught up from it:
+            // every timer is moved by the same amount so it keeps the time it had left, and the
+            // line that comes back is a finished sentence, so it joins the report instead of
+            // replacing it. A clock that is right returns null and nothing is said.
+            val clockMoved = Engine.reanchor(state, now, lastOpen)
             Engine.ensureBaselines(state)
             val caughtUp = Engine.tick(state, now)
             Engine.tickBoosts(state, now)
@@ -591,7 +598,7 @@ fun App(speech: Speech, sound: Sound) {
             persist()
             // the report and a save that had to be rolled back are one utterance, so the second
             // cannot cut the first off and both are left in the row
-            val both = listOfNotNull(away, loaded.note?.text())
+            val both = listOfNotNull(clockMoved, away, loaded.note?.text())
             if (both.isNotEmpty()) say(AwayReport.together(both))
         } else {
             loaded.note?.let { say(it.text()) }
@@ -645,7 +652,10 @@ fun App(speech: Speech, sound: Sound) {
         while (true) {
             val now = System.currentTimeMillis()
             Engine.ensureBaselines(state)
-            val r = Engine.tick(state, now)
+            // the live tick, never the catch-up one: the two house rules act only while the app is
+            // open and in front, and the catch-up path above stays Engine.tick so neither rule can
+            // act on time the app was shut
+            val r = Engine.tickLive(state, now, AppLifecycle.inForeground)
             val boostGold = Engine.tickBoosts(state, now)
             Engine.tickChest(state, now)
             if (stack.last() is Screen.Map && Engine.chestAvailable(state, now)) sound.startChestLoop()
@@ -657,6 +667,10 @@ fun App(speech: Speech, sound: Sound) {
                     // a quiet tick has nothing to say: automation finishing a cycle is not news
                     val spoken = r.message?.text()
                     if (spoken != null) say(spoken, r.message.urgency)
+                    // a rule sale and a finished cycle can land in the same second, so both are
+                    // said: the rule's line is a routine one, so it waits instead of cutting off
+                    // the line just said
+                    r.houseRule?.let { say(it.text(), it.urgency) }
                     // a slot finishing on the site he is looking at says so
                     val finishedHere = (stack.last() as? Screen.Location)?.let { site ->
                         r.slots.any { it.first == site.name }
@@ -671,6 +685,9 @@ fun App(speech: Speech, sound: Sound) {
             if (AppLifecycle.inForeground && Engine.noteSecond(state)) persist()
             // everything that changed while he was looking elsewhere, as one line
             notices.diff(state, now, onMap = stack.last() is Screen.Map)?.let { say(it.text(), it.urgency) }
+            // a record he has just beaten is said here, once, with the other things that happened
+            // on their own, and as a routine line so it waits for a quiet moment
+            Records.takeBeat(state)?.let { say(it.text(), Urgency.LATER) }
             // a full store silently stops every slot, so it gets a sound that comes back. It fires on
             // the change, is silent in the background and in the first seconds after opening, and
             // never lands on top of a line that has just been said.
@@ -705,6 +722,7 @@ fun App(speech: Speech, sound: Sound) {
     val items: List<Item> = remember(
         revision, screen, questCategory, codexSection, codexSite, ascendRevision, importRevision, buyRevision,
         spendRevision, onboardStep,
+        codexQuery,
         // the Sell row quotes the typed amount, so the rows are rebuilt as he types
         TypedAmount.value
     ) {
@@ -773,6 +791,11 @@ fun App(speech: Speech, sound: Sound) {
                     // going back out of a site names the section, not an empty site
                     val name = if (site.isBlank()) Codex.sectionName(codexSection) else Data.siteName(site)
                     say(Texts.s(R.string.codex_chosen, name))
+                },
+                query = { codexQuery },
+                setQuery = {
+                    tapped()
+                    codexQuery = it
                 }
             ),
             newerVersion = loaded.newerVersion,
@@ -1208,6 +1231,13 @@ fun mapRows(
 
     // Options is the first thing at the top of the screen, ahead of City
     items.add(Item(Texts.s(R.string.nav_options)) { navigate(Screen.Options) })
+    // every row below this one is below Options, so the chest and the restart row can never land
+    // above it
+    val belowOptions = items.size
+
+    // one row under the heading, and only when the whole factory has stopped: from the map a
+    // factory that stopped an hour ago used to look exactly like one that is working
+    Blocked.line(s, now)?.let { items.add(1, Item(it)) }
 
     // his map order, exactly as he gave it at 12:10 PM
     items.add(Item(Texts.s(R.string.nav_city)) { navigate(Screen.City) })
@@ -1232,7 +1262,7 @@ fun mapRows(
 
     if (Engine.chestAvailable(s, now)) {
         // never above the heading or the Options row, so Options stays first
-        val at = s.chestIndex.coerceIn(2, items.size)
+        val at = s.chestIndex.coerceIn(belowOptions, items.size)
         items.add(at, Item(Texts.s(R.string.nav_chest, Engine.fmt(Engine.chestValue(s)))) { act(Engine.openChest(s, now)) })
     }
 
@@ -1240,7 +1270,7 @@ fun mapRows(
     val restartable = restartableSlots(s, null).size
     if (restartable > 0) {
         items.add(
-            2.coerceAtMost(items.size),
+            belowOptions.coerceAtMost(items.size),
             Item(
                 if (restartable == 1) Texts.s(R.string.restart_all_map_row_one)
                 else Texts.s(R.string.restart_all_map_row, restartable)
@@ -1323,6 +1353,22 @@ fun locationRows(
             ) { act(restartAll(s, name, System.currentTimeMillis())) }
         )
     }
+    // the rule that restarts automation by itself, under the restart row it makes unnecessary: the
+    // row says whether it is on, so he can hear the state rather than remember it
+    items.add(
+        Item(
+            if (s.autoRestart) Texts.s(R.string.auto_restart_on)
+            else Texts.s(R.string.auto_restart_off)
+        ) {
+            s.autoRestart = !s.autoRestart
+            act(
+                Msg(
+                    if (s.autoRestart) R.string.auto_restart_now_on
+                    else R.string.auto_restart_now_off
+                )
+            )
+        }
+    )
     st.slots.forEachIndexed { index, slot ->
         val product = Data.product(slot.product)
         if (product == null) {
@@ -1346,12 +1392,12 @@ fun locationRows(
                     if (automated) minutesLeft else null
                 )
             } else {
-                // a stopped slot says which product it is for, and why it stopped, so he does not
-                // have to press it and be told
-                val why = SlotStatus.idleReason(s, product)
+                // a stopped slot says which product it is for and the whole reason it stopped: the
+                // store is full, or the first ingredient it cannot cover and what he holds
+                val idle = SlotStatus.idleLine(s, product, index + 1)
                 when {
                     automated -> Texts.s(R.string.slot_idle_automated, index + 1, product.display, minutesLeft)
-                    why != null -> Texts.s(why, index + 1, product.display)
+                    idle != null -> idle
                     else -> Texts.s(R.string.slot_idle, index + 1, product.display)
                 }
             }

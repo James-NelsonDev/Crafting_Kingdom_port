@@ -191,6 +191,22 @@ fun cityRows(
         // here for are still the first thing within reach
         bestSaleLine(s)?.let { items.add(Item(it)) }
     }
+    // the rule that stops a full store stopping every slot: it sits beside the selling rows, and
+    // the row says whether it is on so he can hear the state rather than remember it
+    items.add(
+        Item(
+            if (s.keepStoreClear) Texts.s(R.string.keep_store_clear_on)
+            else Texts.s(R.string.keep_store_clear_off)
+        ) {
+            s.keepStoreClear = !s.keepStoreClear
+            act(
+                Msg(
+                    if (s.keepStoreClear) R.string.keep_store_clear_now_on
+                    else R.string.keep_store_clear_now_off
+                )
+            )
+        }
+    )
     // the sale he could take back, directly under the rows that sold it and above everything else
     // he can spend on. It is here rather than inside the list of goods because selling everything
     // empties that list, and that is exactly the sale he most wants back.
