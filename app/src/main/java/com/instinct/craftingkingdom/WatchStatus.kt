@@ -18,12 +18,39 @@ object WatchStatus {
 
     data class Snapshot(val used: Int, val cap: Int, val running: Int, val nextEndsAt: Long)
 
-    /** the store, the automations and the soonest finish, read from the save's own shape */
-    fun read(state: JSONObject, now: Long): Snapshot {
+    /** what the store holds, from the save's own shape */
+    fun storageUsed(state: JSONObject): Int {
         var used = 0
         state.optJSONObject("storage")?.let { storage ->
             storage.keys().forEach { k -> used += storage.optInt(k, 0) }
         }
+        return used
+    }
+
+    /** true when the store is at or over its cap, which is the moment every slot stops */
+    fun isFull(state: JSONObject): Boolean {
+        val cap = state.optInt("storageCap", 0)
+        return cap > 0 && storageUsed(state) >= cap
+    }
+
+    /** true when an automation has run out since it was last seen running */
+    fun automationEnded(state: JSONObject, now: Long): Boolean {
+        var ended = false
+        state.optJSONObject("locations")?.let { locs ->
+            locs.keys().forEach { name ->
+                val slots = locs.optJSONObject(name)?.optJSONArray("slots") ?: return@forEach
+                for (i in 0 until slots.length()) {
+                    val until = slots.optJSONObject(i)?.optLong("autoUntil", 0L) ?: 0L
+                    if (until in 1 until now) ended = true
+                }
+            }
+        }
+        return ended
+    }
+
+    /** the store, the automations and the soonest finish, read from the save's own shape */
+    fun read(state: JSONObject, now: Long): Snapshot {
+        val used = storageUsed(state)
         val cap = state.optInt("storageCap", 0)
         var running = 0
         var soonest = 0L

@@ -210,12 +210,17 @@ class RoundSevenMemoryTest {
     }
 
     @Test
-    fun theGameWaitsWhileHeIsInAnotherApp() {
-        // nothing is produced behind his back and nothing is said to a room he is not in
-        assertTrue("the clock keeps running in the background",
+    fun theGameKeepsTickingInTheBackgroundSoTheWatcherStillSeesTheStore() {
+        // the save file is what the watcher reads, so the loop must keep advancing it: a paused loop
+        // makes a store that fills behind the app invisible to the alert. Nothing is spoken and no
+        // house rule fires, because the background step is the catch-up tick, not the live one.
+        assertTrue("the clock stops in the background",
             main.contains("if (!AppLifecycle.inForeground) {"))
+        assertTrue("the background branch does not tick",
+            main.contains("BackgroundTick.step(state, now)"))
         assertTrue("the return is never looked at", main.contains("val back = resume.arrived(now)"))
-        assertTrue("the return is not reported", main.contains("ResumePath.report(state, now, state.lastOpenMs)"))
+        assertTrue("the return does not spend the tally",
+            main.contains("ResumePath.report(state, now, state.lastOpenMs, background.take())"))
     }
 
     @Test

@@ -347,6 +347,8 @@ class MainActivity : ComponentActivity() {
      * because a return is about this app's life and not about the game he is playing.
      */
     private val resumeWatch = ResumePath.Watch()
+    /** the cycles that finished while the app was in the background, named once on his return */
+    private val background = BackgroundTally()
     /** the alert's action, when this launch or this moment came from pressing it */
     private val alertPress = mutableStateOf<AlertPress?>(null)
 
@@ -384,7 +386,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    App(speech, sound, alertPress, resumeWatch)
+                    App(speech, sound, alertPress, resumeWatch, background)
                 }
             }
         }
@@ -450,7 +452,8 @@ fun App(
     speech: Speech,
     sound: Sound,
     alertPress: MutableState<AlertPress?>,
-    resume: ResumePath.Watch = ResumePath.Watch()
+    resume: ResumePath.Watch = ResumePath.Watch(),
+    background: BackgroundTally = BackgroundTally()
 ) {
     val ctx = LocalContext.current
     val loaded = remember { Engine.load(ctx) }
@@ -715,10 +718,17 @@ fun App(
     LaunchedEffect(Unit) {
         while (true) {
             val now = System.currentTimeMillis()
-            // While he is in another app the game waits. Nothing is produced behind his back and
-            // nothing is said to a room he is not in, and the catch-up below is where that time is
-            // accounted for: the same goods, the same automations, said once when he is back.
+            // While he is in another app the game keeps ticking and keeps writing the save, because
+            // that file is what the watcher reads to decide the store is full: a paused loop would
+            // make a store that fills behind the app invisible to it. Nothing is said, no house rule
+            // fires, and what finished is tallied for the report on his return.
             if (!AppLifecycle.inForeground) {
+                val step = BackgroundTick.step(state, now)
+                background.add(step.finished)
+                if (step.changed) {
+                    revision++
+                    persist()
+                }
                 kotlinx.coroutines.delay(1000)
                 continue
             }
@@ -728,7 +738,9 @@ fun App(
             // the report from being said a second time by the tick that lands on them.
             val back = resume.arrived(now)
             if (back !is ResumePath.Return.First) {
-                val away = ResumePath.report(state, now, state.lastOpenMs)?.text()
+                // the tally is spent here whether or not there is anything to say, so a second
+                // return cannot name the same cycles again
+                val away = ResumePath.report(state, now, state.lastOpenMs, background.take())?.text()
                 // the report has said what happened while he was away, so the notices start here
                 notices.reset()
                 state.lastOpenMs = now

@@ -130,25 +130,10 @@ class WatchService : Service() {
         // the permanent line follows the same save, on every pass, before anything is alerted
         refreshPersistent(state, now)
 
-        val storage = state.optJSONObject("storage")
-        var used = 0
-        storage?.keys()?.forEach { k -> used += storage.optInt(k, 0) }
-        val cap = state.optInt("storageCap", 0)
-
-        var automationEnded = false
-        state.optJSONObject("locations")?.let { locs ->
-            locs.keys().forEach { name ->
-                val slots = locs.getJSONObject(name).optJSONArray("slots")
-                if (slots != null) {
-                    for (i in 0 until slots.length()) {
-                        val until = slots.getJSONObject(i).optLong("autoUntil", 0L)
-                        if (until in 1 until now) automationEnded = true
-                    }
-                }
-            }
-        }
-
-        val full = cap > 0 && used >= cap
+        // the two facts the alert is decided on, read by the same functions the tests drive: a
+        // store at or over its cap, and an automation that ran out
+        val full = WatchStatus.isFull(state)
+        val automationEnded = WatchStatus.automationEnded(state, now)
         val stateKey = "$full/$automationEnded"
         if (stateKey == lastState) return
         lastState = stateKey

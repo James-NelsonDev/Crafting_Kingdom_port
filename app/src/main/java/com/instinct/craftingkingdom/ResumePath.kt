@@ -64,11 +64,13 @@ object ResumePath {
      * Null when there is nothing worth saying, which is what a return within the minute gets: the
      * catch-up still happens, so the tick after it has nothing left to announce.
      */
-    fun report(s: GameState, now: Long, lastOpenMs: Long): Msg? {
+    fun report(s: GameState, now: Long, lastOpenMs: Long, finishedBefore: Int = 0): Msg? {
         Engine.ensureBaselines(s)
         val caughtUp = Engine.tick(s, now)
         Engine.tickBoosts(s, now)
         Engine.tickChest(s, now)
-        return AwayReport.build(s, now, lastOpenMs, caughtUp?.finished ?: 0)
+        // what the catch-up just finished, plus what finished while the app was in the background:
+        // those ticks already happened, so their count is the only record of them
+        return AwayReport.build(s, now, lastOpenMs, (caughtUp?.finished ?: 0) + finishedBefore)
     }
 }
