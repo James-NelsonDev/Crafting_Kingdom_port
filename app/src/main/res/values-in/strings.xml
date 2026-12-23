@@ -490,4 +490,23 @@
     <string name="record_hour">Rekor baru: %1$s emas dalam satu jam.</string>
     <string name="record_sale">Rekor baru: %1$s emas dari satu penjualan.</string>
     <string name="record_held">Rekor baru: %1$s barang di gudang sekaligus.</string>
+<!-- ===== round six, the screens: the two house rules, the records and the find row ===== -->
+    <string name="keep_store_clear_on">Jaga gudang tetap lega: aktif. Saat gudang terisi sembilan persepuluh, isinya dijual, tetapi tidak pernah barang yang ditunggu perkebunan.</string>
+    <string name="keep_store_clear_off">Jaga gudang tetap lega: mati. Gudang akan penuh dan setiap slot menunggu kamu.</string>
+    <string name="keep_store_clear_now_on">Gudang akan dijaga tetap lega mulai sekarang.</string>
+    <string name="keep_store_clear_now_off">Gudang tidak akan dijualkan otomatis lagi.</string>
+    <string name="auto_restart_on">Otomatis mulai sendiri: aktif. Setiap otomatis mulai lagi begitu menitnya habis, selama permainan terbuka.</string>
+    <string name="auto_restart_off">Otomatis mulai sendiri: mati. Setiap otomatis menunggu kamu menyalakannya lagi.</string>
+    <string name="auto_restart_now_on">Otomatis akan mulai sendiri dari sekarang, selama permainan terbuka.</string>
+    <string name="auto_restart_now_off">Otomatis akan menunggu kamu menyalakannya lagi.</string>
+    <string name="stats_best_hour">Emas terbanyak dalam satu jam: %1$s.</string>
+    <string name="stats_best_sale">Penjualan terbesar sekali jual: %1$s emas.</string>
+    <string name="stats_most_held">Barang terbanyak di gudang sekaligus: %1$s.</string>
+    <string name="codex_find_row">Cari barang berdasarkan nama</string>
+    <string name="codex_find_one">1 barang cocok dengan %1$s</string>
+    <string name="codex_find_many">%1$d barang cocok dengan %2$s</string>
+    <string name="codex_find_none">Tidak ada barang yang cocok dengan %1$s.</string>
+    <string name="codex_find_clear">Hapus pencarian</string>
+    <string name="codex_find_result">%1$s, dibuat di %2$s, dijual %3$s emas, %4$s</string>
+    <string name="codex_find_result_plain">%1$s, dibuat di %2$s, dijual %3$s emas</string>
 </resources>

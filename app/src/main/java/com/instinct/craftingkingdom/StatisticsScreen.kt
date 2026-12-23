@@ -39,6 +39,10 @@ fun statisticsRows(
     items.add(Item(Texts.s(R.string.stats_sold, Engine.fmt(sold))))
 
     items.add(Item(Texts.s(R.string.stats_best_gold, Engine.fmt(bestGold))))
+    // the three records the game keeps as he plays: the hour, the sale and the store at its fullest
+    items.add(Item(Texts.s(R.string.stats_best_hour, Engine.fmt(s.bestHourGold))))
+    items.add(Item(Texts.s(R.string.stats_best_sale, Engine.fmt(s.bestSaleGold))))
+    items.add(Item(Texts.s(R.string.stats_most_held, Engine.fmt(s.mostGoodsHeld.toLong()))))
     items.add(Item(Texts.s(R.string.stats_gold, Engine.fmt(s.gold))))
     items.add(Item(Texts.s(R.string.stats_chests, s.chestsOpened)))
     items.add(Item(Texts.s(R.string.stats_boosts, s.boostsUsed)))
