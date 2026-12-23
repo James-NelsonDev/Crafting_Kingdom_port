@@ -123,14 +123,37 @@ private fun findLine(s: GameState, p: Prod): String {
 }
 
 /** What the top of the codex says: the section, and how much is in it */
-private fun codexHeading(s: GameState, section: String, site: String): String = when (section) {
-    Codex.SITES -> Texts.s(R.string.codex_header_sites, Data.locations.size)
+private fun codexHeading(s: GameState, section: String, site: String): String = codexHeading(
+    section = section,
+    site = site,
+    goods = Data.products.size,
+    sites = Data.locations.size,
+    products = if (site.isNotEmpty() && Data.location(site) != null) Codex.productsAt(site).size else 0,
+    levels = Data.homesteadLevels.size,
+    chains = Codex.finishedGoods().size
+)
+
+/**
+ * The header's words from the counts themselves, so the count of one can be read in a test: no
+ * section of the codex ever holds one of anything in this game, and the plural still has to be
+ * right if one ever does.
+ */
+internal fun codexHeading(
+    section: String,
+    site: String,
+    goods: Int,
+    sites: Int,
+    products: Int,
+    levels: Int,
+    chains: Int
+): String = when (section) {
+    Codex.SITES -> Texts.s(R.string.codex_header_sites, sites)
     Codex.BOOSTS -> Texts.s(R.string.codex_header_boosts, Data.boosts.size)
-    Codex.ESTATE -> Texts.s(R.string.codex_header_estate, Data.homesteadLevels.size)
-    Codex.CHAINS -> Texts.s(R.string.codex_header_chains, Codex.finishedGoods().size)
+    Codex.ESTATE -> Texts.s(R.string.codex_header_estate, Counts.levels(levels))
+    Codex.CHAINS -> Texts.s(R.string.codex_header_chains, Counts.chainGoods(chains))
     else -> if (site.isNotEmpty() && Data.location(site) != null) {
-        Texts.s(R.string.codex_header_site, Data.siteName(site), Codex.productsAt(site).size)
+        Texts.s(R.string.codex_header_site, Data.siteName(site), Counts.products(products))
     } else {
-        Texts.s(R.string.codex_header_products, Data.products.size, Codex.sites().size)
+        Texts.s(R.string.codex_header_products, Counts.goods(goods), Counts.sites(sites))
     }
 }

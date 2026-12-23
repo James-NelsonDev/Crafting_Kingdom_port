@@ -224,11 +224,12 @@ class RoundSixScreensTest {
     }
 
     @Test
-    fun theStatisticsScreenShowsZeroBeforeAnyRecordIsKept() {
+    fun theStatisticsScreenSaysThereIsNoRecordBeforeOneIsKept() {
+        // round seven: a record of nothing says so rather than claiming a best of zero
         val texts = statisticsRows(GameState(), 0L, 0L, { }).map { it.text }
-        assertTrue(texts.contains(Texts.s(R.string.stats_best_hour, "0")))
-        assertTrue(texts.contains(Texts.s(R.string.stats_best_sale, "0")))
-        assertTrue(texts.contains(Texts.s(R.string.stats_most_held, "0")))
+        assertTrue(texts.contains(Texts.s(R.string.stats_best_hour_none)))
+        assertTrue(texts.contains(Texts.s(R.string.stats_best_sale_none)))
+        assertTrue(texts.contains(Texts.s(R.string.stats_most_held_none)))
     }
 
     // ---- F1: the codex finds a good by name ------------------------------------------------------

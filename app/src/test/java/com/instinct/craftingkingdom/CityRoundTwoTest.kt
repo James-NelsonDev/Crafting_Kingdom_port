@@ -86,7 +86,7 @@ class CityRoundTwoTest {
         val s = store()
         val unit = s.salePrice(logs())
         val row = sellPickRows(s, navigate = { }, setAmount = { }).first { it.text.startsWith(logs().display) }
-        assertTrue("no count: ${row.text}", row.text.contains("240 in storage"))
+        assertTrue("no count: ${row.text}", row.text.contains("240 in the store"))
         assertTrue("no unit price: ${row.text}", row.text.contains(Engine.fmt(unit)))
         assertTrue("no stack total: ${row.text}", row.text.contains(Engine.fmt(unit * 240)))
     }

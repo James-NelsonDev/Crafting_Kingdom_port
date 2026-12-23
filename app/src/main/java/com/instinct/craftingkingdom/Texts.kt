@@ -2,17 +2,22 @@ package com.instinct.craftingkingdom
 
 import android.content.Context
 import android.content.res.Resources
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 
 /** Every word the game says comes from resources, so another language drops straight in. */
 object Texts {
     private var res: Resources? = null
     private var resolver: ((Int, Array<out Any>) -> String)? = null
+    private var pluralResolver: ((Int, Int) -> String)? = null
 
     fun install(ctx: Context) { res = ctx.resources }
 
     /** the unit tests have no Android resources, so they read the same strings.xml themselves */
     fun installResolver(f: (Int, Array<out Any>) -> String) { resolver = f }
+
+    /** the same for plurals: the tests read plurals.xml and apply the English rule themselves */
+    fun installPluralResolver(f: (Int, Int) -> String) { pluralResolver = f }
 
     fun s(@StringRes id: Int, vararg args: Any): String {
         res?.let { r ->
@@ -20,6 +25,18 @@ object Texts {
         }
         val f = resolver ?: error("Texts was never installed")
         return f(id, args)
+    }
+
+    /**
+     * A counted noun, in the form the language uses for that number: "1 slot", "3 slots".
+     *
+     * Android picks the form from the language's own plural rules, so Indonesian answers every
+     * count with its one form and English answers one and the rest differently.
+     */
+    fun plural(@PluralsRes id: Int, count: Int): String {
+        res?.let { r -> return r.getQuantityString(id, count, count) }
+        val f = pluralResolver ?: error("Texts was never installed")
+        return f(id, count)
     }
 }
 

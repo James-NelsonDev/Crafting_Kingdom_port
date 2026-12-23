@@ -1394,7 +1394,7 @@ fun mapRows(
         if (st.owned) {
             val producing = st.slots.count { it.producing }
             items.add(
-                Item(Texts.s(R.string.loc_yours, Data.siteName(name), st.slots.size, producing)) {
+                Item(siteRowText(name, st.slots.size, producing)) {
                     navigate(Screen.Location(name))
                 }
             )

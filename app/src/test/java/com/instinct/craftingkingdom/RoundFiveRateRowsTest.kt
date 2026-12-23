@@ -218,7 +218,7 @@ class RoundFiveRateRowsTest {
 
     private fun storageRow(s: GameState): String =
         cityRows(s, act = { }, navigate = { }, setAmount = { }).map { it.text }
-            .first { it.startsWith("Storage,") }
+            .first { it.startsWith(Texts.s(R.string.city_storage).substringBefore("%")) }
 
     @Test
     fun theStoreRowSaysWhenItWillBeFull() {

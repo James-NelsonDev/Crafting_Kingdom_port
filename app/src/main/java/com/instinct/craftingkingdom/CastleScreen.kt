@@ -77,7 +77,7 @@ fun castleRows(
             ) { selectCategory(cat) }
         )
     }
-    items.add(Item(Texts.s(R.string.quests_in_category, board.size)))
+    items.add(Item(Texts.s(R.string.quests_in_category, Counts.quests(board.size))))
     for ((q, blocked) in board) {
         val progress = Engine.questProgress(s, q)
         val done = progress >= q.taskValue

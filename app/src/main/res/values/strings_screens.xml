@@ -20,12 +20,12 @@
     <string name="codex_section_chains">Chains</string>
     <string name="codex_section_show">Show %1$s</string>
     <string name="codex_section_showing">%1$s, showing</string>
-    <string name="codex_header_products">Codex. Products, %1$d goods at %2$d sites. Choose a site.</string>
-    <string name="codex_header_site">Codex. %1$s, %2$d products.</string>
+    <string name="codex_header_products">Codex. Products, %1$s at %2$s. Choose a site.</string>
+    <string name="codex_header_site">Codex. %1$s, %2$s.</string>
     <string name="codex_header_sites">Codex. Sites, %1$d in all.</string>
     <string name="codex_header_boosts">Codex. Boosts, %1$d in all.</string>
-    <string name="codex_header_estate">Codex. Estate, %1$d levels.</string>
-    <string name="codex_header_chains">Codex. Chains, %1$d goods that end a chain, deepest first.</string>
+    <string name="codex_header_estate">Codex. Estate, %1$s.</string>
+    <string name="codex_header_chains">Codex. Chains, %1$s, deepest first.</string>
     <string name="codex_site_row">%1$s, %2$d products</string>
     <string name="codex_product_line">%1$s. %2$s. %3$s gold each, %4$s.</string>
     <string name="codex_product_line_plain">%1$s. %2$s gold each, %3$s.</string>
@@ -51,9 +51,9 @@
     <string name="codex_need_sold">you have sold %1$d %2$s</string>
     <string name="codex_need_recipe">you unlock the %1$s recipe</string>
     <string name="codex_need_later">later in the game</string>
-    <string name="codex_estate_level">Level %1$d. Needs %2$s, or %3$s gold. Each level adds %4$d to a storage extension.</string>
-    <string name="codex_estate_built">Level %1$d, built. It took %2$s, or %3$s gold. Each level adds %4$d to a storage extension.</string>
-    <string name="codex_estate_free">Level %1$d. It asks for no goods. Each level adds %2$d to a storage extension.</string>
+    <string name="codex_estate_level">Level %1$d. Needs %2$s, or %3$s gold. Each level adds %4$d to a store extension.</string>
+    <string name="codex_estate_built">Level %1$d, built. It took %2$s, or %3$s gold. Each level adds %4$d to a store extension.</string>
+    <string name="codex_estate_free">Level %1$d. It asks for no goods. Each level adds %2$d to a store extension.</string>
     <string name="codex_count_from">%1$d %2$s, from %3$s</string>
     <!-- between the ingredients a chain also needs, so a from clause ends clearly -->
     <string name="chain_item_separator">;\u0020</string>
@@ -85,7 +85,7 @@
     <string name="help_back">The way back is the first choice under the heading on every screen that has one. The map has none, because there is nothing above it. The phone back button goes up one screen as well.</string>
     <string name="help_sound">Sound tells you what is going on: production loops while a slot is making something, and a chest chimes for as long as it waits on the map.</string>
     <string name="help_heading_screens">What each screen holds</string>
-    <string name="help_screen_map">The map. Your gold, your storage and the round, then Options, the city, the castle, boosts, the princess, the estate, then the codex, the statistics and the help, and the eight sites below them.</string>
+    <string name="help_screen_map">The map. Your gold, your store and the round, then Options, the city, the castle, boosts, the princess, the estate, then the codex, the statistics and the help, and the eight sites below them.</string>
     <string name="help_screen_options">Options. The language, the music and effects volumes with a mute switch each, production notifications, the save export and load, and the version you are running.</string>
     <string name="help_screen_city">The city. Every good in your store with what it sells for, a row to sell everything, and a way to sell an amount you type.</string>
     <string name="help_screen_castle">The castle. Quests by category, each with its progress, and a finished one says claim. Under the quests is the way to ascend and start a new round.</string>
@@ -124,7 +124,7 @@
     <string name="onboard_choose_product">Open the %1$s and choose %2$s for its slot: free, %3$d seconds a %2$s.</string>
     <string name="onboard_start_production">Start slot 1, then sell the %1$s in the city.</string>
     <string name="onboard_automation">Automation for slot 1 costs %1$s gold and runs %2$d minutes by itself.</string>
-    <string name="onboard_storage">Storage holds %1$s. The city extends it for %2$s gold.</string>
+    <string name="onboard_storage">The store holds %1$s. The city extends it for %2$s gold.</string>
     <string name="onboard_quests">The quests in the castle pay permanent bonuses.</string>
     <!-- ===== finding a good by name, on the codex ===== -->
     <string name="codex_find_row">Find a good by name</string>
@@ -139,5 +139,8 @@
     <string name="stats_best_hour">The most gold in one hour: %1$s.</string>
     <string name="stats_best_sale">The biggest single sale: %1$s gold.</string>
     <string name="stats_most_held">The most goods held at once: %1$s.</string>
+    <string name="stats_best_hour_none">The most gold in one hour: no record yet.</string>
+    <string name="stats_best_sale_none">The biggest single sale: no record yet.</string>
+    <string name="stats_most_held_none">The most goods held at once: no record yet.</string>
 
 </resources>

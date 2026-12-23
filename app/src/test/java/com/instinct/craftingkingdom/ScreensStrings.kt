@@ -12,6 +12,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 object ScreensStrings {
 
     fun install() {
+        PluralStrings.install()
         val byName = english()
         val ids = mutableMapOf<Int, String>()
         for (f in R.string::class.java.fields) {

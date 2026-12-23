@@ -121,7 +121,8 @@ class MenuOrderTest {
     fun theStoreIsSaidOnceOnly() {
         val s = city()
         val texts = cityTexts(s)
-        val mentions = texts.count { it.startsWith("Storage,") }
+        val storeRow = Texts.s(R.string.city_storage).substringBefore("%")
+        val mentions = texts.count { it.startsWith(storeRow) }
         assertEquals("the store is said $mentions times", 1, mentions)
     }
 
