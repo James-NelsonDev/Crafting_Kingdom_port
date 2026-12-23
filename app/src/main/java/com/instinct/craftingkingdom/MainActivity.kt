@@ -1041,6 +1041,51 @@ fun restartAll(s: GameState, site: String?, now: Long): Msg {
     else Msg(R.string.restart_all_done, listOf(slots.size), "automate_building")
 }
 
+/**
+ * What an unowned site's row says: the price, what he has, and what that price is in hours of what
+ * his own factory earns. The Jeweler is thirty million gold and the row used to attach no scale to
+ * it, so a big purchase and an impossible one read the same.
+ *
+ * The hours are left off when the factory earns nothing, because a price divided by no income is
+ * not a number of hours; the row then says only the price, exactly as it did before.
+ */
+fun priceRow(s: GameState, name: String, price: Long, short: Boolean): String {
+    val hours = RateWords.siteHours(s, price)
+    val site = Data.siteName(name)
+    return when {
+        short && hours != null -> Texts.s(
+            R.string.loc_price_short_hours,
+            site,
+            Engine.fmt(price),
+            Engine.fmt(s.gold),
+            Engine.fmt(price - s.gold),
+            hours
+        )
+        short -> Texts.s(
+            R.string.loc_price_short,
+            site,
+            Engine.fmt(price),
+            Engine.fmt(s.gold),
+            Engine.fmt(price - s.gold)
+        )
+        hours != null -> Texts.s(
+            R.string.loc_price_have_hours,
+            site,
+            Engine.fmt(price),
+            Engine.fmt(s.gold),
+            Engine.fmt(s.gold - price),
+            hours
+        )
+        else -> Texts.s(
+            R.string.loc_price_have,
+            site,
+            Engine.fmt(price),
+            Engine.fmt(s.gold),
+            Engine.fmt(s.gold - price)
+        )
+    }
+}
+
 /** The map screen: one list of spoken rows, built without a Context so it can be tested. */
 fun mapRows(
     s: GameState,
@@ -1132,30 +1177,14 @@ fun mapRows(
             // he cannot afford it, so the row answers him on the tap he made instead of arming a
             // purchase that could only fail
             items.add(
-                Item(
-                    Texts.s(
-                        R.string.loc_price_short,
-                        Data.siteName(name),
-                        Engine.fmt(loc.unlock),
-                        Engine.fmt(s.gold),
-                        Engine.fmt(loc.unlock - s.gold)
-                    )
-                ) {
+                Item(priceRow(s, name, loc.unlock, short = true)) {
                     act(Engine.openLocation(s, name))
                 }
             )
         } else {
             // what it costs and what he will have left, and the first tap only arms it
             items.add(
-                Item(
-                    Texts.s(
-                        R.string.loc_price_have,
-                        Data.siteName(name),
-                        Engine.fmt(loc.unlock),
-                        Engine.fmt(s.gold),
-                        Engine.fmt(s.gold - loc.unlock)
-                    )
-                ) {
+                Item(priceRow(s, name, loc.unlock, short = false)) {
                     buyTap(name)
                 }
             )
@@ -1285,7 +1314,8 @@ fun boostRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) ->
     val locked = Data.boosts.filterNot { Engine.boostUnlocked(s, it) }
     items.add(Item(Texts.s(R.string.boost_group_available, available.size)))
     for (b in available) {
-        // the codex's own line: what it does, what it costs, how long it runs
+        // the codex's own line: what it does, what it costs, how long it runs, and whether it
+        // would change anything he owns today
         items.add(Item(Codex.boostLine(s, b)) {
             val free = s.boostSlots.indexOfFirst { !it.active }
             if (free < 0) act(Msg(R.string.all_boost_slots_busy, sound = "error"))
@@ -1335,6 +1365,10 @@ fun pickerRows(
         // the one the slot is already on, so the list is not a wall of choices with no marker
         if (p.id == current) line = joined(line, Texts.s(R.string.picker_chosen))
         line = joined(line, runState(s, p))
+        // what this would earn against what the slot makes now, which is the question he is being
+        // asked. The good the slot already holds is the measure, so its own row carries no
+        // comparison of itself, and a slot with nothing in it says only what the good pays.
+        if (p.id != current) RateWords.comparison(s, location, slot, p)?.let { line = joined(line, it) }
         items.add(Item(line) {
             act(Engine.selectProduct(s, location, slot, p.id))
             navigate(Screen.Location(location))

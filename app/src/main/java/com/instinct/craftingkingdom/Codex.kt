@@ -141,16 +141,31 @@ object Codex {
         }
     }
 
-    /** One boost: what it does, what it costs, and what is still holding it shut */
+    /**
+     * One boost: what it does, what it costs, what is still holding it shut, and whether it would
+     * change anything he owns today.
+     *
+     * The last part is the one thing neither the boosts screen nor this section ever said: a boost
+     * for a good no slot is making, or for a site he has not bought, costs the same as one that
+     * works and does nothing at all. It is worked out from the boost's own affected product or
+     * site, so it cannot drift from what the boost really does.
+     *
+     * It lives here rather than on the boosts screen alone because this line is the one description
+     * of a boost the app has: the screen and the codex both read it, and a second copy would let
+     * the two say different things about the same boost.
+     */
     fun boostLine(s: GameState, b: BoostDef): String {
         val name = boostName(b.id)
         val effect = boostEffectText(s, b)
         val cost = Engine.fmt(Engine.boostCost(s))
         val minutes = Engine.boostDurationMinutes(s)
-        if (Engine.boostUnlocked(s, b)) {
-            return Texts.s(R.string.codex_boost_line, name, effect, cost, minutes)
+        val line = if (Engine.boostUnlocked(s, b)) {
+            Texts.s(R.string.codex_boost_line, name, effect, cost, minutes)
+        } else {
+            Texts.s(R.string.codex_boost_locked, name, effect, cost, minutes, boostRequirement(b))
         }
-        return Texts.s(R.string.codex_boost_locked, name, effect, cost, minutes, boostRequirement(b))
+        if (!Engine.boostDoesNothing(s, b)) return line
+        return line + " " + Texts.s(R.string.boost_nothing_today)
     }
 
     fun boostRequirement(b: BoostDef): String = when (b.requirement) {
