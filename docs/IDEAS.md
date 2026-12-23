@@ -34,6 +34,7 @@ The letters per round:
 | 1 | A accessibility, E economy and progression, T technical quality, R retention, C content |
 | 2 | A audio and sound, E long-term economy, S speed and responsiveness, U untouched screens, O new-player onboarding |
 | 5 | V reversibility, D decision support, N the game outside the app, P tempo, G records and recognition |
+| 6 | F finding, H house rules, B blockages, L the clock, K keeping the save |
 
 Rounds three and four have no letter because they ran no brainstorm: they were carry-over rounds and their rows keep the round two ids they were written under.
 
@@ -51,12 +52,14 @@ Append one table per lens, or one table per round in the same shape as the table
 - Round four: no new lens. Five rows round two left queued, built at `4e1f6d7` (0.9.25), plus one row this ledger never had, `R4-F1`.
 - Round five: five lenses, 35 ideas, reported 23 Dec 2026 against `badfc0b` (0.9.25) and built at
   `f9eacc6` and `c0b6a0e`, shipped as 0.9.26 on 23 Dec 2026.
-- Totals: 136 rows recorded. 48 built, 72 queued, 16 rejected, 0 below the 7.5 floor as a whole
+- Round six: five lenses, 27 ideas, reported 23 Dec 2026 against `8a6cd2f` (0.9.26). It carries the
+  three round five rows that did not ship, `R5-N1`, `R5-N2` and `R5-G1`.
+- Totals: 163 rows recorded. 48 built, 83 queued, 32 rejected, 0 below the 7.5 floor as a whole
   idea. The 48 is 47 ideas built plus one defect fixed rather than proposed (`R5-X1`).
 
 Rounds three and four were carry-over rounds, not lens rounds: each took rows an earlier round had already written and left queued. That is why the ledger names no lens for them and why the lenses spent after four rounds were still the ten from rounds one and two.
 
-Round five was a lens round again and spent five more, so fifteen lenses are spent in all and round six must not reuse any of them. The fifteen, in order: accessibility, economy, technical quality, retention, content (round one); long-term economy, speed and responsiveness, untouched screens, new-player onboarding, audio and sound (round two); reversibility, decision support, the game outside the app, tempo, records and recognition (round five).
+Round five was a lens round again and spent five more, so fifteen lenses are spent in all and round six must not reuse any of them. The fifteen, in order: accessibility, economy, technical quality, retention, content (round one); long-term economy, speed and responsiveness, untouched screens, new-player onboarding, audio and sound (round two); reversibility, decision support, the game outside the app, tempo, records and recognition (round five); finding, house rules, blockages, the clock, keeping the save (round six), so twenty are spent and round seven must not reuse any of them.
 
 Two built features were sent back by the round one panel and came out again (see R1-A1). Round one's CHANGELOG has no entry for its own build; the round one work is read from the 23 commits between `7100102` and `eea23ce`, which is what the `built` column cites.
 
@@ -370,10 +373,96 @@ The rest of round five is queued for a round after that:
 - Tempo: R5-P3
 - Records and recognition: R5-G2
 
+## Round six - 23 Dec 2026
+
+Five lenses, 27 ideas, reported against `8a6cd2f` (0.9.26). None of these five is one of the fifteen spent, and no row here repeats a row above.
+
+The five were chosen for five things the game still cannot do. It cannot be asked for a name: the codex browses one site's goods at a time and nothing takes a good he has just heard and answers where it is made. It makes him repeat a decision he has already made, every ten minutes and every time the store fills. It does not say when it has stopped: a slot says why it is idle, and the map says nothing about a factory that has stood still for an hour. It trusts the phone's clock, which every timer in the game is measured against, and never checks it. And its only copy of the round is the one file on disk.
+
+### Finding
+
+| Id | Lens | Round | Idea | What it is | Status | Where it stands |
+|---|---|---|---|---|---|---|
+| R6-F1 | Finding | 6 | The codex finds a good by name | The codex browses the goods of one site at a time, so a good he cannot place is found only by opening eight sites in turn: the estate asks for 800 Ladder, a quest asks for Barrel, a boost names a product he has never made, and the game cannot be asked "where is that made". | queued | round six, brief `F1`: a search row at the top of the codex, a typed name matched against every good's English and translated name, each result saying its site, its price and what it earns a minute, and picking one opening that good's own line. The matcher goes in a new `Find.kt` so the map row (`F2`) can use the same one. |
+| R6-F2 | Finding | 6 | The map finds a site, a good or a screen by name | The map is the screen he starts from and it can only be walked, never asked: "where do I make Ladder" is four screens away and only if he remembers the Workshop. | queued | later round: it is `F1`'s matcher with a second entry point and navigation from a result, and `F1` alone answers the common question (which site, and what it is worth) without adding a screen. |
+| R6-F3 | Finding | 6 | The last three screens he was on | He loses his place when a chest moves the map under him or a message pulls him elsewhere, and going back is a swipe per screen. | rejected | The navigation stack already remembers where he came from and every screen carries a way back; a third list of places would be a fourth way to move. |
+| R6-F4 | Finding | 6 | Group headings on the city and the castle | The city is a couple of dozen rows and the castle over a hundred, each one flat list to a screen reader, and TalkBack can jump between headings but there is only one heading on each screen. | rejected | Duplicate: `R1-A9` (queued) owns headings for groups and is the cheapest way to fix finding on a long screen. Pull it forward rather than write it twice. |
+| R6-F5 | Finding | 6 | A filter that hides what he cannot make yet | The codex could show only the goods whose recipe he owns. | rejected | A list that hides rows moves under his hands, and the codex is where he reads what exists; a search narrows the list without hiding what he has learned. |
+
+### House rules
+
+| Id | Lens | Round | Idea | What it is | Status | Where it stands |
+|---|---|---|---|---|---|---|
+| R6-H1 | House rules | 6 | Keep the store clear | A full store stops every slot in the game at once, and the only fix is a trip to the city and a tap he repeats every session; the alert that tells him is the game asking him to come and do the same thing again. | queued | round six, brief `H1`: a row on the city screen beside sell everything that keeps the store under nine tenths by selling what is in it, never what the estate is waiting for, and says one line with the gold when it does. It acts only while the app is open and never in the catch-up tick, so it cannot sell what he has not been told about yet, and it leaves no undo behind, because a sale he did not watch is not one to take back; the store-full alert stops arriving, because the store never fills. |
+| R6-H2 | House rules | 6 | Restart automation by itself | Automation restarts are free forever, so every stopped slot is a slot he has paid for standing idle until he notices; the restart rows are a chore every ten minutes early on, not a decision. | queued | round six, brief `H2`: a row on the site screen that restarts every automation the moment its minutes run out, only while the app is open, so the ten minutes he bought are never extended by time the app was shut. Silent, because it is the automation continuing rather than news. It also makes `R2-A6`'s countdown unnecessary while the app is open. |
+| R6-H3 | House rules | 6 | Claim finished quests automatically | A finished quest pays nothing until it is claimed, and claiming is one tap he repeats. | rejected | It would fire the moment a quest completes and end the claim, reroll, leave the castle, come back trick he kept on purpose (crafting-kingdom-remove-gems); the castle's claim-everything row (`R2-S2`) already makes the claim one tap when he wants it. |
+| R6-H4 | House rules | 6 | Place a free slot automatically | The estate's free slots could be placed for him. | rejected | There are twenty in a whole round and where a slot goes is one of the few real choices left; a rule that placed them would pick his best site for him. |
+| R6-H5 | House rules | 6 | Reactivate a boost when it ends | A boost could restart itself for the same gold. | rejected | That spends gold without him, and every purchase in this game is his to make; the boosts screen already says what each one costs and whether it would do anything today. |
+| R6-H6 | House rules | 6 | A threshold per good | Sell this good when the store holds more than N of it. | rejected | A rule per good is a settings screen with fifty-two rows and a number to type in each; the store is what fills, so one rule for the store covers it. |
+
+### Blockages
+
+| Id | Lens | Round | Idea | What it is | Status | Where it stands |
+|---|---|---|---|---|---|---|
+| R6-B1 | Blockages | 6 | The map says when nothing in the factory is producing, and why | Each slot says why it is idle, but only inside its own site: from the map, a factory that stopped an hour ago looks exactly like one that is working, and the reason is behind a screen he has to guess at. | queued | round six, brief `B1`: one row under the map heading, shown only when no slot anywhere is producing, naming why the factory is stopped (the store is full, N slots are short of ingredients, N slots have no good chosen, automation has run out) and the one thing that starts it again. |
+| R6-B2 | Blockages | 6 | A stalled slot names the ingredient it is short of | "Not enough for the ingredients" is the whole sentence, on the most common stall in a crafting game: a slot set to a good whose ingredient he stopped making, with no way to hear which one or how many short. | queued | round six, brief `B2`: the idle line names the first ingredient it cannot cover, how many it needs and how many he holds, from the recipe the slot is set to, so "make more Oak Logs" is the answer he can act on. One ingredient, not a list: the second one is only in the way after the first. |
+| R6-B3 | Blockages | 6 | The way out of a stall, as a row on the map | The map could offer the sale that makes room. | rejected | The city's sell everything is one screen and one row from the map, and a second copy of a selling action on the map is a place to sell by accident. `B1` names the way out; the tap stays where selling lives. |
+| R6-B4 | Blockages | 6 | Why income dropped since last hour | The statistics screen could compare income with an hour ago. | rejected | It needs an income history the save does not keep, and `G1`'s best hour is the cheaper answer to the same curiosity. |
+| R6-B5 | Blockages | 6 | A site row that says how many of its slots are stopped | The map row for a site says how many slots it has and how many produce, never how many are stopped or why. | rejected | Duplicate: `R2-S4` (queued) is the same row, and `B1` answers it for the whole factory rather than site by site. |
+
+### The clock
+
+| Id | Lens | Round | Idea | What it is | Status | Where it stands |
+|---|---|---|---|---|---|---|
+| R6-L1 | The clock | 6 | A clock that moved is caught, and the timers put right | Every timer in the game is a timestamp compared with the phone's clock, so a phone whose date is corrected or moved backwards leaves slots producing against a finish time in the future: nothing finishes, the store never fills, and the game is frozen and says nothing about it. The away report, the store-full estimate and every countdown inherit the same wrong clock. | queued | round six, brief `L1`: at open, the clock is compared with the save's last open time; if it has gone backwards, every running timer is re-anchored before the catch-up tick, keeping what it had left rather than restarting it or extending it, the princess's day is clamped so today's gift is not lost, and one line says the phone's clock moved and what was put right. A clock that is right says nothing. |
+| R6-L2 | The clock | 6 | The princess row gives the reset in his own clock | The gift resets at midnight UTC, which is eight in the morning where he lives; the countdown answers "how long" and nothing answers "eight in the morning", which is what he plans around. | queued | later round: one clause on the row she already has, from the same next-gift time and the phone's own zone, in both languages. |
+| R6-L3 | The clock | 6 | The gift resets at his local midnight instead of UTC | His day would be his own. | rejected | He chose a UTC day for the gift so it fits everyone (crafting-kingdom-access), and moving it to his own midnight would change a rule he chose; `L2` says the same thing without touching the rule. |
+| R6-L4 | The clock | 6 | Check the phone's clock against a time server | The game could ask the internet what time it is. | rejected | A network dependency in a game that has none, for a fault `L1` repairs offline. |
+| R6-L5 | The clock | 6 | Every countdown says the wall-clock time as well | "Full in about 40 minutes" could also say when that is. | rejected | A countdown he can act on beats a clock time he has to subtract, and eight rows of clock times is a longer thing to listen to. `L2` is the one place a clock time is worth saying, because it is a daily event he plans around. |
+
+### Keeping the save
+
+| Id | Lens | Round | Idea | What it is | Status | Where it stands |
+|---|---|---|---|---|---|---|
+| R6-K1 | Keeping the save | 6 | A copy of each day, and a screen to go back to one | One save, one rolling backup and one copy per app version: a round lost to a bad load, a crash mid-write or a phone that dies has no way back, and he cannot open a JSON file to look for one himself. | queued | round six, brief `K1`: on the first open of each day the save is copied to a dated file, the last seven are kept, and a Restore screen under Options lists them newest first with the round, the gold and the estate level each one held, and restores the one he picks after two taps. Files only, no new dependency. |
+| R6-K2 | Keeping the save | 6 | The round before an ascension is kept, and one row goes back to it | Ascending is the one action that throws a round away on purpose, and the two taps make it deliberate but not reversible. | queued | later round: it is `K1`'s file layer with a named snapshot taken at the ascend, and the restore row is the same one. |
+| R6-K3 | Keeping the save | 6 | The restore screen says how healthy the save is | When it was last written, how big it is, which shape, and whether the last load had to fall back to the copy. | queued | later round: the rows `K1` builds already say the date and what each copy held, and a size in bytes is a number he cannot act on until there is a second one to compare it with. |
+| R6-K4 | Keeping the save | 6 | A write that fails says so, and keeps a copy | A save that did not happen would look like one that did. | rejected | Built: `R1-T1` says it once per streak and the round stays marked, so the next quiet moment writes again. |
+| R6-K5 | Keeping the save | 6 | Two save slots he can switch between | He could keep two rounds going. | rejected | More than a contained change, and a second round is a thing to manage rather than play; one round and seven daily copies is what a game he plays for months needs. |
+| R6-K6 | Keeping the save | 6 | Import from the file the game wrote, not the clipboard | Loading a save means pasting JSON into the clipboard, which a blind player cannot do from a file manager. | rejected | `K1`'s restore screen is the local answer and needs no file picker; the clipboard route stays for moving a round to another phone with help. |
+
+## What round six is building
+
+Ten rows, three of them carried from round five and still worth building. Nine of the ten ask him for less: a tap, a swipe, a guess at why it stopped, or a clock he has to trust. `K1` is the tenth and the only one that exists for the day something goes wrong.
+
+`G1`, `H1` and `H2` all add a field to the save, so they share one bump to `SAVE_VERSION` 5 with one `migrateFrom4` step rather than two migrations in one round. A 0.9.26 save opens with the records at zero and both rules off.
+
+| Brief id | Ledger id | Idea | Where it lands | Work | How a tester proves it without sight |
+|---|---|---|---|---|---|
+| N1 | R5-N1 | The alert can do the thing it is about | `WatchService.kt` (the alert carries a `PendingIntent` saying what to do), `MainActivity.kt` (do it on the way in, before the away report, and say it), `AndroidManifest.xml` (`launchMode="singleTop"`, so the action lands in the app already running), both `strings.xml` | service and screen | With the app closed, let the store fill, hear the alert, swipe to its action, hear "Sell everything except what the estate is waiting for", activate it, and land in the app with the sale said and the store clear. The undo row is absent afterwards, because a sale he did not watch is not one to take back. |
+| H1 | R6-H1 | Keep the store clear | `Game.kt` (the field and the rule), `Selling.kt` (the sale, reusing `sellAllButEstate`), `CityScreen.kt` (the row beside sell everything), both `strings.xml` | engine and screen | Turn the rule on with the store at nine tenths and one slot producing: the next tick sells, says the gold, and the store is clear. With the estate waiting for 50 Ladder, the 50 stay. With the rule off nothing sells. |
+| B2 | R6-B2 | A stalled slot names the ingredient it is short of | `SlotStatus.kt` (the missing ingredient, what it needs and what he holds), `MainActivity.kt` (`locationRows` says it), both `strings.xml` | engine and screen | A slot set to Barrel with one Oak Log and a recipe wanting two hears "needs 2 Oak Logs, you have 1" instead of "not enough for the ingredients". A slot short of two things names the first. |
+| H2 | R6-H2 | Restart automation by itself | `Game.kt` (the field, and the rule in `tick`'s expired-automation branch), `MainActivity.kt` (the toggle row on the site screen), both `strings.xml` | engine and screen | With the rule on, let an automation's ten minutes run out with the app open: the slot restarts at the moment it lapsed and nothing is said. With the rule off the slot is idle until the restart row. Close the app for an hour with the rule on: the catch-up pass does not restart it, so no production is granted for time the app was shut. |
+| N2 | R5-N2 | The permanent notification says where he stands | `WatchService.kt` (`checkOnce` already parses the save; `persistent()` takes the line and the service re-posts the same notification when it changes), both `strings.xml` | service | With three slots automated and a part-full store, read the shade: the line says the store, the automations running and the next finish, and it changes after a finish. With the app closed for an hour it shows the last save's numbers rather than today's fixed sentence. |
+| G1 | R5-G1 | Records on the statistics screen, and one line when he beats one | `Game.kt` (`GameState` fields, `tick` for the best hour and the most goods held, `Engine.sell` and `sellAll` for the biggest sale, `SAVE_VERSION` 5 and `migrateFrom4`), `StatisticsScreen.kt`, `Notices.kt` (one `LATER` line), both `strings.xml` | engine, screen and save | An hour that pays 4,100 against a best of 4,000 says the line once; Statistics lists all three bests; a 0.9.26 save opens with them at zero, nothing refused, and version 5 written back. |
+| B1 | R6-B1 | The map says when nothing in the factory is producing, and why | a new `Blocked.kt` (whether anything produces, and the one reason), `MainActivity.kt` (`mapRows`, one row under the heading), both `strings.xml` | engine and screen | Fill the store until every slot stops and hear the map say so with the reason. Let one slot run and the row is gone. Sell a slot's ingredient away and hear the other reason. |
+| F1 | R6-F1 | The codex finds a good by name | a new `Find.kt` (the matcher over `Data.products`, English and translated names), `CodexScreen.kt` (a search row above the sections and a results list), `MainActivity.kt` (the query state, with the `TextInput` the sell amount already uses), both `strings.xml` | screen | Type "lad" in the codex and hear Ladder with its site, price and rate; pick it and land on its line. Clear the search and the codex browses as it did. A name in Indonesian finds the same good. |
+| L1 | R6-L1 | A clock that moved is caught, and the timers put right | `Game.kt` (`reanchor(s, now, lastOpen)` and the princess day clamp), `MainActivity.kt` (called in the open `LaunchedEffect` before the catch-up tick), both `strings.xml` | engine | A save whose last open is two hours in the future and a slot five minutes from finishing: on open the line says the phone's clock moved, and the slot finishes in five minutes rather than in two hours. A save with a correct clock says nothing and behaves as it does today. |
+| K1 | R6-K1 | A copy of each day, and a screen to go back to one | `Game.kt` (`Engine.snapshot`, `Engine.snapshots`, `Engine.restore`), a new `RestoreScreen.kt`, `MainActivity.kt` (the Options row and the screen), both `strings.xml` | engine, screen and files | Open the app on three different days with the phone's date moved: three dated copies, seven at most. The screen lists them newest first with the round, the gold and the estate level each held. Restoring the oldest puts that round back after two taps and says so. A corrupt copy is skipped with its reason. |
+
+If the round has to be smaller, `K1` is the one to defer: it is the only row that adds files, and `K2` and `K3` wait on it anyway.
+
+The rest of round six is queued for a round after this:
+
+- Finding: R6-F2
+- The clock: R6-L2
+- Keeping the save: R6-K2, R6-K3
+
 ## Ideas that need James before anyone builds them
 
 - R1-E2, R1-E5, R1-E8 and R2-O6 change how long the game is or how it opens; he set the numbers those would move.
 - R1-C1 and R2-E7 are new mechanics in the territory of the merchant he killed for good.
 - R2-S7 rewrites words he approved.
 - R2-A3's cheapest fix is the 40 and 80 volume defaults he said to keep.
+- Nothing in round six changes a number he set, and neither house rule does anything until he turns it on. Three choices are worth telling him rather than asking: `H1` sells what is in the store but never what the estate is waiting for, which is the rule `R2-U3` already applies to a tap; `N1`'s alert action sells on the same rule, so a notification cannot eat an estate level's goods; and `G1`, `H1` and `H2` share one save version 5, which is a migration and not a reset.
 - Nothing in round five changes a number he set. Two implementation choices are worth telling him rather than asking: `V2`'s 1,000 gold floor, which is what keeps his first storage extension at one tap, and `G1`'s save version 5, which is a migration and not a reset. `N1` is the one he will notice, because it puts an action on a notification for the first time.
