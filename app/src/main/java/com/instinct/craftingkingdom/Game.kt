@@ -956,6 +956,8 @@ object Records {
     /** the most he has held at once, kept at every new maximum and said at every real change */
     fun noteHeld(s: GameState) {
         val used = s.storageUsed()
+        // a record of nothing is not a record: an empty store never beats the one before it
+        if (used <= 0) return
         if (used <= s.mostGoodsHeld) return
         val before = s.mostGoodsHeld
         s.mostGoodsHeld = used
@@ -1831,7 +1833,7 @@ object Engine {
             "SalesPrice" -> Texts.s(R.string.quest_reward_sales, q.rewardValue, siteOrEvery(q.affectedLocation))
             "ProductionOutput" -> Texts.s(R.string.quest_reward_output, Data.displayOf(q.affectedProduct))
             "ProductionSpeed" -> Texts.s(R.string.quest_reward_speed, -q.rewardValue, siteOrEvery(q.affectedLocation))
-            "AutomationDuration" -> Texts.s(R.string.quest_reward_automation_duration, q.rewardValue)
+            "AutomationDuration" -> Texts.s(R.string.quest_reward_automation_duration, Counts.minutes(q.rewardValue))
             "AutomationCosts" -> Texts.s(R.string.quest_reward_automation_cost, -q.rewardValue, siteOrEvery(q.affectedLocation))
             "BuildingCosts" -> Texts.s(R.string.quest_reward_slot_cost, -q.rewardValue, siteOrEvery(q.affectedLocation))
             "ExpansionAndAutomationCosts" -> Texts.s(R.string.quest_reward_slot_and_automation_cost, -q.rewardValue, siteOrEvery(q.affectedLocation))
@@ -1843,7 +1845,7 @@ object Engine {
                 Texts.s(R.string.quest_reward_gold, q.rewardValue)
             }
             "QuickBoostSlots" -> Texts.s(R.string.quest_reward_boost_slot)
-            "QuickBoostDuration" -> Texts.s(R.string.quest_reward_boost_duration, q.rewardValue)
+            "QuickBoostDuration" -> Texts.s(R.string.quest_reward_boost_duration, Counts.minutes(q.rewardValue))
             "TreasureChestValue" -> Texts.s(R.string.quest_reward_chest, q.rewardValue)
             "RefreshAll" -> Texts.s(R.string.quest_reward_refresh, siteOrEvery(q.affectedLocation))
             else -> q.rewardType

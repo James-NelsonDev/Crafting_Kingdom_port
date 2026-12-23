@@ -20,7 +20,7 @@
     <string name="unlocked">Unlocked %1$s for %2$s gold.</string>
     <string name="choose_product_first">Choose a product for that slot first.</string>
     <string name="already_producing">Already producing %1$s.</string>
-    <string name="storage_full">Your storage is full: %1$s. Sell something to make room.</string>
+    <string name="storage_full">Your store is full: %1$s. Sell something to make room.</string>
     <string name="not_enough_ingredients">Not enough ingredients for %1$s.</string>
     <string name="production_started">Started %1$s at slot %2$d, %3$d seconds.</string>
     <string name="production_finished">Finished producing %1$s.</string>
@@ -30,9 +30,9 @@
     <string name="nothing_to_sell">You have no %1$s to sell.</string>
     <string name="sold">Sold %1$d %2$s for %3$s gold.</string>
     <string name="sold_all">Sold %1$s for %2$s gold.</string>
-    <string name="storage_empty">Your storage is empty.</string>
-    <string name="storage_extension_costs">Storage extension costs %1$s gold. You have %2$s.</string>
-    <string name="storage_now">Storage is now %1$s, adding %2$d each time.</string>
+    <string name="storage_empty">Your store is empty.</string>
+    <string name="storage_extension_costs">The store extension costs %1$s gold. You have %2$s.</string>
+    <string name="storage_now">The store now holds %1$s, adding %2$d each time.</string>
     <string name="unknown_quest">Unknown quest.</string>
     <string name="quest_not_finished">That quest is not finished yet.</string>
     <string name="quest_already_claimed">That reward is already yours. Reroll it for a new quest.</string>
@@ -46,7 +46,7 @@
     <!-- ===== quest wording: a task phrase, a reward phrase, then the two joined ===== -->
     <string name="quest_task_sell">sell %1$s %2$s</string>
     <string name="quest_task_gold">have %1$s gold in the bank</string>
-    <string name="quest_task_storage">have %1$s storage</string>
+    <string name="quest_task_storage">have %1$s in the store</string>
     <string name="quest_task_slots">have %1$s production slots</string>
     <string name="quest_task_automations">buy %1$s automations</string>
     <string name="quest_task_boosts">use %1$s boosts</string>
@@ -55,15 +55,15 @@
     <string name="quest_reward_sales">%1$d percent higher sale prices at %2$s</string>
     <string name="quest_reward_output">one more %1$s per cycle</string>
     <string name="quest_reward_speed">%1$d percent faster production at %2$s</string>
-    <string name="quest_reward_automation_duration">%1$d minutes longer automation</string>
+    <string name="quest_reward_automation_duration">%1$s longer automation</string>
     <string name="quest_reward_automation_cost">%1$d percent cheaper automation at %2$s</string>
     <string name="quest_reward_slot_cost">%1$d percent cheaper extra slots at %2$s</string>
     <string name="quest_reward_slot_and_automation_cost">%1$d percent cheaper slots and automation at %2$s</string>
     <string name="quest_reward_recipe_cost">%1$d percent cheaper unlocking %2$s</string>
-    <string name="quest_reward_storage_cost">%1$d percent cheaper storage</string>
+    <string name="quest_reward_storage_cost">%1$d percent cheaper store extensions</string>
     <string name="quest_reward_gold">double your Bag of Gold rate</string>
     <string name="quest_reward_boost_slot">one more boost slot</string>
-    <string name="quest_reward_boost_duration">%1$d minutes longer boosts</string>
+    <string name="quest_reward_boost_duration">%1$s longer boosts</string>
     <string name="quest_reward_chest">%1$d percent more gold in chests</string>
     <string name="quest_reward_refresh">five minutes longer automation at %1$s</string>
     <string name="quest_line">%1$s, for %2$s</string>
@@ -72,9 +72,9 @@
     <string name="princess_already">The princess has already given you today\'s gift. Come back after midnight UTC.</string>
     <string name="princess_gift">The princess gave you %1$s gold. Her favour is now %2$d percent on all sale prices.</string>
     <string name="estate_done">Your estate is fully built.</string>
-    <string name="estate_need">You need %1$d %2$s in storage and you have %3$d.</string>
-    <string name="estate_built">Your estate is now level %1$d. Storage extensions now add %2$d.</string>
-    <string name="estate_built_with_slot">Free slots to place: %3$d. Your estate is now level %1$d. Storage extensions now add %2$d.</string>
+    <string name="estate_need">You need %1$d %2$s in the store and you have %3$d.</string>
+    <string name="estate_built">Your estate is now level %1$d. Store extensions now add %2$d.</string>
+    <string name="estate_built_with_slot">Free slots to place: %3$d. Your estate is now level %1$d. Store extensions now add %2$d.</string>
     <string name="estate_slot_none">You have no free slot to place.</string>
     <string name="estate_slot_unowned">A free slot can only go at a site you have bought. %1$s is not yours yet.</string>
     <string name="place_free_slot_row_one">Place your free slot here</string>
@@ -103,7 +103,7 @@
     <string name="list_separator">,\u0020</string>
 
     <!-- ===== the map ===== -->
-    <string name="map_header">World map. You have %1$s gold, %2$s of %3$s storage. Round %4$d.</string>
+    <string name="map_header">World map. You have %1$s gold, %2$s of %3$s in the store. Round %4$d.</string>
     <string name="nav_city">City, sell your goods</string>
     <string name="nav_castle">Castle, quests and ascension</string>
     <string name="nav_boosts">Boosts, %1$d active of %2$d</string>
@@ -111,7 +111,7 @@
     <string name="nav_estate">Estate, level %1$d</string>
     <string name="nav_chest">Treasure chest on the map, holding %1$s gold. Open it</string>
     <string name="nav_options">Options, volume, notifications and save</string>
-    <string name="loc_yours">%1$s, yours, %2$d slots, %3$d producing</string>
+    <string name="loc_yours">%1$s, yours, %2$s, %3$d producing</string>
     <string name="loc_price_have">%1$s, %2$s gold. You have %3$s, leaving %4$s.</string>
     <string name="loc_price_short">%1$s, %2$s gold. You have %3$s, short by %4$s.</string>
     <string name="loc_price_have_hours">%1$s, %2$s gold. You have %3$s, leaving %4$s. %5$s</string>
@@ -162,10 +162,10 @@
 
     <!-- ===== the city, where goods are sold ===== -->
     <string name="city_header">City. %1$s gold.</string>
-    <string name="city_storage">Storage, %1$s of %2$s used, %3$s free</string>
-    <string name="city_storage_full_in">Storage, %1$s of %2$s used, %3$s free, full in about %4$s</string>
-    <string name="city_line">%1$s, %2$d in storage, %3$s gold each, %4$s for all of them.</string>
-    <string name="city_line_estate">%1$s, %2$d in storage, %3$s gold each, %4$s for all of them. The estate wants %5$s of these.</string>
+    <string name="city_storage">The store, %1$s of %2$s used, %3$s free</string>
+    <string name="city_storage_full_in">The store, %1$s of %2$s used, %3$s free, full in about %4$s</string>
+    <string name="city_line">%1$s, %2$d in the store, %3$s gold each, %4$s for all of them.</string>
+    <string name="city_line_estate">%1$s, %2$d in the store, %3$s gold each, %4$s for all of them. The estate wants %5$s of these.</string>
     <string name="city_best_sale">Best sale today: %1$s, %2$s gold base, %3$s gold now.</string>
     <string name="city_best_sale_why">Best sale today: %1$s, %2$s gold base, %3$s gold now. %4$s.</string>
     <string name="city_why_quests">%1$d percent from quests at %2$s</string>
@@ -178,7 +178,7 @@
     <string name="sell_all_but_estate_none">Everything you hold is what the estate is waiting for. Nothing was sold.</string>
     <string name="sell_keep_nothing">The estate wants %1$s %2$s and you hold %3$s. Nothing was sold.</string>
     <string name="sell_everything">Sell everything for %1$s gold</string>
-    <string name="extend_storage">Extend storage by %1$d for %2$s gold</string>
+    <string name="extend_storage">Extend the store by %1$d for %2$s gold</string>
 
     <!-- ===== taking back the last sale, and the second tap on a big purchase ===== -->
     <string name="undo_sale_one">Undo the sale of %1$d %2$s for %3$s gold</string>
@@ -188,7 +188,7 @@
     <string name="undo_none">There is no sale to take back.</string>
     <string name="undo_short">Taking that sale back means paying %1$s gold again. You have %2$s.</string>
     <string name="big_spend_ask">Buy %1$s for %2$s gold? Double tap to confirm. You will have %3$s left.</string>
-    <string name="big_spend_storage">the storage extension</string>
+    <string name="big_spend_storage">the store extension</string>
     <string name="big_spend_estate">this estate level</string>
     <string name="big_spend_boost">the %1$s boost</string>
     <string name="big_spend_slot">another slot</string>
@@ -209,7 +209,7 @@
     <string name="princess_favour_note">Favour drops back to zero if you miss a day.</string>
 
     <!-- ===== the estate ===== -->
-    <string name="estate_header">Estate, level %1$d of %2$d. Storage extensions add %3$d each.</string>
+    <string name="estate_header">Estate, level %1$d of %2$d. Store extensions add %3$d each.</string>
     <string name="estate_have">You have %1$s.</string>
     <string name="estate_needs">Level %1$d needs %2$s</string>
     <string name="estate_build_goods">Build it with the goods</string>
@@ -246,12 +246,12 @@
     <string name="castle_header">Castle. Quests. Showing %1$s. %2$d ready to claim.</string>
     <string name="quest_category_selected">%1$s, selected</string>
     <string name="quest_category_show">Show %1$s quests</string>
-    <string name="quests_in_category">%1$d quests in this category.</string>
+    <string name="quests_in_category">%1$s in this category.</string>
     <string name="quest_completed">%1$s. Completed.</string>
     <string name="quest_progress">%1$s. Progress %2$s of %3$s.</string>
     <string name="quest_blocked">%1$s. Not yet: it needs a site or a recipe you do not have.</string>
     <string name="quest_progress_claim">%1$s. Progress %2$s of %3$s. Complete. Claim</string>
-    <string name="ascend_ask">Ascend and start a new round? Your sites, gold and storage reset, and you keep %1$d quest rewards. Double tap to confirm.</string>
+    <string name="ascend_ask">Ascend and start a new round? Your sites, gold and store reset, and you keep %1$d quest rewards. Double tap to confirm.</string>
     <string name="ascend_cancel">Keep playing, do not ascend</string>
     <string name="quest_reroll">Reroll into another product for %1$s gold</string>
     <string name="ascend">Ascend and start a new round</string>
@@ -260,7 +260,7 @@
     <string name="cat_boosts">Boosts</string>
     <string name="cat_gold">Gold</string>
     <string name="cat_chests">Chests</string>
-    <string name="cat_storage">Storage</string>
+    <string name="cat_storage">Store</string>
     <string name="cat_automations">Automations</string>
     <string name="cat_slots">Slots</string>
 
@@ -310,7 +310,7 @@
     <string name="watch_channel_service">Background watch</string>
     <string name="watch_title">Crafting Kingdom Access</string>
     <string name="watch_text">Watching your production while the game is closed</string>
-    <string name="watch_full_title">Your storage is full</string>
+    <string name="watch_full_title">Your store is full</string>
     <string name="watch_full_text">Production has stopped. Sell something to get going again.</string>
     <string name="watch_full_text_contents">Production has stopped. In the store: %1$s. Sell something to get going again.</string>
     <string name="watch_auto_title">An automation has finished</string>
@@ -411,8 +411,8 @@
     <!-- ===== selling an amount he types himself ===== -->
     <string name="sell_an_amount">Sell an amount</string>
     <string name="sell_pick_header">Sell an amount. Choose a good.</string>
-    <string name="sell_pick_line">%1$s, %2$d in storage, %3$s gold each, %4$s for all of them.</string>
-    <string name="sell_amount_header">Sell an amount. %1$s, %2$d in storage, %3$s gold each.</string>
+    <string name="sell_pick_line">%1$s, %2$d in the store, %3$s gold each, %4$s for all of them.</string>
+    <string name="sell_amount_header">Sell an amount. %1$s, %2$d in the store, %3$s gold each.</string>
     <string name="sell_amount_ask">How many %1$s? Type a number, then press Sell.</string>
     <string name="sell_amount_do">Sell</string>
     <string name="sell_amount_blank">Type how many you want to sell, then press Sell.</string>
@@ -499,8 +499,7 @@
     <string name="duration_hour">1 hour</string>
     <string name="notice_line">%1$s</string>
     <string name="line_more">There is more.</string>
-    <string name="notice_quest_ready">a quest is ready to claim</string>
-    <string name="notice_quests_ready">%1$d quests are ready to claim</string>
+    <string name="notice_quests_ready">%1$s ready to claim</string>
     <string name="notice_automation_done">automation has run out</string>
     <string name="notice_boost_ended">a boost has ended</string>
     <string name="notice_chest">a chest is waiting on the map</string>

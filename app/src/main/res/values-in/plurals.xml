@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Indonesian does not inflect for number: one slot and three slots are both "slot". Android asks a
+  language for the forms its own rules have, and Indonesian has only "other", so that is the only
+  item here and it is right for every count.
+-->
+<resources>
+    <plurals name="count_slots">
+        <item quantity="other">%1$d slot</item>
+    </plurals>
+    <plurals name="count_quests">
+        <item quantity="other">%1$d quest</item>
+    </plurals>
+    <plurals name="count_minutes">
+        <item quantity="other">%1$d menit</item>
+    </plurals>
+    <plurals name="count_levels">
+        <item quantity="other">%1$d tingkat</item>
+    </plurals>
+    <plurals name="count_products">
+        <item quantity="other">%1$d produk</item>
+    </plurals>
+    <plurals name="count_sites">
+        <item quantity="other">%1$d tempat</item>
+    </plurals>
+    <plurals name="count_goods">
+        <item quantity="other">%1$d barang</item>
+    </plurals>
+    <plurals name="count_chain_goods">
+        <item quantity="other">%1$d barang yang mengakhiri rantai</item>
+    </plurals>
+</resources>

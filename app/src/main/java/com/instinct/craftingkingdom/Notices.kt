@@ -56,10 +56,7 @@ class Notices {
         val parts = mutableListOf<String>()
         if (ready > before.claimable) {
             val more = ready - before.claimable
-            parts.add(
-                if (more == 1) Texts.s(R.string.notice_quest_ready)
-                else Texts.s(R.string.notice_quests_ready, more)
-            )
+            parts.add(Texts.s(R.string.notice_quests_ready, Counts.quests(more)))
         }
         if (running < before.automated) parts.add(Texts.s(R.string.notice_automation_done))
         if (active < before.boosts) parts.add(Texts.s(R.string.notice_boost_ended))

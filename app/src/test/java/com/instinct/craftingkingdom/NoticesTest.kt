@@ -42,7 +42,7 @@ class NoticesTest {
         // the ladder is only walked again after a few seconds, so the look is a moment later
         val msg = notices.diff(s, now + 12_000L)
         assertNotNull("a claimable quest went unmentioned", msg)
-        assertTrue("it did not say a quest is ready", msg!!.text().contains(Texts.s(R.string.notice_quest_ready)))
+        assertTrue("it did not say a quest is ready", msg!!.text().contains(Texts.s(R.string.notice_quests_ready, Counts.quests(1))))
     }
 
     @Test
@@ -62,7 +62,7 @@ class NoticesTest {
         assertTrue("the test needs several quests to finish", ready > 1)
         val msg = notices.diff(s, now + 12_000L)!!
         assertEquals("more than one line was said", 1, msg.text().lines().size)
-        assertTrue("the count is missing: ${msg.text()}", msg.text().contains(Texts.s(R.string.notice_quests_ready, ready)))
+        assertTrue("the count is missing: ${msg.text()}", msg.text().contains(Texts.s(R.string.notice_quests_ready, Counts.quests(ready))))
     }
 
     @Test

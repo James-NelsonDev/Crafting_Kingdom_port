@@ -222,7 +222,7 @@ class RoundFourScreensTest {
 
     @Test
     fun aShortRoutineLineIsSaidWhole() {
-        val short = Texts.s(R.string.notice_quest_ready)
+        val short = Texts.s(R.string.notice_quests_ready, Counts.quests(1))
         assertTrue("the sample line is longer than the cap", short.length <= Announcement.ROUTINE_MAX_CHARS)
         assertEquals(short, Announcement.cap(short))
     }

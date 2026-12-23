@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The nouns that take a count. English says "1 slot" and "3 slots"; every one of these used to be
+  written with the plural noun, so a fresh game said "1 slots". Indonesian does not inflect, so its
+  file carries the one form for every number.
+-->
+<resources>
+    <plurals name="count_slots">
+        <item quantity="one">%1$d slot</item>
+        <item quantity="other">%1$d slots</item>
+    </plurals>
+    <plurals name="count_quests">
+        <item quantity="one">%1$d quest</item>
+        <item quantity="other">%1$d quests</item>
+    </plurals>
+    <plurals name="count_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="count_levels">
+        <item quantity="one">%1$d level</item>
+        <item quantity="other">%1$d levels</item>
+    </plurals>
+    <plurals name="count_products">
+        <item quantity="one">%1$d product</item>
+        <item quantity="other">%1$d products</item>
+    </plurals>
+    <plurals name="count_sites">
+        <item quantity="one">%1$d site</item>
+        <item quantity="other">%1$d sites</item>
+    </plurals>
+    <plurals name="count_goods">
+        <item quantity="one">%1$d good</item>
+        <item quantity="other">%1$d goods</item>
+    </plurals>
+    <plurals name="count_chain_goods">
+        <item quantity="one">%1$d good that ends a chain</item>
+        <item quantity="other">%1$d goods that end a chain</item>
+    </plurals>
+</resources>

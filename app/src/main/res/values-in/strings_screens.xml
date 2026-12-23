@@ -15,12 +15,12 @@
     <string name="codex_section_chains">Rantai</string>
     <string name="codex_section_show">Tampilkan %1$s</string>
     <string name="codex_section_showing">%1$s, sedang ditampilkan</string>
-    <string name="codex_header_products">Kodeks. Produk, %1$d barang di %2$d tempat. Pilih tempat.</string>
-    <string name="codex_header_site">Kodeks. %1$s, %2$d produk.</string>
+    <string name="codex_header_products">Kodeks. Produk, %1$s di %2$s. Pilih tempat.</string>
+    <string name="codex_header_site">Kodeks. %1$s, %2$s.</string>
     <string name="codex_header_sites">Kodeks. Tempat, %1$d semuanya.</string>
     <string name="codex_header_boosts">Kodeks. Peningkatan, %1$d semuanya.</string>
-    <string name="codex_header_estate">Kodeks. Perkebunan, %1$d tingkat.</string>
-    <string name="codex_header_chains">Kodeks. Rantai, %1$d barang yang mengakhiri rantai, yang terdalam dulu.</string>
+    <string name="codex_header_estate">Kodeks. Perkebunan, %1$s.</string>
+    <string name="codex_header_chains">Kodeks. Rantai, %1$s, yang terdalam dulu.</string>
     <string name="codex_site_row">%1$s, %2$d produk</string>
     <string name="codex_product_line">%1$s. %2$s. %3$s emas per buah, %4$s.</string>
     <string name="codex_product_line_plain">%1$s. %2$s emas per buah, %3$s.</string>
@@ -46,9 +46,9 @@
     <string name="codex_need_sold">kamu sudah menjual %1$d %2$s</string>
     <string name="codex_need_recipe">kamu membuka resep %1$s</string>
     <string name="codex_need_later">nanti dalam permainan</string>
-    <string name="codex_estate_level">Tingkat %1$d. Butuh %2$s, atau %3$s emas. Setiap tingkat menambah %4$d pada perluasan penyimpanan.</string>
-    <string name="codex_estate_built">Tingkat %1$d, sudah dibangun. Butuh %2$s, atau %3$s emas. Setiap tingkat menambah %4$d pada perluasan penyimpanan.</string>
-    <string name="codex_estate_free">Tingkat %1$d. Tidak butuh barang apa pun. Setiap tingkat menambah %2$d pada perluasan penyimpanan.</string>
+    <string name="codex_estate_level">Tingkat %1$d. Butuh %2$s, atau %3$s emas. Setiap tingkat menambah %4$d pada perluasan gudang.</string>
+    <string name="codex_estate_built">Tingkat %1$d, sudah dibangun. Butuh %2$s, atau %3$s emas. Setiap tingkat menambah %4$d pada perluasan gudang.</string>
+    <string name="codex_estate_free">Tingkat %1$d. Tidak butuh barang apa pun. Setiap tingkat menambah %2$d pada perluasan gudang.</string>
     <string name="codex_count_from">%1$d %2$s, dari %3$s</string>
     <!-- between the ingredients a chain also needs, so a from clause ends clearly -->
     <string name="chain_item_separator">;\u0020</string>
@@ -78,9 +78,9 @@
     <string name="help_back">Jalan kembali ada di pilihan pertama di bawah judul, di setiap layar yang punya. Peta tidak punya, karena tidak ada yang di atasnya. Tombol kembali di ponsel juga naik satu layar.</string>
     <string name="help_sound">Suara memberi tahu apa yang sedang terjadi: produksi berbunyi selama sebuah slot membuat sesuatu, dan peti berbunyi selama menunggu di peta.</string>
     <string name="help_heading_screens">Isi setiap layar</string>
-    <string name="help_screen_map">Peta. Emas, penyimpanan, dan rondenya, lalu Pilihan, kota, kastil, peningkatan, putri, perkebunan, lalu kodeks, statistik, dan bantuan, dan delapan tempat di bawahnya.</string>
+    <string name="help_screen_map">Peta. Emas, gudang, dan rondenya, lalu Pilihan, kota, kastil, peningkatan, putri, perkebunan, lalu kodeks, statistik, dan bantuan, dan delapan tempat di bawahnya.</string>
     <string name="help_screen_options">Pilihan. Bahasa, volume musik dan efek dengan tombol bisu masing-masing, notifikasi produksi, ekspor dan muat simpanan, serta versi yang kamu pakai.</string>
-    <string name="help_screen_city">Kota. Setiap barang di penyimpananmu dengan harga jualnya, baris untuk menjual semuanya, dan cara menjual jumlah yang kamu ketik.</string>
+    <string name="help_screen_city">Kota. Setiap barang di gudangmu dengan harga jualnya, baris untuk menjual semuanya, dan cara menjual jumlah yang kamu ketik.</string>
     <string name="help_screen_castle">Kastil. Quest per kategori, masing-masing dengan kemajuannya, dan yang sudah selesai bertuliskan ambil. Di bawah quest ada cara naik ronde dan memulai ronde baru.</string>
     <string name="help_screen_boosts">Peningkatan. Lima slot dan apa yang berjalan di masing-masing, lalu setiap peningkatan dengan efek dan harganya.</string>
     <string name="help_screen_princess">Putri. Nikmatmu, yang menaikkan setiap harga jual, dan hadiah yang bisa diambil sekali sehari.</string>
@@ -116,7 +116,7 @@
     <string name="onboard_choose_product">Buka %1$s dan pilih %2$s untuk slotnya: gratis, %3$d detik per %2$s.</string>
     <string name="onboard_start_production">Mulai slot 1, lalu jual %1$s di kota.</string>
     <string name="onboard_automation">Otomasi untuk slot 1 berharga %1$s emas dan berjalan sendiri %2$d menit.</string>
-    <string name="onboard_storage">Penyimpanan menampung %1$s. Kota bisa memperluasnya seharga %2$s emas.</string>
+    <string name="onboard_storage">Gudang menampung %1$s. Kota bisa memperluasnya seharga %2$s emas.</string>
     <string name="onboard_quests">Quest di kastil memberi bonus permanen.</string>
     <!-- ===== finding a good by name, on the codex ===== -->
     <string name="codex_find_row">Cari barang berdasarkan nama</string>
@@ -131,5 +131,8 @@
     <string name="stats_best_hour">Emas terbanyak dalam satu jam: %1$s.</string>
     <string name="stats_best_sale">Penjualan terbesar sekali jual: %1$s emas.</string>
     <string name="stats_most_held">Barang terbanyak di gudang sekaligus: %1$s.</string>
+    <string name="stats_best_hour_none">Emas terbanyak dalam satu jam: belum ada rekor.</string>
+    <string name="stats_best_sale_none">Penjualan terbesar sekali jual: belum ada rekor.</string>
+    <string name="stats_most_held_none">Barang terbanyak di gudang sekaligus: belum ada rekor.</string>
 
 </resources>

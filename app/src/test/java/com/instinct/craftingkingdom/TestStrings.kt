@@ -14,6 +14,7 @@ object TestStrings {
     fun install() {
         if (table.isEmpty()) load()
         Texts.installResolver { id, args -> render(id, args) }
+        PluralStrings.install()
     }
 
     private fun load() {
