@@ -123,7 +123,13 @@ data class TickResult(
     /** the store is full and a slot is waiting for room */
     val full: Boolean,
     /** every cycle that finished, including the ones automation restarted on its own */
-    val finished: Int = 0
+    val finished: Int = 0,
+    /**
+     * What a house rule did this tick, when one did something worth saying: the store kept clear.
+     * It is separate from [message] so a rule that sells and a cycle that finishes in the same
+     * second are both said rather than one replacing the other.
+     */
+    val houseRule: Msg? = null
 )
 
 data class BoostSlot(
@@ -203,6 +209,28 @@ class GameState {
     var chestIndex: Int = -1
     var chestsOpened: Int = 0
     var boostsUsed: Int = 0
+
+    // ---- round six: the three records, the hour they are measured in, and the two house rules ----
+
+    /** the most gold he has ever taken in one hour, counted as it is paid rather than guessed */
+    var bestHourGold: Long = 0L
+    /** the most gold one sale has ever paid him, in memory of the sale and never of the purse */
+    var bestSaleGold: Long = 0L
+    /** the most goods he has ever held at once, so a full store is a thing he can be proud of */
+    var mostGoodsHeld: Int = 0
+    /** when the running hour began, and what it has paid so far */
+    var hourStartMs: Long = 0L
+    var hourGold: Long = 0L
+    /**
+     * The line for a record he has just beaten, said once and then taken. It is never written to
+     * the save: a record beaten before the app was closed is not news when it opens again, and a
+     * pending line that survived a save could be said twice.
+     */
+    var recordBeat: Msg? = null
+    /** keep the store clear: sell at nine tenths rather than at the cap that stops every slot */
+    var keepStoreClear: Boolean = false
+    /** restart automation by itself when its minutes run out, while the app is open */
+    var autoRestart: Boolean = false
 
     fun storageUsed(): Int = storage.values.sum()
 
@@ -687,6 +715,13 @@ class GameState {
         o.put("chestIndex", chestIndex)
         o.put("chestsOpened", chestsOpened)
         o.put("boostsUsed", boostsUsed)
+        o.put("bestHourGold", bestHourGold)
+        o.put("bestSaleGold", bestSaleGold)
+        o.put("mostGoodsHeld", mostGoodsHeld)
+        o.put("hourStartMs", hourStartMs)
+        o.put("hourGold", hourGold)
+        o.put("keepStoreClear", keepStoreClear)
+        o.put("autoRestart", autoRestart)
         o.put("boostSlots", JSONArray().also { arr ->
             boostSlots.forEach { b ->
                 arr.put(JSONObject().apply {
@@ -701,10 +736,12 @@ class GameState {
     companion object {
         /**
          * The shape of the save. 1 is a save written before there was a version key at all; 2 adds
-         * the key itself; 3 adds the open time, the best gold and the time played. Bump this
-         * whenever the shape changes, and add the step to [migrate].
+         * the key itself; 3 adds the open time, the best gold and the time played; 4 adds the free
+         * slots the deep estate levels hand out; 5 adds the three records, the hour they are
+         * measured in, and the two house rules. Bump this whenever the shape changes, and add the
+         * step to [migrate].
          */
-        const val SAVE_VERSION = 4
+        const val SAVE_VERSION = 5
 
         fun versionOf(o: JSONObject): Int = o.optInt("version", 1)
 
@@ -720,6 +757,7 @@ class GameState {
                     1 -> migrateFrom1(save)
                     2 -> migrateFrom2(save)
                     3 -> migrateFrom3(save)
+                    4 -> migrateFrom4(save)
                     else -> save
                 }
                 version++
@@ -752,6 +790,22 @@ class GameState {
         private fun migrateFrom3(o: JSONObject): JSONObject {
             if (!o.has("freeSlots")) o.put("freeSlots", 0)
             o.put("version", 4)
+            return o
+        }
+
+        /**
+         * 4 to 5: the three records and the two house rules. Every one of them is read with a
+         * default, and a save from before them has no record to keep and no rule turned on, so
+         * there is nothing to rewrite; the step exists so a build from before them refuses the save
+         * instead of dropping what it does not know about.
+         */
+        private fun migrateFrom4(o: JSONObject): JSONObject {
+            if (!o.has("bestHourGold")) o.put("bestHourGold", 0L)
+            if (!o.has("bestSaleGold")) o.put("bestSaleGold", 0L)
+            if (!o.has("mostGoodsHeld")) o.put("mostGoodsHeld", 0)
+            if (!o.has("keepStoreClear")) o.put("keepStoreClear", false)
+            if (!o.has("autoRestart")) o.put("autoRestart", false)
+            o.put("version", 5)
             return o
         }
 
@@ -813,6 +867,14 @@ class GameState {
             s.chestIndex = o.optInt("chestIndex", -1)
             s.chestsOpened = o.optInt("chestsOpened", 0)
             s.boostsUsed = o.optInt("boostsUsed", 0)
+            // a save from before round six has no record yet, which is what a default of zero says
+            s.bestHourGold = o.optLong("bestHourGold", 0L)
+            s.bestSaleGold = o.optLong("bestSaleGold", 0L)
+            s.mostGoodsHeld = o.optInt("mostGoodsHeld", 0)
+            s.hourStartMs = o.optLong("hourStartMs", 0L)
+            s.hourGold = o.optLong("hourGold", 0L)
+            s.keepStoreClear = o.optBoolean("keepStoreClear", false)
+            s.autoRestart = o.optBoolean("autoRestart", false)
             o.optJSONArray("boostSlots")?.let { arr ->
                 for (i in 0 until min(arr.length(), s.boostSlots.size)) {
                     val b = arr.getJSONObject(i)
@@ -824,6 +886,97 @@ class GameState {
             }
             return s
         }
+    }
+}
+
+/**
+ * The three records the game keeps, and the one line a beaten record is worth.
+ *
+ * Each is recorded where it happens rather than worked out later: the hour as the gold is paid,
+ * the sale as the sale is made, the store as it fills. Nothing here changes a number the game
+ * already shows, and nothing is said twice: one line stands at a time and is taken once.
+ */
+object Records {
+
+    /** an hour, in the milliseconds every timer in the game is measured in */
+    const val HOUR_MS = 3_600_000L
+
+    /**
+     * How much the store has to grow before a new maximum is worth a word, as a divisor.
+     *
+     * The store climbs one good at a time, so a line on every new maximum would be a line a second
+     * in the first hour. A tenth is a change he would notice, and the record itself is kept at
+     * every new maximum either way: only the saying is held back.
+     */
+    private const val HELD_GROWTH = 10
+
+    /**
+     * Gold that has just reached him, counted into the hour it arrived in.
+     *
+     * The hour is counted as it is paid rather than worked out from the purse afterwards, so
+     * buying a slot does not make the hour look poorer and selling the goods it made does not make
+     * it look richer than it was. Every way gold arrives calls this: a sale, a chest, the princess,
+     * a gold quest, Bag of Gold.
+     */
+    fun noteIncome(s: GameState, amount: Long, now: Long = System.currentTimeMillis()) {
+        if (amount <= 0L) return
+        if (s.hourStartMs <= 0L) s.hourStartMs = now
+        s.hourGold += amount
+    }
+
+    /**
+     * Closes the running hour when its time is up, and keeps the best one.
+     *
+     * The window starts with the first gold of the hour, or with the first tick after the app opens
+     * on a save that has none, so an hour of doing nothing is not a record of zero.
+     */
+    fun rollHour(s: GameState, now: Long) {
+        if (s.hourStartMs <= 0L) {
+            s.hourStartMs = now
+            return
+        }
+        if (now - s.hourStartMs < HOUR_MS) return
+        val paid = s.hourGold
+        s.hourGold = 0L
+        s.hourStartMs = now
+        if (paid <= 0L) return
+        if (paid > s.bestHourGold) {
+            s.bestHourGold = paid
+            beat(s, Msg(R.string.record_hour, listOf(Engine.fmt(paid)), "gem"))
+        }
+    }
+
+    /** one sale, whatever it was: the record is what a single tap paid, not what a day paid */
+    fun noteSale(s: GameState, paid: Long) {
+        if (paid <= 0L || paid <= s.bestSaleGold) return
+        s.bestSaleGold = paid
+        beat(s, Msg(R.string.record_sale, listOf(Engine.fmt(paid)), "gem"))
+    }
+
+    /** the most he has held at once, kept at every new maximum and said at every real change */
+    fun noteHeld(s: GameState) {
+        val used = s.storageUsed()
+        if (used <= s.mostGoodsHeld) return
+        val before = s.mostGoodsHeld
+        s.mostGoodsHeld = used
+        if (before > 0 && used < before + before / HELD_GROWTH) return
+        beat(s, Msg(R.string.record_held, listOf(Engine.fmt(used.toLong())), "gem"))
+    }
+
+    /**
+     * The line for a record he has beaten, taken once.
+     *
+     * One line stands at a time: a second record beaten before the first is said replaces it, so
+     * two in a row are one line and the line names the newer number rather than the older one.
+     */
+    fun takeBeat(s: GameState): Msg? {
+        val line = s.recordBeat ?: return null
+        s.recordBeat = null
+        return line
+    }
+
+    private fun beat(s: GameState, line: Msg) {
+        s.recordBeat = line
     }
 }
 
@@ -1058,6 +1211,9 @@ object Engine {
     }
 
     fun tick(s: GameState, now: Long): TickResult? {
+        // the hour that has just ended, and the most he has held: both are records he keeps
+        Records.rollHour(s, now)
+        Records.noteHeld(s)
         var finished = 0
         val names = mutableListOf<String>()
         val done = mutableListOf<Pair<String, Int>>()
@@ -1148,6 +1304,143 @@ object Engine {
         )
     }
 
+    /**
+     * The tick the open app runs once a second: the two house rules first, then [tick].
+     *
+     * The catch-up tick is [tick] itself and never this, so neither rule can act on time the app
+     * was shut. That is the whole reason the two are apart: a rule that sold what the factory made
+     * overnight would be selling goods he was never told about, and one that restarted automation
+     * through a closed app would pay him ten minutes of production for every hour he was away.
+     *
+     * [foreground] is the other half of "only while the app is open": the clock keeps running in
+     * the background, and a rule that acts while he is not looking is the same fault in a smaller
+     * size. With it false this is [tick] and nothing else.
+     */
+    fun tickLive(s: GameState, now: Long, foreground: Boolean = true): TickResult? {
+        var rule: Msg? = null
+        if (foreground) {
+            if (s.autoRestart) restartLapsed(s, now)
+            rule = keepStoreClear(s)
+        }
+        val r = tick(s, now)
+        if (rule == null) return r
+        return (r ?: TickResult(null, emptyList(), false, 0)).copy(houseRule = rule)
+    }
+
+    /**
+     * Keep the store clear: sell at nine tenths, not at the cap that stops every slot at once.
+     *
+     * The sale is the city's own "everything except what the estate is waiting for", so a rule
+     * cannot eat a level's goods the way a tap could not, and the sold counts move with it so the
+     * sell ladders see the goods exactly as they would have. It leaves no undo behind: a sale he
+     * did not watch is not one to take back, and an undo that reached back an hour would be a way
+     * to put an hour of goods back into a store that has since filled.
+     *
+     * Silent when there is nothing it is allowed to sell, so a store full of nothing but the
+     * estate's goods does not say the same refusal every second.
+     */
+    fun keepStoreClear(s: GameState): Msg? {
+        if (!s.keepStoreClear) return null
+        // nine tenths, in whole numbers: no money goes near a floating point value
+        if (s.storageUsed() * 10 < s.storageCap * 9) return null
+        if (Selling.sellAllButEstateValue(s) <= 0L) return null
+        val before = s.gold
+        Selling.sellAllButEstate(s)
+        s.lastSale = null
+        val paid = s.gold - before
+        if (paid <= 0L) return null
+        return Msg(
+            R.string.house_store_cleared,
+            listOf(fmt(paid)),
+            "selling_goods",
+            Urgency.LATER
+        )
+    }
+
+    /**
+     * Restart automation by itself, at the moment its minutes ran out.
+     *
+     * The restart is anchored to the moment it lapsed rather than to this tick, so a tick that
+     * arrives a second late does not quietly extend the ten minutes he bought. Nothing is said:
+     * this is the automation carrying on, not news, which is the same reason a cycle that finishes
+     * under automation is not announced.
+     *
+     * Returns how many it restarted, for a test and for a screen that wants to say nothing.
+     */
+    fun restartLapsed(s: GameState, now: Long): Int {
+        var restarted = 0
+        for ((name, st) in s.locations) {
+            if (!st.owned) continue
+            val minutes = s.automationMinutesAt(name)
+            for (slot in st.slots) {
+                if (!slot.automationOwned) continue
+                if (slot.autoUntil !in 1..now) continue
+                val lapsed = slot.autoUntil
+                slot.autoUntil = lapsed + minutes * 60_000L
+                restarted++
+                if (slot.producing) continue
+                val p = Data.product(slot.product) ?: continue
+                if (s.storageUsed() + s.unitsPerCycle(p) > s.storageCap) continue
+                if (!hasIngredients(s, p)) continue
+                takeIngredients(s, p)
+                slot.start = lapsed
+                slot.durSec = s.productionTimeSec(p)
+                slot.count = s.unitsPerCycle(p)
+            }
+        }
+        return restarted
+    }
+
+    /**
+     * A phone whose clock moved backwards, caught at open.
+     *
+     * Every timer in the game is a timestamp compared with the phone's clock, so a clock that goes
+     * backwards leaves slots producing against a finish time that is now hours away: nothing
+     * finishes, the store never fills, and the game is frozen and says nothing about it. Rather
+     * than restarting or extending anything, every running timer is moved by the same amount the
+     * clock moved, so it keeps exactly the time it had left, and the princess's day is clamped so a
+     * day the wrong clock already claimed cannot take today's gift with it.
+     *
+     * A clock that is right, and one that jumped forward, are left alone and say nothing: a forward
+     * jump is what a corrected clock looks like, and the catch-up tick already handles it.
+     *
+     * Returns the one line for the screen to say, or null when there is nothing to say.
+     */
+    fun reanchor(s: GameState, now: Long, lastOpen: Long): String? {
+        // no last open is a save from before there was one, and nothing to compare a clock with
+        if (lastOpen <= 0L || now >= lastOpen) return null
+        val back = lastOpen - now
+        // every timestamp was written by the clock as it read before it moved, so it moves back by
+        // the same amount the clock did: the time left is the difference between two of them and
+        // does not change. A timer that this puts before the epoch had already run out.
+        for (st in s.locations.values) {
+            if (!st.owned) continue
+            for (slot in st.slots) {
+                if (slot.start > 0L) slot.start = max(1L, slot.start - back)
+                if (slot.autoUntil > 0L) slot.autoUntil = max(0L, slot.autoUntil - back)
+            }
+        }
+        for (b in s.boostSlots) {
+            if (b.startedAt > 0L) b.startedAt = max(0L, b.startedAt - back)
+            if (b.expiresAt > 0L) b.expiresAt = max(0L, b.expiresAt - back)
+        }
+        if (s.chestAt > 0L) s.chestAt = max(0L, s.chestAt - back)
+        if (s.hourStartMs > 0L) s.hourStartMs = max(0L, s.hourStartMs - back)
+        // a day the wrong clock already claimed is not a day he has had: the gift stays waiting
+        val today = now / 86_400_000L
+        var giftKept = false
+        if (s.princessLastGiftDay > 0L && s.princessLastGiftDay >= today) {
+            s.princessLastGiftDay = today - 1
+            giftKept = true
+        }
+        val moved = Durations.until(back)
+        return if (giftKept) {
+            Texts.s(R.string.clock_moved_gift, moved)
+        } else {
+            Texts.s(R.string.clock_moved, moved)
+        }
+    }
+
     fun automate(s: GameState, name: String, slotIndex: Int, now: Long): Msg {
         val st = s.loc(name)
         val slot = st.slots.getOrNull(slotIndex) ?: return Msg(R.string.no_such_slot, sound = "error")
@@ -1186,12 +1479,15 @@ object Engine {
         if (n <= 0) return Msg(R.string.nothing_to_sell, listOf(p.display), "error")
         val unit = s.salePrice(p)
         s.storage[productId] = have - n
-        s.gold += unit * n
+        val paid = unit * n
+        s.gold += paid
         s.sold[productId] = (s.sold[productId] ?: 0L) + n
+        Records.noteIncome(s, paid)
+        Records.noteSale(s, paid)
         // the gold it paid is kept as it was paid, not worked out again on the way back: a price
         // that moves in between would otherwise make the undo pay a different number
-        s.lastSale = LastSale(listOf(productId to n), unit * n)
-        return Msg(R.string.sold, listOf(n, p.display, fmt(unit * n)), "selling_goods", keepsLastSale = true)
+        s.lastSale = LastSale(listOf(productId to n), paid)
+        return Msg(R.string.sold, listOf(n, p.display, fmt(paid)), "selling_goods", keepsLastSale = true)
     }
 
     /** what selling the whole storage would fetch right now, so the city can say it before he commits */
@@ -1223,6 +1519,8 @@ object Engine {
         }
         if (lines.isEmpty()) return Msg(R.string.storage_empty, sound = "error")
         s.lastSale = LastSale(taken, total)
+        Records.noteIncome(s, total)
+        Records.noteSale(s, total)
         return Msg(
             R.string.sold_all,
             listOf(lines.joinToString(Texts.s(R.string.list_separator)), fmt(total)),
@@ -1452,6 +1750,7 @@ object Engine {
         val doublesBagOfGold = q.taskType == "MinMoneyInBank" && q.rewardType == "InstantMoney"
         if (q.rewardType == "InstantMoney" && !doublesBagOfGold) {
             s.gold += q.rewardValue
+            Records.noteIncome(s, q.rewardValue.toLong())
             extra = fmt(q.rewardValue.toLong())
         }
         return when {
@@ -1584,6 +1883,7 @@ object Engine {
         s.princessFavour = min(Tuning.PRINCESS_FAVOUR_MAX, s.princessFavour + Tuning.PRINCESS_FAVOUR_PER_GIFT)
         s.princessLastGiftDay = today
         s.gold += gift
+        Records.noteIncome(s, gift)
         return Msg(R.string.princess_gift, listOf(fmt(gift), s.princessFavour), "gem")
     }
 
@@ -1806,7 +2106,10 @@ object Engine {
                 s.invalidateSums()
             }
         }
-        if (gained > 0) s.gold += gained
+        if (gained > 0) {
+            s.gold += gained
+            Records.noteIncome(s, gained)
+        }
         return gained
     }
 
@@ -1837,6 +2140,7 @@ object Engine {
         if (!chestAvailable(s, now)) return Msg(R.string.no_chest, sound = "error")
         val gold = chestValue(s)
         s.gold += gold
+        Records.noteIncome(s, gold)
         s.chestsOpened++
         scheduleChest(s, now)
         return Msg(R.string.chest_found, listOf(fmt(gold)), "open_chest")

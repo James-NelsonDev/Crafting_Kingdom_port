@@ -462,4 +462,24 @@
     <string name="nav_help">Bantuan, cara bergerak dan isi setiap layar</string>
     <string name="import_newer">Simpanan itu berasal dari versi %1$d permainan, lebih baru dari versi ini. Simpanan tidak dimuat, dan tidak ada yang diubah.</string>
     <string name="away_store_full">gudang penuh, jadi produksi berhenti</string>
+    <!-- ===== round six: what the engine says about a stopped factory ===== -->
+    <string name="slot_idle_needs_named">Slot %1$d, %2$s, menganggur. Butuh %3$d %4$s dan kamu punya %5$d</string>
+    <string name="blocked_store_full">Tidak ada yang diproduksi: gudang penuh. Jual sesuatu di kota dan pabrik mulai lagi.</string>
+    <string name="blocked_head">Tidak ada yang diproduksi: %1$s.</string>
+    <string name="blocked_short_one">1 slot kekurangan bahan</string>
+    <string name="blocked_short_many">%1$d slot kekurangan bahan</string>
+    <string name="blocked_no_good_one">1 slot belum memilih barang</string>
+    <string name="blocked_no_good_many">%1$d slot belum memilih barang</string>
+    <string name="blocked_automation_one">otomatis di 1 slot sudah habis</string>
+    <string name="blocked_automation_many">otomatis di %1$d slot sudah habis</string>
+    <string name="blocked_waiting_one">1 slot menunggu untuk dimulai</string>
+    <string name="blocked_waiting_many">%1$d slot menunggu untuk dimulai</string>
+    <string name="blocked_act_start">Mulai satu slot di situs untuk memulai lagi.</string>
+    <string name="blocked_act_automation">Nyalakan lagi otomatis di sebuah situs untuk memulai lagi.</string>
+    <string name="clock_moved">Jam ponsel mundur %1$s. Semua penghitung tetap membawa sisa waktunya.</string>
+    <string name="clock_moved_gift">Jam ponsel mundur %1$s. Semua penghitung tetap membawa sisa waktunya, dan hadiah hari ini masih menunggu.</string>
+    <string name="house_store_cleared">Gudang hampir penuh, jadi semua kecuali yang dibutuhkan perkebunan dijual seharga %1$s emas.</string>
+    <string name="record_hour">Rekor baru: %1$s emas dalam satu jam.</string>
+    <string name="record_sale">Rekor baru: %1$s emas dari satu penjualan.</string>
+    <string name="record_held">Rekor baru: %1$s barang di gudang sekaligus.</string>
 </resources>

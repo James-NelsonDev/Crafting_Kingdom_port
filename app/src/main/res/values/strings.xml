@@ -501,4 +501,24 @@
     <string name="nav_help">Help, how to move and what each screen holds</string>
     <string name="import_newer">That save comes from version %1$d of the game, which is newer than this one. It was not loaded, and nothing was changed.</string>
     <string name="away_store_full">the store is full, so production has stopped</string>
+    <!-- ===== round six: what the engine says about a stopped factory ===== -->
+    <string name="slot_idle_needs_named">Slot %1$d, %2$s, idle. It needs %3$d %4$s and you have %5$d</string>
+    <string name="blocked_store_full">Nothing is producing: the store is full. Sell something in the city and the factory starts again.</string>
+    <string name="blocked_head">Nothing is producing: %1$s.</string>
+    <string name="blocked_short_one">1 slot is short of ingredients</string>
+    <string name="blocked_short_many">%1$d slots are short of ingredients</string>
+    <string name="blocked_no_good_one">1 slot has no good chosen</string>
+    <string name="blocked_no_good_many">%1$d slots have no good chosen</string>
+    <string name="blocked_automation_one">the automation on 1 slot has run out</string>
+    <string name="blocked_automation_many">the automation on %1$d slots has run out</string>
+    <string name="blocked_waiting_one">1 slot is waiting to be started</string>
+    <string name="blocked_waiting_many">%1$d slots are waiting to be started</string>
+    <string name="blocked_act_start">Start a slot on a site to begin again.</string>
+    <string name="blocked_act_automation">Restart the automation on a site to begin again.</string>
+    <string name="clock_moved">The phone's clock moved back by %1$s. Every timer kept the time it had left.</string>
+    <string name="clock_moved_gift">The phone's clock moved back by %1$s. Every timer kept the time it had left, and today's gift is still waiting.</string>
+    <string name="house_store_cleared">The store was nearly full, so everything but what the estate is waiting for was sold for %1$s gold.</string>
+    <string name="record_hour">A new record: %1$s gold earned in one hour.</string>
+    <string name="record_sale">A new record: %1$s gold from one sale.</string>
+    <string name="record_held">A new record: %1$s goods in the store at once.</string>
 </resources>

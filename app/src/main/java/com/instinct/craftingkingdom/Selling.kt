@@ -85,6 +85,9 @@ object Selling {
         }
         if (!soldSomething) return Msg(R.string.sell_all_but_estate_none, sound = "error")
         s.lastSale = LastSale(taken, s.gold - before)
+        // the whole tap is one sale for the record too: a stack at a time would make the biggest
+        // sale the biggest stack rather than the sale he actually made
+        Records.noteSale(s, s.gold - before)
         return Msg(
             R.string.sell_all_but_estate_done,
             listOf(Engine.fmt(s.gold - before)),
