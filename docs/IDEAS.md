@@ -49,10 +49,14 @@ Append one table per lens, or one table per round in the same shape as the table
 - Round two: five lenses, 49 ideas, built at `4f612f2`, which is 0.9.23, the build he confirmed.
 - Round three: no new lens. Six rows round two left queued, built at `924e2f3` (0.9.24).
 - Round four: no new lens. Five rows round two left queued, built at `4e1f6d7` (0.9.25), plus one row this ledger never had, `R4-F1`.
-- Round five: five lenses, 35 ideas, reported 23 Dec 2026 against `badfc0b` (0.9.25).
-- Totals: 135 ideas recorded. 40 built, 79 queued, 16 rejected, 0 below the 7.5 floor as a whole idea.
+- Round five: five lenses, 35 ideas, reported 23 Dec 2026 against `badfc0b` (0.9.25) and built at
+  `f9eacc6` and `c0b6a0e`, shipped as 0.9.26 on 23 Dec 2026.
+- Totals: 136 rows recorded. 48 built, 72 queued, 16 rejected, 0 below the 7.5 floor as a whole
+  idea. The 48 is 47 ideas built plus one defect fixed rather than proposed (`R5-X1`).
 
-Rounds three and four were carry-over rounds, not lens rounds: each took rows an earlier round had already written and left queued. That is why the ledger names no lens for them and why the lenses spent after four rounds are still the ten from rounds one and two.
+Rounds three and four were carry-over rounds, not lens rounds: each took rows an earlier round had already written and left queued. That is why the ledger names no lens for them and why the lenses spent after four rounds were still the ten from rounds one and two.
+
+Round five was a lens round again and spent five more, so fifteen lenses are spent in all and round six must not reuse any of them. The fifteen, in order: accessibility, economy, technical quality, retention, content (round one); long-term economy, speed and responsiveness, untouched screens, new-player onboarding, audio and sound (round two); reversibility, decision support, the game outside the app, tempo, records and recognition (round five).
 
 Two built features were sent back by the round one panel and came out again (see R1-A1). Round one's CHANGELOG has no entry for its own build; the round one work is read from the 23 commits between `7100102` and `eea23ce`, which is what the `built` column cites.
 
@@ -263,9 +267,15 @@ Neither round ran a brainstorm. Round three was cut from the untouched-screens a
 
 `R4-F1` is the one row this ledger did not already hold. Round four's engine item gave one free slot per estate level from 21, and no screen let him place one, so the reward could be announced and never spent. The screens coder added a row to each site's own screen rather than a site picker, and it is recorded here so no later round proposes it as new.
 
+### A defect fixed in 0.9.26, not an idea
+
+| Ledger id | What was wrong | Fix |
+|---|---|---|
+| R5-X1 | Three list separators ended in a space, and Android's resource compiler trims a trailing space from a string resource, so the space was already gone in every shipped build: 0.9.25's compiled `list_separator` is a bare comma in both languages. English lists ran together ("100 in the store, worth 100,1 still automated"), and in Indonesian it was worse because a comma is the decimal mark, so a clause ending on a number read as a different number ("bernilai 100,1 masih otomatis"). The other two were `chain_separator` and `chain_item_separator` in `strings_screens.xml`, which is why every codex recipe chain read "Flour, thenDough, thenBread". | Fixed in 0.9.26 (`d8fd0c7` for `list_separator`, and the two chain separators in the release commit `b1e1b09`). All four now write the space as `\u0020`, which survives compilation; the shipped artifact reads ", ", ", then ", ", lalu " and "; ". Any future string that starts or ends in whitespace has the same trap and needs the same escape, and the check is a dump of the compiled resources rather than the XML. |
+
 ## Round five - 23 Dec 2026
 
-Five lenses, 35 ideas, reported against `badfc0b` (0.9.25). None of these five lenses is one of the ten spent in rounds one and two, and no row here repeats a row above.
+Five lenses, 35 ideas, reported against `badfc0b` (0.9.25) and shipped in 0.9.26 at `b1e1b09`. None of these five lenses is one of the ten spent in rounds one and two, and no row here repeats a row above. Seven of the rows were built this round, one defect that had no row was fixed beside them (`R5-X1`), and three rows are carried into round six.
 
 The five were chosen for what the game still does not have: it never lets him take anything back, it never compares two options at the moment he has to choose, its one surface outside the app is a notification he cannot act on, it never says when something will happen, and it never marks what he has done.
 
@@ -273,8 +283,8 @@ The five were chosen for what the game still does not have: it never lets him ta
 
 | Id | Lens | Round | Idea | What it is | Status | Where it stands |
 |---|---|---|---|---|---|---|
-| R5-V1 | Reversibility | 5 | Undo the last sale | A stack row sells the whole stack on one tap with no buy-back, so one mis-tap on the city screen costs an hour of production and there is nothing to press afterwards. | queued | round five, brief `V1`: the engine keeps the last sale in memory and the city offers one row that puts the goods back and takes the gold back, until anything else moves money. Deliberately not in the save: an undo that survives closing the app is not an undo. |
-| R5-V2 | Reversibility | 5 | One guard for every purchase over a tenth of his purse | Only a site and an ascension take two taps. A storage extension, a boost and the estate's gold route all spend on one tap, and the extension climbs 1.5 times a step, so the purchase that costs most later is the one with no guard at all. | queued | round five, brief `V2`: one rule, price at least a tenth of his gold and at least 1,000 gold takes two taps, reusing the `SiteGuard` shape. The floor is what keeps the first 300 gold storage extension at one tap. |
+| R5-V1 | Reversibility | 5 | Undo the last sale | A stack row sells the whole stack on one tap with no buy-back, so one mis-tap on the city screen costs an hour of production and there is nothing to press afterwards. | built | Built in 0.9.26 (`616d4e0`, `bb35c11`, `11fae7d`, merged in `c0b6a0e`). The engine keeps the last sale in memory and the city offers one row under the selling rows that puts the goods back and takes back exactly the gold that was paid. Any other action clears it, so a sale that opened a ladder step cannot be undone after the step paid. Deliberately not in the save. |
+| R5-V2 | Reversibility | 5 | One guard for every purchase over a tenth of his purse | Only a site and an ascension take two taps. A storage extension, a boost and the estate's gold route all spend on one tap, and the extension climbs 1.5 times a step, so the purchase that costs most later is the one with no guard at all. | built | Built in 0.9.26 (`30f6bf5`, `d8fd0c7`, merged in `c0b6a0e`). One rule, price at least a tenth of his gold and at least 1,000 gold takes two taps, and it now covers the site, the storage extension, the estate gold route, the boosts and a slot purchase. A purchase he cannot afford is never armed, so the existing refusal is still the first answer, and leaving the screen disarms it. The floor keeps the first 300 gold extension at one tap. |
 | R5-V3 | Reversibility | 5 | Undo a mistaken estate build | A level eats the goods it asks for and cannot be taken back, and from level 21 its free slot goes with it. | queued | later round: it has to put back a level, a free slot and the goods together, which is more than the contained change `V1` is. |
 | R5-V4 | Reversibility | 5 | A five-line record of what he just did | A mis-heard line is gone once the message row is overwritten, and nothing says what he did a minute ago or what it cost. | queued | later round. Close to R1-A2, which is a buffer of what the game said; this is what he did, which is what he needs after a double tap. |
 | R5-V5 | Reversibility | 5 | Undo a reroll | A reroll spends gold and changes the product the quest asks for, and neither can be put back. | rejected | A refund plus a restore is a free re-draw of a quest he pays to reroll, and the reroll price is his (crafting-kingdom-remove-gems). The claim-reroll-leave trick he kept on purpose is a different one and does not need this. |
@@ -286,9 +296,9 @@ The five were chosen for what the game still does not have: it never lets him ta
 
 | Id | Lens | Round | Idea | What it is | Status | Where it stands |
 |---|---|---|---|---|---|---|
-| R5-D1 | Decision support | 5 | The picker compares the candidate with what the slot makes now | The picker says what a product needs and whether the slot can run it, never whether it pays better than the product already in that slot, which is the only question he is being asked. | queued | round five, brief `D1`: a rate per product in gold a minute before ingredients, and one clause on each pick row comparing it with the slot's own product. |
-| R5-D2 | Decision support | 5 | The map says what a site costs in hours of his own income | The Jeweler is 30,000,000 gold and the game attaches no scale to it, so he cannot tell a big purchase from an impossible one. | queued | round five, brief `D2`: the site row adds about N hours of what the factory earns, from the same rate model, and says nothing when the factory earns nothing. |
-| R5-D3 | Decision support | 5 | The boosts screen says which of the twenty would change nothing today | Every boost says what it does and what it costs, and none says that a production boost for a good he does not make, or a site boost for a site he does not own, would do nothing at all. | queued | round five, brief `D3`: a marker on the row from the boost's own affected product or site against what he owns. No new numbers. |
+| R5-D1 | Decision support | 5 | The picker compares the candidate with what the slot makes now | The picker says what a product needs and whether the slot can run it, never whether it pays better than the product already in that slot, which is the only question he is being asked. | built | Built in 0.9.26 (`bd57a41` the rate model, `b455845` its words, `6f9abd5` the row, merged in `f9eacc6`). Each pick row now says more, less or the same as the product the slot holds, with the rate in gold a minute. |
+| R5-D2 | Decision support | 5 | The map says what a site costs in hours of his own income | The Jeweler is 30,000,000 gold and the game attaches no scale to it, so he cannot tell a big purchase from an impossible one. | built | Built in 0.9.26 (`bd57a41`, `6f9abd5`, merged in `f9eacc6`). The site row adds about N hours of what the factory earns, and says nothing when the factory earns nothing. |
+| R5-D3 | Decision support | 5 | The boosts screen says which of the twenty would change nothing today | Every boost says what it does and what it costs, and none says that a production boost for a good he does not make, or a site boost for a site he does not own, would do nothing at all. | built | Built in 0.9.26 (`6f9abd5`, merged in `f9eacc6`). The boost row says "Would change nothing today" from the boost's own affected product or site against what he owns, and says nothing when the boost would do something. No new numbers. |
 | R5-D4 | Decision support | 5 | The city says which good to sell first when the store is nearly full | Selling one stack frees room for the next cycle, and the order is a multiplication he does in his head. | queued | later round: it is a decision he only has when the store is tight, and sell everything answers it in one tap the rest of the time. |
 | R5-D5 | Decision support | 5 | The castle names the one quest closest to done | The board becomes a target instead of a browse. | rejected | Duplicate: R1-R5 (queued) is the same idea and owns it. |
 | R5-D6 | Decision support | 5 | A side-by-side compare of two goods in the codex | Two goods put against each other on one row. | rejected | The codex is a reference he reads, not a place he decides anything; the picker is where the choice is made. |
@@ -299,8 +309,8 @@ The five were chosen for what the game still does not have: it never lets him ta
 
 | Id | Lens | Round | Idea | What it is | Status | Where it stands |
 |---|---|---|---|---|---|---|
-| R5-N1 | The game outside the app | 5 | The alert can do the thing it is about | The alert says the store is full, and then he has to open the app, go to the city and find the row, while the notification already in his hand offers him nothing. | queued | round five, brief `N1`: an action on the alert that opens the app and does it on the way in (sell everything, or restart every automation), so there is still one writer of the save. |
-| R5-N2 | The game outside the app | 5 | The permanent notification says where he stands | The one line always in the shade is a fixed sentence, so the surface he meets most says nothing about the game. | queued | round five, brief `N2`: the service already reads the save every minute, so the persistent line carries the store, the automations running and the next finish. |
+| R5-N1 | The game outside the app | 5 | The alert can do the thing it is about | The alert says the store is full, and then he has to open the app, go to the city and find the row, while the notification already in his hand offers him nothing. | queued | carried into round six, brief `N1`: an action on the alert that opens the app and does it on the way in (sell everything, or restart every automation), so there is still one writer of the save. |
+| R5-N2 | The game outside the app | 5 | The permanent notification says where he stands | The one line always in the shade is a fixed sentence, so the surface he meets most says nothing about the game. | queued | carried into round six, brief `N2`: the service already reads the save every minute, so the persistent line carries the store, the automations running and the next finish. |
 | R5-N3 | The game outside the app | 5 | An alert that repeats while the problem lasts, then stops | One notification per change, so a missed alert is the only one he gets. | queued | later round: `FullStore` repeats inside the app and the notification does not repeat at all. |
 | R5-N4 | The game outside the app | 5 | Quiet hours for notifications | He plays at night and the service alerts whenever the store fills. | queued | later round: a window in Options that the service honours. |
 | R5-N5 | The game outside the app | 5 | A morning line in the notification, before he opens anything | What happened overnight, said without opening the game. | queued | later round: the away report only exists once the app is open. |
@@ -311,8 +321,8 @@ The five were chosen for what the game still does not have: it never lets him ta
 
 | Id | Lens | Round | Idea | What it is | Status | Where it stands |
 |---|---|---|---|---|---|---|
-| R5-P1 | Tempo | 5 | The store row says when it will be full | A full store stops every slot in the game at once and nothing says it is coming; he finds out when production stops. | queued | round five, brief `P1`: the store row on the city screen adds full in about N minutes, from the units the producing slots are turning out, and says nothing when nothing is producing. |
-| R5-P2 | Tempo | 5 | The away report ends with the two times that matter | The report says what happened while he was away and never when to come back, which is the only decision he has at that moment. | queued | round five, brief `P2`: the report closes with the store filling and the first automation ending, whichever exist, and the clause is dropped when neither does. |
+| R5-P1 | Tempo | 5 | The store row says when it will be full | A full store stops every slot in the game at once and nothing says it is coming; he finds out when production stops. | built | Built in 0.9.26 (`309df07`, merged in `f9eacc6`). The city's store row adds full in about N, from the units the producing slots are turning out, and drops the clause when nothing is producing. |
+| R5-P2 | Tempo | 5 | The away report ends with the two times that matter | The report says what happened while he was away and never when to come back, which is the only decision he has at that moment. | built | Built in 0.9.26 (`309df07`, merged in `f9eacc6`). The report closes with the store filling and the first automation ending, whichever exist, and the sentence ends where it always did when neither does. |
 | R5-P3 | Tempo | 5 | The estate says how long the level's goods are away | A level's goods can be an hour or a day of production and nothing says which. | queued | later round: it needs the same rate model, and the estate screen already carries six goods at the deep levels. |
 | R5-P4 | Tempo | 5 | Every quest row says how long the step is away | Each step could carry its own estimate. | rejected | 65 rows of estimates is noise, and R1-R5 (queued) already picks the one that matters. |
 | R5-P5 | Tempo | 5 | The chest row says when the next chest is due | The chest row could name the next one. | rejected | The window is random by design, 3 to 8 minutes in `Tuning`, so any number would be a guess dressed as a fact. |
@@ -323,15 +333,19 @@ The five were chosen for what the game still does not have: it never lets him ta
 
 | Id | Lens | Round | Idea | What it is | Status | Where it stands |
 |---|---|---|---|---|---|---|
-| R5-G1 | Records and recognition | 5 | Records on the statistics screen, and one line when he beats one | The statistics screen reports totals and no bests, so nothing marks the hour he did better than any hour before, and nothing tells him when a change he made helped. | queued | round five, brief `G1`: three records, best hour, biggest single sale and most goods held, kept in the save with a migration, shown on the statistics screen and said once when one is beaten. The panel should hold it to the bar: a record that changes nothing he knows is decoration. |
+| R5-G1 | Records and recognition | 5 | Records on the statistics screen, and one line when he beats one | The statistics screen reports totals and no bests, so nothing marks the hour he did better than any hour before, and nothing tells him when a change he made helped. | queued | carried into round six, brief `G1`: three records, best hour, biggest single sale and most goods held, kept in the save with a migration, shown on the statistics screen and said once when one is beaten. The panel should hold it to the bar: a record that changes nothing he knows is decoration. |
 | R5-G2 | Records and recognition | 5 | Firsts: one line the first time each big thing happens | The first chest, the first estate level, the first ascension pass unremarked. | queued | later round: R2-O1's six-step ladder should own the first session, and firsts belong after it is finished. |
 | R5-G3 | Records and recognition | 5 | This round against the last | The statistics screen compares this round with the one before it. | rejected | It needs a per-round history the save does not keep, and comparing two runs of different lengths says little. |
 | R5-G4 | Records and recognition | 5 | A milestone ladder with no reward | Milestones named as they pass. | rejected | It only adds a number. |
 | R5-G5 | Records and recognition | 5 | How long he has played this round, on the away report | The report says how long this round has been going. | rejected | The statistics screen already says it. |
 
-## What round five is building
+## What round five built
 
-Ten rows, and four of them rest on one piece of work: a rate model that says what a product, a slot or the whole factory earns a minute. Build that first, in one new file beside `Durations.kt`, and `D1`, `D2`, `P1` and `P2` each become a clause on a row that already exists.
+Ten rows were briefed and seven shipped in 0.9.26. Four of them rested on one piece of work, a rate
+model that says what a product, a slot or the whole factory earns a minute: it landed first in
+`Rates.kt` with `RateWords.kt` beside it, and `D1`, `D2`, `P1` and `P2` each became a clause on a row
+that already existed. `N1`, `N2` and `G1` were not built and are carried into round six, still
+queued.
 
 | Brief id | Ledger id | Idea | Where it lands | Work | How a tester proves it without sight |
 |---|---|---|---|---|---|
@@ -346,7 +360,9 @@ Ten rows, and four of them rest on one piece of work: a rate model that says wha
 | N2 | R5-N2 | The permanent notification says where he stands | `WatchService.kt` (`persistent()` reads what `checkOnce` already parses), both `strings.xml` | service | Read the shade with TalkBack: the permanent line says the store, the automations running and the next finish, and it changes when the store does. |
 | G1 | R5-G1 | Records on the statistics screen, and one line when he beats one | `Game.kt` (`GameState` fields, `tick`, `SAVE_VERSION` 5 with a migration), `StatisticsScreen.kt`, `Notices.kt` or the action that sets it, both `strings.xml` | engine, screen and save | Play an hour that beats the last one and hear the line once; open Statistics and hear all three records; open a 0.9.25 save and see the records start at zero without the save being refused. |
 
-The rest of round five is queued for a round after this one:
+Carried into round six, still queued: R5-N1, R5-N2, R5-G1.
+
+The rest of round five is queued for a round after that:
 
 - Reversibility: R5-V3, R5-V4
 - Decision support: R5-D4, R5-D7
