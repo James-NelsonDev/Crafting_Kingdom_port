@@ -36,7 +36,7 @@ class VersionRowTest {
     @Test
     fun theBuildIsTheOneBeingReleased() {
         val gradle = File("build.gradle.kts").readText()
-        assertTrue("the version name is not the one being cut", gradle.contains("versionName = \"0.9.29\""))
-        assertTrue("the version code was not raised", gradle.contains("versionCode = 19"))
+        assertTrue("the version name is not the one being cut", gradle.contains("versionName = \"0.9.30\""))
+        assertTrue("the version code was not raised", gradle.contains("versionCode = 20"))
     }
 }

@@ -13,6 +13,31 @@ gradle-8.7-bin.zip.
 
 Output: app/build/outputs/apk/debug/app-debug.apk
 
+## 0.9.30 - round nine
+
+- The last ten things the game said are kept, and Options has a Messages row that opens them: "Say
+  that again" says the last line in full, the where-you-are hint sits under it, and every line is a
+  row he can walk back through. Before this a message lived in one row at the top of the screen and
+  nowhere else, so a sale total he half heard was gone.
+- Selling four stacks or more, and a full store holding four or more, is said as the total, the
+  number of goods and the biggest one or two. The row keeps every stack. Three stacks or fewer are
+  said in full, because there is nothing to shorten.
+- The estate counts its levels one way. The header said level 0 of 40 over a row that said level 1,
+  and the map said the same wrong number; both now say the level he is on.
+- The codex quotes the next slot's automation price rather than the first slot's, which is the price
+  of a slot he has probably already automated.
+- A stalled slot's refusal names the ingredient and both counts, the way the row he tapped already
+  did, instead of "Not enough ingredients for Barrel".
+- A full set of boost slots says when the first one frees rather than only that they are all busy.
+- The map ends with one row that answers what eight site visits did: how many slots are producing
+  and what lands next. It is the last row on the map on purpose, so not one of the eight site rows
+  he taps by position moves.
+- The city, when the store is nearly full, names the good to sell first and what that stack is
+  worth. It sits after every selling row, so the taps he makes by position have not moved.
+- The princess's gift says the hour it resets in his own clock, on the row that takes it, on the row
+  that says it is taken, and in her refusal. "Come back after midnight UTC" was a timezone sum
+  handed to him.
+
 ## 0.9.29 - round eight
 
 - A big recipe now asks twice. The Reliquary at 1,920,000,000 gold, and every recipe worth a tenth
