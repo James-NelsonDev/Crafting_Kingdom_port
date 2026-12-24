@@ -91,17 +91,17 @@ class RoundNineAnswersTest {
     }
 
     @Test
-    fun theRowSitsBelowEveryRowHeNavigatesBy() {
+    fun theRowSitsLastSoNoSiteRowMoves() {
+        // the placement is the point: he walks the map by position, so a row above the sites would
+        // move all eight of them down by one whenever something is producing
         val s = site(2)
         produce(s, 0, "Logs", 40)
         val texts = mapTexts(s)
         val row = texts.indexOfFirst { it.contains(mapRowMark) }
-        val options = texts.indexOf(Texts.s(R.string.nav_options))
-        val city = texts.indexOf(Texts.s(R.string.nav_city))
-        val help = texts.indexOf(Texts.s(R.string.nav_help))
-        assertTrue("the row is above Options: $texts", row > options)
-        assertTrue("the row is above City", row > city)
-        assertTrue("the row is above Help", row > help)
+        val lastSite = texts.indexOfLast { it.startsWith(Data.siteName(mapOrder().last())) }
+        assertTrue("the row is not on the map: $texts", row >= 0)
+        assertTrue("the row is not after the last site: $texts", lastSite in 0 until row)
+        assertEquals("the row is not the last row on the map", texts.size - 1, row)
     }
 
     // ---- R5-D4: which good to sell first ----------------------------------------------------
