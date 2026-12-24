@@ -61,7 +61,15 @@ data class Msg(
      * standing. Every other action is said through this one object, so this is where the undo is
      * put out of reach without a second list of what counts as an action.
      */
-    val keepsLastSale: Boolean = false
+    val keepsLastSale: Boolean = false,
+    /**
+     * What is said out loud when it is not the whole line. Only the two lines that read out the
+     * store use it: the row keeps every stack and the ear gets the total and the biggest.
+     */
+    val spoken: String? = null
 ) {
     fun text(): String = Texts.s(id, *args.toTypedArray())
+
+    /** the words he hears: the short form when there is one, and the row's words otherwise */
+    fun spokenText(): String = spoken ?: text()
 }

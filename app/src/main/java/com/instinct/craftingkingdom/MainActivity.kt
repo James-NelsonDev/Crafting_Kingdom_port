@@ -460,6 +460,8 @@ sealed class Screen {
     object Options : Screen()
     /** the copies of the save, and going back to one of them */
     object Restore : Screen()
+    /** the last ten things the game said, and the row that says the last one again */
+    object Messages : Screen()
     /** a save from a newer build is on the phone: he chooses what happens next, nothing is written */
     object NewerSave : Screen()
     object Codex : Screen()
@@ -551,6 +553,9 @@ fun App(
         if (text.isBlank()) return
         // the row keeps the whole line; only what is said out loud may be shorter than it
         announcement = text
+        // and every line that is said can be heard again: the buffer is the only place the words
+        // survive once the next message overwrites the row
+        Messages.note(text, spoken, System.currentTimeMillis())
         lastSaid.at = System.currentTimeMillis()
         // the announcement goes out whenever any accessibility service is listening
         announcer.announce(spoken)
@@ -566,16 +571,21 @@ fun App(
     // drops a line that is still waiting, because by then it is out of date.
     var routine by remember { mutableStateOf<String?>(null) }
 
-    fun say(text: String, urgency: Urgency = Urgency.NOW) {
+    /** the words a held line is said in, when they are not the row's own */
+    var routineSpoken by remember { mutableStateOf<String?>(null) }
+
+    fun say(text: String, urgency: Urgency = Urgency.NOW, spoken: String? = null) {
         if (text.isBlank()) return
         if (urgency == Urgency.LATER) {
             // it lands in the row now, even if something he does drops it before it is spoken
             announcement = text
             routine = text
+            routineSpoken = spoken
             return
         }
         routine = null
-        speakNow(text)
+        routineSpoken = null
+        speakNow(text, spoken ?: text)
     }
 
     // The moment the headphones come out the game goes quiet, and this is the only word it says
@@ -594,8 +604,10 @@ fun App(
         val wait = Announcement.holdMs(Urgency.LATER, System.currentTimeMillis() - lastTapAt)
         if (wait > 0L) delay(wait)
         if (routine == held) {
+            val spoken = routineSpoken
             routine = null
-            speakNow(held, Announcement.cap(held))
+            routineSpoken = null
+            speakNow(held, spoken ?: Announcement.cap(held))
         }
     }
 
@@ -633,7 +645,7 @@ fun App(
     /** the engine says what happened and which sound belongs to it; nothing is guessed from words */
     fun act(result: Msg) {
         val text = result.text()
-        say(text, result.urgency)
+        say(text, result.urgency, result.spoken)
         // a sale stays takeable-back until he does something else; the sale itself and the undo
         // are the only two answers that leave the record standing
         Engine.clearLastSaleUnless(state, result.keepsLastSale)
@@ -847,12 +859,11 @@ fun App(
                 persist()
                 if (r != null) {
                     // a quiet tick has nothing to say: automation finishing a cycle is not news
-                    val spoken = r.message?.text()
-                    if (spoken != null) say(spoken, r.message.urgency)
+                    if (r.message != null) say(r.message.text(), r.message.urgency, r.message.spoken)
                     // a rule sale and a finished cycle can land in the same second, so both are
                     // said: the rule's line is a routine one, so it waits instead of cutting off
                     // the line just said
-                    r.houseRule?.let { say(it.text(), it.urgency) }
+                    r.houseRule?.let { say(it.text(), it.urgency, it.spoken) }
                     // a slot finishing on the site he is looking at says so
                     val finishedHere = (stack.last() as? Screen.Location)?.let { site ->
                         r.slots.any { it.first == site.name }
@@ -971,6 +982,7 @@ fun App(
             exportSave = ::exportSave,
             importSave = ::importSave,
             restore = RestoreNav(restoreCopies, restoreArmed, restoreLocale, ::restoreTap, ::restoreCancel),
+            repeatLine = { say(it) },
             exportProblem = ::exportProblem,
             applyVolumes = { sound.applyVolumes() },
             previewSound = { sound.play("click") },
@@ -1909,7 +1921,8 @@ fun buildItems(
     spendTap: (String, Long, String, () -> Unit) -> Unit = { _, _, _, spend -> spend() },
     goodsArmed: Boolean = false,
     goodsTap: (Long, () -> Unit) -> Unit = { _, spend -> spend() },
-    restore: RestoreNav = RestoreNav()
+    restore: RestoreNav = RestoreNav(),
+    repeatLine: (String) -> Unit = {}
 ): List<Item> {
     val items = mutableListOf<Item>()
     val now = System.currentTimeMillis()
@@ -1964,6 +1977,13 @@ fun buildItems(
 
         is Screen.Princess -> items.addAll(princessRows(s, now, act, navigate))
 
+        is Screen.Messages -> items.addAll(
+            messageRows(
+                nudge = Onboarding.sentence(onboard, s),
+                repeat = repeatLine,
+                navigate = navigate
+            )
+        )
         is Screen.Restore -> items.addAll(
             restoreRows(
                 s = s,
@@ -2149,6 +2169,8 @@ fun buildItems(
             }
             // the copies of the save, one for each day he opened the game, and going back to one
             items.add(Item(Texts.s(R.string.options_restore_row)) { navigate(Screen.Restore) })
+            // what the game has said, reachable: the row at the top of the screen cannot be focused
+            items.add(Item(Texts.s(R.string.options_messages_row)) { navigate(Screen.Messages) })
             // which build he is running, so he never has to guess when reporting something
             val version = runCatching {
                 ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName

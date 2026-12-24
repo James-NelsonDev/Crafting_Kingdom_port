@@ -19,6 +19,7 @@
     <string name="choose_product_first">Pilih dulu produk untuk slot itu.</string>
     <string name="already_producing">Sudah memproduksi %1$s.</string>
     <string name="storage_full">Gudangmu penuh: %1$s. Jual sesuatu untuk membuat ruang.</string>
+    <string name="storage_full_short">Gudangmu penuh: %1$s, terbanyak %2$s. Jual sesuatu untuk membuat ruang.</string>
     <string name="not_enough_ingredients">Bahan untuk %1$s tidak cukup.</string>
     <string name="production_started">%1$s dimulai di slot %2$d, %3$d detik.</string>
     <string name="production_finished">Selesai memproduksi %1$s.</string>
@@ -28,6 +29,7 @@
     <string name="nothing_to_sell">Kamu tidak punya %1$s untuk dijual.</string>
     <string name="sold">Terjual %1$d %2$s seharga %3$s emas.</string>
     <string name="sold_all">%1$s terjual seharga %2$s emas.</string>
+    <string name="sold_all_short">%1$s terjual seharga %2$s emas. Yang terbanyak %3$s.</string>
     <string name="storage_empty">Gudangmu kosong.</string>
     <string name="storage_extension_costs">Perluasan gudang berharga %1$s emas. Kamu punya %2$s, kurang %3$s.</string>
     <string name="storage_now">Gudang sekarang menampung %1$s, bertambah %2$d setiap kali.</string>

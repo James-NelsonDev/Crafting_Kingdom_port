@@ -166,6 +166,9 @@ object HelpCoverage {
             R.string.codex_section_showing,
             R.string.codex_site_row
         ),
+        R.string.help_screen_messages to listOf(
+            R.string.messages_repeat
+        ),
         R.string.help_screen_restore to listOf(
             R.string.restore_copy,
             R.string.restore_cancel
@@ -195,6 +198,7 @@ object HelpCoverage {
             R.string.import_save_ask,
             R.string.import_save_cancel,
             R.string.options_restore_row,
+            R.string.options_messages_row,
             R.string.last_problem_none,
             R.string.last_problem_row,
             R.string.last_problem_export,

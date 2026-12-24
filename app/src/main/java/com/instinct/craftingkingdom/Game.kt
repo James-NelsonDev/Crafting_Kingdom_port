@@ -1323,7 +1323,7 @@ object Engine {
         val p = Data.product(slot.product) ?: return Msg(R.string.unknown_product, sound = "error")
         if (slot.producing) return Msg(R.string.already_producing, listOf(p.display), "error")
         if (s.storageUsed() >= s.storageCap) {
-            return Msg(R.string.storage_full, listOf(storageContents(s)), "error")
+            return Msg(R.string.storage_full, listOf(storageContents(s)), "error", spoken = storageFullSpoken(s))
         }
         if (!hasIngredients(s, p)) return Msg(R.string.not_enough_ingredients, listOf(p.display), "error")
         takeIngredients(s, p)
@@ -1409,7 +1409,12 @@ object Engine {
         s.storageFullNoted = full
         if (justFilled) {
             return TickResult(
-                Msg(R.string.storage_full, listOf(storageContents(s)), urgency = Urgency.LATER),
+                Msg(
+                    R.string.storage_full,
+                    listOf(storageContents(s)),
+                    urgency = Urgency.LATER,
+                    spoken = storageFullSpoken(s)
+                ),
                 emptyList(),
                 true,
                 finished
@@ -1648,7 +1653,17 @@ object Engine {
             R.string.sold_all,
             listOf(lines.joinToString(Texts.s(R.string.list_separator)), fmt(total)),
             "selling_goods",
-            keepsLastSale = true
+            keepsLastSale = true,
+            // four stacks or more is a list he has to sit through: the row keeps all of them and
+            // the ear gets the total, the number of stacks and the two biggest
+            spoken = if (taken.size > 3) {
+                Texts.s(
+                    R.string.sold_all_short,
+                    Counts.goods(taken.size),
+                    fmt(total),
+                    biggestStacks(taken, 2)
+                )
+            } else null
         )
     }
 
@@ -1927,6 +1942,26 @@ object Engine {
      * What is in the store, in the order the city lists it, so a full store says what to sell
      * rather than only that it is full.
      */
+    /**
+     * The biggest few stacks, in the words the rows use, biggest first.
+     *
+     * Only ever used to shorten what is said: the row keeps the whole list, so nothing is lost by
+     * leaving the rest out of the sentence.
+     */
+    fun biggestStacks(taken: List<Pair<Int, Int>>, howMany: Int): String =
+        taken.sortedByDescending { it.second }.take(howMany).mapNotNull { (id, have) ->
+            Data.product(id)?.let { Texts.s(R.string.count_then_name, have, it.display) }
+        }.joinToString(Texts.s(R.string.list_separator))
+
+    /** what is said when the store fills up: the count and the biggest, or null when it is short */
+    fun storageFullSpoken(s: GameState): String? {
+        val stocked = stockedGoods(s)
+        if (stocked.size <= 3) return null
+        val biggest = biggestStacks(stocked, 1)
+        if (biggest.isEmpty()) return null
+        return Texts.s(R.string.storage_full_short, Counts.goods(stocked.size), biggest)
+    }
+
     fun storageContents(s: GameState): String =
         stockedGoods(s).mapNotNull { (id, have) ->
             Data.product(id)?.let { Texts.s(R.string.count_then_name, have, it.display) }
