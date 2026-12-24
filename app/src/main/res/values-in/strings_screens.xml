@@ -101,6 +101,7 @@
     <string name="help_screen_picker">Memilih produk. Setiap barang yang dibuat tempat itu, dengan harga, waktu, bahannya, dan apakah bisa jalan sekarang. Barang terkunci menyebut harga resepnya, dan memilihnya membeli resep itu.</string>
     <string name="help_screen_codex">Kodeks. Kolom di atas mencari barang dengan namanya. Di bawahnya ada bagiannya: setiap barang, tempat, peningkatan, tingkat perkebunan, dan rantai yang menyebut barang apa dibuat dari apa dan dipakai untuk apa.</string>
     <string name="help_screen_statistics">Statistik. Quest selesai dari seluruh tangga, barang yang dibuat dan terjual, emas terbanyak, rekor satu jam, satu penjualan, dan satu gudang, peti, peningkatan, ronde, dan waktu bermain.</string>
+    <string name="help_screen_restore">Salinan tersimpan. Satu diambil saat pertama kali kamu membuka game setiap hari, dan tujuh terakhir disimpan. Tiap salinan menyebut ronde, emas dan tingkat perkebunannya, dan kembali butuh dua ketuk: ketukan kedua membuang ronde yang sedang kamu jalani.</string>
     <string name="help_screen_help">Bantuan. Layar ini.</string>
     <string name="codex_chosen">%1$s, ditampilkan</string>
 

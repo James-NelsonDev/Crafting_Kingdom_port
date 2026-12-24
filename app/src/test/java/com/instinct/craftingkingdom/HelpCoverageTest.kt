@@ -172,6 +172,17 @@ class HelpCoverageTest {
             "codex find" to {
                 codexRows(s, CodexNav(query = { "Log" }), navigate = { })
             },
+            "restore" to {
+                restoreRows(
+                    s = s,
+                    copies = listOf(Engine.DailyCopy(java.io.File("save-2026-12-20.json"), "2026-12-20", round = 3, gold = 500_000L, estateLevel = 4)),
+                    armed = null,
+                    locale = java.util.Locale.ENGLISH,
+                    tap = { },
+                    cancel = { },
+                    navigate = { }
+                )
+            },
             "statistics" to { statisticsRows(s, s.bestGold, s.playMillis, navigate = { }) },
             "help" to { helpRows(navigate = { }) }
         )

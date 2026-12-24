@@ -13,6 +13,39 @@ gradle-8.7-bin.zip.
 
 Output: app/build/outputs/apk/debug/app-debug.apk
 
+## 0.9.29 - round eight
+
+- A big recipe now asks twice. The Reliquary at 1,920,000,000 gold, and every recipe worth a tenth
+  of his gold, used to open on one tap from the picker, because the picker called the engine
+  directly and the purchase guard never saw it. It goes through the same guard as the other big
+  spends, keyed by site and good.
+- The estate's goods route asks twice, like its gold route, and is measured by the level's own gold
+  price, so a small level still takes one tap.
+- A refusal says how much short he is. Every "costs" sentence ends with the subtraction done for
+  him, through one helper, so a refusal can never stop at "You have" again.
+- The top sell row says the estate is in it: "Sell everything for 360 gold, including what the
+  estate is waiting for", seventy characters rather than the ninety-three it first tried, and the
+  sale itself is untouched.
+- A count of one is one thing. Nine rows that wrote their own plural after a number now take their
+  noun from a plural resource, in both languages, so a fresh site says "1 slot" and not "1 slots".
+- A minute that has not run out is a minute. The rows that say how long an automation or a boost
+  has left rounded down, so a boost in its last minute said "0 minutes left" and one just inside its
+  second said "1 minutes left". They round up now, in one helper, and no other row divides by 60000.
+- The speakers are a negotiation. The game asks for the audio focus, gives it back, ducks rather
+  than pauses when TalkBack speaks (it speaks constantly, and a pause there would stutter his music
+  through every menu), pauses and hands the focus over on a permanent loss, and goes quiet when the
+  headphones come out. The cost: on a speakerphone call the music plays underneath at a fifth.
+- Saved copies, and going back to one. The first open of each day copies the save as the last build
+  left it, before anything reads or writes it, and the last seven are kept. A Restore screen under
+  Options says what each copy holds and what would go, and takes two taps.
+- The help screen names every row the screens build, and a test fails the build when a row has no
+  line here. The permanent notification's countdown settles at five minutes instead of counting
+  every minute down.
+
+Not proved without a phone: that a real day's first open makes a copy, that the seven-day trim
+behaves when the phone's date jumps forward, and that TalkBack reads the restore ask as one
+utterance.
+
 ## 0.9.28 - round seven
 
 - One name for the store. It was "storage" in the older lines and "the store" in the newer ones, and

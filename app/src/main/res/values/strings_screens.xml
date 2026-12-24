@@ -110,6 +110,7 @@
     <string name="help_screen_picker">Choosing a product. Every good the site makes, with its price, its time, what it needs and whether it would run now. A locked good says what its recipe costs, and choosing it buys the recipe.</string>
     <string name="help_screen_codex">The codex. A field at the top finds a good by name. Under it are the sections: every good, every site, every boost, every estate level, and the chains that say what each good is made from and what uses it.</string>
     <string name="help_screen_statistics">Statistics. Quests done out of the whole ladder, the goods you have made and sold, your best gold, the records for one hour, one sale and one store, chests, boosts, the round and the time you have played.</string>
+    <string name="help_screen_restore">Saved copies. One is taken the first time you open the game each day, and the last seven are kept. Each says its round, gold and estate level, and going back takes two taps: the second throws away the round you are in.</string>
     <string name="help_screen_help">Help. This screen.</string>
     <string name="codex_chosen">%1$s, shown</string>
 

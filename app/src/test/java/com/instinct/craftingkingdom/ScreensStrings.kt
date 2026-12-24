@@ -26,10 +26,12 @@ object ScreensStrings {
     }
 
     fun english(): Map<String, String> =
-        load("src/main/res/values/strings.xml") + load("src/main/res/values/strings_screens.xml")
+        load("src/main/res/values/strings.xml") + load("src/main/res/values/strings_screens.xml") +
+            load("src/main/res/values/strings_restore.xml")
 
     fun indonesian(): Map<String, String> =
-        load("src/main/res/values-in/strings.xml") + load("src/main/res/values-in/strings_screens.xml")
+        load("src/main/res/values-in/strings.xml") + load("src/main/res/values-in/strings_screens.xml") +
+            load("src/main/res/values-in/strings_restore.xml")
 
     fun load(path: String): Map<String, String> {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(path))
