@@ -188,6 +188,10 @@ class SoundPolicy(headphonesOut: Boolean = false) {
             val focus = if (held) Focus.KEEP else Focus.TAKE
             return Step(focus, Output.PLAY, ducked, announce)
         }
+        // a duck only means anything while there is a sound to make, so it never outlives the
+        // silence: muting during a TalkBack prompt and turning the sound back on must not leave
+        // the game at a fifth of his level with nothing to bring it back
+        ducked = false
         val focus = if (held && giveBack) Focus.DROP else Focus.KEEP
         // A permanent loss pauses the streams where they are rather than stopping them, so the
         // music carries on from the bar it stopped on when he opens the game again. Anything else

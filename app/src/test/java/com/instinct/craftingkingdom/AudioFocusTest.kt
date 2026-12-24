@@ -128,6 +128,19 @@ class AudioFocusTest {
     }
 
     @Test
+    fun aDuckDoesNotOutliveTheSilenceItHappenedIn() {
+        // TalkBack speaks, so the game ducks; he mutes the game and turns it back on before the
+        // prompt is over. Without this the game comes back at a fifth and stays there.
+        val p = playing()
+        p.interrupted()
+        p.muted(true)
+        val on = p.muted(false)
+        assertFalse("the game came back ducked", on.ducked)
+        assertEquals("the game came back at a fifth", 1f, p.gain, 0.0001f)
+        assertEquals(Output.PLAY, on.output)
+    }
+
+    @Test
     fun anotherAppOnlyWantingToBeHeardMakesTheGameQuieterAndNotSilent() {
         val p = playing()
         val ducked = p.duck()

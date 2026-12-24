@@ -12,13 +12,16 @@ import java.io.File
  */
 class SlotLineTest {
 
+    // built in setUp, not at construction: a property initialiser runs before @Before, so this
+    // class only passed while another test in the same JVM had happened to load the data first
+    private lateinit var logs: Prod
+
     @Before
     fun setUp() {
         TestStrings.install()
         Data.loadFromText(File("src/main/assets/gamedata.json").readText())
+        logs = Data.productNamed("Logs")!!
     }
-
-    private val logs = Data.productNamed("Logs")!!
 
     @Test
     fun oneUnitA_cycleReadsAsBefore() {
@@ -46,7 +49,7 @@ class SlotLineTest {
     @Test
     fun theAutomatedLineWithOneUnitIsUnchanged() {
         assertEquals(
-            Texts.s(R.string.slot_producing_automated, 3, logs.display, Durations.spoken(5L), Counts.minutes(9)),
+            Texts.s(R.string.slot_producing_automated, 3, logs.display, Durations.spoken(5L), Counts.minutesMore(9)),
             SlotLine.producing(3, logs, 5L, units = 1, autoMsLeft = 9 * 60_000L)
         )
     }
