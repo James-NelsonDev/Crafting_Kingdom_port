@@ -1844,7 +1844,13 @@ private fun runState(s: GameState, p: Prod): String {
 private fun joined(first: String, second: String): String = Texts.s(R.string.picker_join, first, second)
 
 /** The princess screen, built without a Context so the rows can be tested. */
-fun princessRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen) -> Unit): List<Item> {
+fun princessRows(
+    s: GameState,
+    now: Long,
+    act: (Msg) -> Unit,
+    navigate: (Screen) -> Unit,
+    locale: java.util.Locale = java.util.Locale.getDefault()
+): List<Item> {
     val items = mutableListOf<Item>()
     items.add(
         Item(
@@ -1863,12 +1869,23 @@ fun princessRows(s: GameState, now: Long, act: (Msg) -> Unit, navigate: (Screen)
                 Texts.s(
                     R.string.princess_take,
                     Engine.fmt(Engine.princessGift(s)),
-                    Durations.until(Engine.princessNextGiftAt(now) - now)
+                    Durations.until(Engine.princessNextGiftAt(now) - now),
+                    // the reset in his own clock, not "midnight UTC": the countdown says how long,
+                    // this says when, which is what he plans around
+                    Durations.clockAt(Engine.princessNextGiftAt(now), locale)
                 )
             ) { act(Engine.princessVisit(s, System.currentTimeMillis())) }
         )
     } else {
-        items.add(Item(Texts.s(R.string.princess_taken, Durations.until(Engine.princessNextGiftAt(now) - now))))
+        items.add(
+            Item(
+                Texts.s(
+                    R.string.princess_taken,
+                    Durations.until(Engine.princessNextGiftAt(now) - now),
+                    Durations.clockAt(Engine.princessNextGiftAt(now), locale)
+                )
+            )
+        )
     }
     items.add(Item(Texts.s(R.string.princess_favour_note)))
     items.add(Item(Texts.s(R.string.back_to_map)) { navigate(Screen.Map) })
@@ -2007,7 +2024,7 @@ fun buildItems(
             sellAmountRows(s, screen.productId, amount, setAmount, act, navigate)
         )
 
-        is Screen.Princess -> items.addAll(princessRows(s, now, act, navigate))
+        is Screen.Princess -> items.addAll(princessRows(s, now, act, navigate, copyLocale(shownLanguage(ctx))))
 
         is Screen.Messages -> items.addAll(
             messageRows(

@@ -193,7 +193,10 @@ class PrincessFavourWorthTest {
     @Test
     fun theScreenUsesIt() {
         val src = File("src/main/java/com/instinct/craftingkingdom/MainActivity.kt").readText()
-        assertTrue("the princess screen is not built from its own rows", src.contains("princessRows(s, now, act, navigate)"))
+        assertTrue(
+            "the princess screen is not built from its own rows",
+            src.contains("princessRows(s, now, act, navigate, copyLocale(shownLanguage(ctx)))")
+        )
         assertTrue("the princess screen does not say what the favour is worth", src.contains("princessWorthLine(s)"))
     }
 }

@@ -58,17 +58,20 @@ class PrincessCountdownTest {
 
     @Test
     fun theScreenNoLongerMakesHimConvertUtc() {
-        val taken = Texts.s(R.string.princess_taken, "7 hours 12 minutes")
+        val taken = Texts.s(R.string.princess_taken, "7 hours 12 minutes", "8:00 AM")
         assertFalse("the screen still talks about UTC: $taken", taken.contains("UTC"))
         assertTrue("the screen does not say how long: $taken", taken.contains("7 hours 12 minutes"))
+        // round nine: and it says the hour in his own clock, which is what he plans around
+        assertTrue("the screen does not say when: $taken", taken.contains("8:00 AM"))
     }
 
     @Test
     fun theGiftRowCarriesTheDeadlineToo() {
         // "take it now or later" is answered by the time left, so the row that takes it says both
-        val take = Texts.s(R.string.princess_take, "1,000", "7 hours 12 minutes")
+        val take = Texts.s(R.string.princess_take, "1,000", "7 hours 12 minutes", "8:00 AM")
         assertTrue("the take row lost the gold: $take", take.contains("1,000"))
         assertTrue("the take row does not say how long is left: $take", take.contains("7 hours 12 minutes"))
+        assertTrue("the take row does not say when it resets: $take", take.contains("8:00 AM"))
     }
 
     @Test
