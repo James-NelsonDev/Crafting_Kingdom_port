@@ -2,11 +2,11 @@
 <resources>
     <!-- Indonesian. Approved by James, Dec 18 2026. Do not reword without him. -->
     <string name="unknown_place">Tempat tidak dikenal.</string>
-    <string name="location_costs">%1$s berharga %2$s emas. Kamu punya %3$s.</string>
+    <string name="location_costs">%1$s berharga %2$s emas. Kamu punya %3$s, kurang %4$s.</string>
     <string name="location_bought">Kamu membeli %1$s seharga %2$s emas. Sekarang punya %3$s.</string>
     <string name="location_here">Kamu di %1$s. %2$s.</string>
     <string name="location_not_owned">Kamu tidak memiliki %1$s.</string>
-    <string name="slot_costs">Slot tambahan berharga %1$s emas. Kamu punya %2$s.</string>
+    <string name="slot_costs">Slot tambahan berharga %1$s emas. Kamu punya %2$s, kurang %3$s.</string>
     <string name="slot_bought">Slot %1$d dibeli seharga %2$s emas.</string>
     <string name="no_such_slot">Slot itu tidak ada.</string>
     <string name="unknown_product">Produk tidak dikenal.</string>
@@ -14,7 +14,7 @@
     <string name="product_locked">%1$s masih terkunci.</string>
     <string name="product_already_unlocked">%1$s sudah terbuka.</string>
     <string name="slot_will_make">Slot %1$d sekarang akan membuat %2$s.</string>
-    <string name="unlock_costs">Membuka %1$s berharga %2$s emas. Kamu punya %3$s.</string>
+    <string name="unlock_costs">Membuka %1$s berharga %2$s emas. Kamu punya %3$s, kurang %4$s.</string>
     <string name="unlocked">%1$s terbuka, %2$s emas.</string>
     <string name="choose_product_first">Pilih dulu produk untuk slot itu.</string>
     <string name="already_producing">Sudah memproduksi %1$s.</string>
@@ -22,14 +22,14 @@
     <string name="not_enough_ingredients">Bahan untuk %1$s tidak cukup.</string>
     <string name="production_started">%1$s dimulai di slot %2$d, %3$d detik.</string>
     <string name="production_finished">Selesai memproduksi %1$s.</string>
-    <string name="automation_costs">Otomasi berharga %1$s emas. Kamu punya %2$s.</string>
+    <string name="automation_costs">Otomasi berharga %1$s emas. Kamu punya %2$s, kurang %3$s.</string>
     <string name="automation_bought">Otomasi untuk slot %1$d dibeli seharga %2$s emas. Berjalan %3$s, dan mulai sekarang memulainya gratis.</string>
     <string name="automation_restarted">Slot %1$d otomatis selama %2$s.</string>
     <string name="nothing_to_sell">Kamu tidak punya %1$s untuk dijual.</string>
     <string name="sold">Terjual %1$d %2$s seharga %3$s emas.</string>
     <string name="sold_all">%1$s terjual seharga %2$s emas.</string>
     <string name="storage_empty">Gudangmu kosong.</string>
-    <string name="storage_extension_costs">Perluasan gudang berharga %1$s emas. Kamu punya %2$s.</string>
+    <string name="storage_extension_costs">Perluasan gudang berharga %1$s emas. Kamu punya %2$s, kurang %3$s.</string>
     <string name="storage_now">Gudang sekarang menampung %1$s, bertambah %2$d setiap kali.</string>
     <string name="unknown_quest">Quest tidak dikenal.</string>
     <string name="quest_not_finished">Quest itu belum selesai.</string>
@@ -37,7 +37,7 @@
     <string name="quest_claimed">%1$s diambil.</string>
     <string name="quest_claimed_gold">%1$s diambil. Kamu juga dapat %2$s emas.</string>
     <string name="quest_claimed_bag_of_gold">Quest selesai: %1$s. Bag of Gold sekarang membayar %2$s emas per menit.</string>
-    <string name="reroll_costs">Reroll berharga %1$s emas. Kamu punya %2$s.</string>
+    <string name="reroll_costs">Reroll berharga %1$s emas. Kamu punya %2$s, kurang %3$s.</string>
     <string name="reroll_none">Tidak ada quest lain di langkah itu untuk di-reroll.</string>
     <string name="rerolled">Di-reroll menjadi %1$s seharga %2$s emas.</string>
     <string name="quest_task_sell">jual %1$s %2$s</string>
@@ -135,6 +135,7 @@
     <string name="sell_all_but_estate_none">Semua yang kamu punya dibutuhkan perkebunan. Tidak ada yang dijual.</string>
     <string name="sell_keep_nothing">Perkebunan butuh %1$s %2$s dan kamu punya %3$s. Tidak ada yang dijual.</string>
     <string name="sell_everything">Jual semua seharga %1$s emas</string>
+    <string name="sell_everything_estate">Jual semua seharga %1$s emas, termasuk %2$s yang ditunggu perkebunan</string>
     <string name="extend_storage">Perluas gudang %1$d seharga %2$s emas</string>
     <string name="undo_sale_one">Batalkan penjualan %1$d %2$s seharga %3$s emas</string>
     <string name="undo_sale_many">Batalkan penjualan %1$d tumpukan seharga %2$s emas</string>
@@ -147,6 +148,8 @@
     <string name="big_spend_estate">tingkat perkebunan ini</string>
     <string name="big_spend_boost">peningkatan %1$s</string>
     <string name="big_spend_slot">slot lain</string>
+    <string name="big_spend_recipe">resep %1$s</string>
+    <string name="big_spend_estate_goods_ask">Bangun tingkat ini dengan barangnya? Ketuk dua kali untuk memastikan.</string>
     <string name="princess_header">Putri. Kemurahan %1$d persen untuk semua harga jual. Hadiah yang sudah diambil: %2$d.</string>
     <string name="princess_take">Ambil hadiah hari ini, %1$s emas. Kamu punya %2$s lagi untuk mengambilnya</string>
     <string name="princess_favour_worth">Kemurahan %1$d persen. Di %2$s itu bernilai %3$s emas per unit, dari harga dasar %4$s emas. Di %5$s, %6$s emas dari harga dasar %7$s emas.</string>
@@ -185,7 +188,7 @@
     <string name="place_free_slot_row_one">Taruh slot gratismu di sini</string>
     <string name="place_free_slot_row">Taruh slot gratis di sini, %1$d menunggu</string>
     <string name="estate_slot_placed">Slot gratis itu sekarang slot %1$d di %2$s. Slot gratis untuk ditempatkan: %3$d.</string>
-    <string name="estate_gold_costs">Membangun tingkat ini dengan emas berharga %1$s. Kamu punya %2$s.</string>
+    <string name="estate_gold_costs">Membangun tingkat ini dengan emas berharga %1$s. Kamu punya %2$s, kurang %3$s.</string>
     <string name="estate_gold_paid">Kamu membayar %1$s emas. Perkebunanmu sekarang tingkat %2$d.</string>
     <string name="estate_gold_paid_with_slot">Slot gratis untuk ditempatkan: %3$d. Kamu membayar %1$s emas. Perkebunanmu sekarang tingkat %2$d.</string>
     <string name="boosts_header">Peningkatan. %1$d aktif dari %2$d. Aktivasi berharga %3$s emas untuk %4$d menit.</string>
@@ -200,7 +203,7 @@
     <string name="boost_slot_busy">Slot Peningkatan itu sedang dipakai.</string>
     <string name="unknown_boost">Peningkatan tidak dikenal.</string>
     <string name="boost_locked">%1$s masih terkunci.</string>
-    <string name="boost_costs">Mengaktifkan Peningkatan berharga %1$s emas. Kamu punya %2$s.</string>
+    <string name="boost_costs">Mengaktifkan Peningkatan berharga %1$s emas. Kamu punya %2$s, kurang %3$s.</string>
     <string name="boost_active">Peningkatan %1$s aktif di slot %2$d selama %3$d menit.</string>
     <string name="boost_is_locked">%1$s masih terkunci.</string>
     <string name="all_boost_slots_busy">Semua slot Peningkatan sedang dipakai.</string>

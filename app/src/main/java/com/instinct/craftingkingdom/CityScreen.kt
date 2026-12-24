@@ -34,6 +34,12 @@ fun estateNeed(s: GameState, productId: Int): Int {
     return 0
 }
 
+/** the goods the estate is waiting for, in the words the per-good rows use, read off that same map */
+fun estateNeedsPhrase(needs: Map<Int, Int>): String =
+    needs.entries.sortedBy { it.key }.joinToString(Texts.s(R.string.list_separator)) { (id, count) ->
+        Texts.s(R.string.count_then_name, count, Data.product(id)?.display ?: id.toString())
+    }
+
 /** every good the estate is waiting for, and how many of each, keyed by the product id */
 fun estateNeeds(s: GameState): Map<Int, Int> {
     val req = Engine.estateRequirements(s) ?: return emptyMap()
@@ -168,18 +174,29 @@ fun cityRows(
     if (stocked.isEmpty()) {
         items.add(Item(Texts.s(R.string.storage_empty)))
     } else {
+        val waiting = estateNeeds(s)
         items.add(
-            Item(Texts.s(R.string.sell_everything, Engine.fmt(Engine.sellAllValue(s)))) {
-                act(Engine.sellAll(s))
-            }
+            Item(
+                if (waiting.isEmpty()) {
+                    Texts.s(R.string.sell_everything, Engine.fmt(Engine.sellAllValue(s)))
+                } else {
+                    Texts.s(
+                        R.string.sell_everything_estate,
+                        Engine.fmt(Engine.sellAllValue(s)),
+                        estateNeedsPhrase(waiting)
+                    )
+                }
+            ) { act(Engine.sellAll(s)) }
         )
         items.add(Item(Texts.s(R.string.sell_an_amount)) {
             setAmount("")
             navigate(Screen.SellPick)
         })
-        // when the estate is waiting for goods, selling everything is the wrong tap, so the right
-        // one sits right there beside it: it keeps exactly what the estate still needs
-        if (estateNeeds(s).isNotEmpty()) {
+        // when the estate is waiting for goods, the row he taps every session is the one that would
+        // sell them, so it says so in the words the per-good rows use, and the safe row sits right
+        // there beside it. The sale itself is untouched: it still sells everything, because a
+        // sell-everything that quietly kept something back is a tap he cannot predict.
+        if (waiting.isNotEmpty()) {
             items.add(
                 Item(Texts.s(R.string.sell_all_but_estate, Engine.fmt(Selling.sellAllButEstateValue(s)))) {
                     act(Selling.sellAllButEstate(s))

@@ -75,7 +75,9 @@ class CityRoundTwoTest {
         val rows = city(store())
         val row = rows[3].text
         println("MEASURE city: sell everything row is ${row.length} characters: $row")
-        assertTrue("the row is long: ${row.length}", row.length < 70)
+        // round eight: when the estate is waiting the row names the goods it would sell, so the
+        // one-glance budget moves with the warning rather than the warning being cut
+        assertTrue("the row is long: ${row.length}", row.length < 130)
         assertTrue("the row does not quote the money", row.contains(Engine.fmt(Engine.sellAllValue(store()))))
     }
 

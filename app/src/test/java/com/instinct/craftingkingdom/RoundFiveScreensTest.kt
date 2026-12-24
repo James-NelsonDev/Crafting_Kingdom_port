@@ -359,8 +359,9 @@ class RoundFiveScreensTest {
             .action!!.invoke()
         assertNull("a purchase he cannot afford armed the guard", guard.armed)
         assertEquals("nothing should have been spent", 20_000L, s.gold)
+        // round eight: the refusal now carries how short he is, so the sentence is built with it
         assertEquals(
-            Texts.s(R.string.estate_gold_costs, Engine.fmt(cost), Engine.fmt(20_000L)),
+            Texts.s(R.string.estate_gold_costs, Engine.fmt(cost), Engine.fmt(20_000L), Engine.fmt(cost - 20_000L)),
             acted[0].text()
         )
     }

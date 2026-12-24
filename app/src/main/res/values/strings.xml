@@ -4,11 +4,11 @@
 
     <!-- ===== what the engine says back after an action ===== -->
     <string name="unknown_place">Unknown place.</string>
-    <string name="location_costs">%1$s costs %2$s gold. You have %3$s.</string>
+    <string name="location_costs">%1$s costs %2$s gold. You have %3$s, short by %4$s.</string>
     <string name="location_bought">You bought the %1$s for %2$s gold. It has %3$s.</string>
     <string name="location_here">You are at the %1$s. %2$s.</string>
     <string name="location_not_owned">You do not own the %1$s.</string>
-    <string name="slot_costs">An extra slot costs %1$s gold. You have %2$s.</string>
+    <string name="slot_costs">An extra slot costs %1$s gold. You have %2$s, short by %3$s.</string>
     <string name="slot_bought">Bought slot %1$d for %2$s gold.</string>
     <string name="no_such_slot">No such slot.</string>
     <string name="unknown_product">Unknown product.</string>
@@ -16,7 +16,7 @@
     <string name="product_locked">%1$s is locked.</string>
     <string name="product_already_unlocked">%1$s is already unlocked.</string>
     <string name="slot_will_make">Slot %1$d will now make %2$s.</string>
-    <string name="unlock_costs">Unlocking %1$s costs %2$s gold. You have %3$s.</string>
+    <string name="unlock_costs">Unlocking %1$s costs %2$s gold. You have %3$s, short by %4$s.</string>
     <string name="unlocked">Unlocked %1$s for %2$s gold.</string>
     <string name="choose_product_first">Choose a product for that slot first.</string>
     <string name="already_producing">Already producing %1$s.</string>
@@ -24,14 +24,14 @@
     <string name="not_enough_ingredients">Not enough ingredients for %1$s.</string>
     <string name="production_started">Started %1$s at slot %2$d, %3$d seconds.</string>
     <string name="production_finished">Finished producing %1$s.</string>
-    <string name="automation_costs">Automation costs %1$s gold. You have %2$s.</string>
+    <string name="automation_costs">Automation costs %1$s gold. You have %2$s, short by %3$s.</string>
     <string name="automation_bought">Automation bought for slot %1$d for %2$s gold. It runs for %3$s, and restarting it is free from now on.</string>
     <string name="automation_restarted">Slot %1$d is automated for %2$s.</string>
     <string name="nothing_to_sell">You have no %1$s to sell.</string>
     <string name="sold">Sold %1$d %2$s for %3$s gold.</string>
     <string name="sold_all">Sold %1$s for %2$s gold.</string>
     <string name="storage_empty">Your store is empty.</string>
-    <string name="storage_extension_costs">The store extension costs %1$s gold. You have %2$s.</string>
+    <string name="storage_extension_costs">The store extension costs %1$s gold. You have %2$s, short by %3$s.</string>
     <string name="storage_now">The store now holds %1$s, adding %2$d each time.</string>
     <string name="unknown_quest">Unknown quest.</string>
     <string name="quest_not_finished">That quest is not finished yet.</string>
@@ -39,7 +39,7 @@
     <string name="quest_claimed">Claimed %1$s.</string>
     <string name="quest_claimed_gold">Claimed %1$s. You also get %2$s gold.</string>
     <string name="quest_claimed_bag_of_gold">Quest complete: %1$s. Bag of Gold now pays %2$s gold a minute.</string>
-    <string name="reroll_costs">A reroll costs %1$s gold. You have %2$s.</string>
+    <string name="reroll_costs">A reroll costs %1$s gold. You have %2$s, short by %3$s.</string>
     <string name="reroll_none">There is no other quest of that step to reroll into.</string>
     <string name="rerolled">Rerolled into %1$s for %2$s gold.</string>
 
@@ -80,14 +80,14 @@
     <string name="place_free_slot_row_one">Place your free slot here</string>
     <string name="place_free_slot_row">Place a free slot here, %1$d waiting</string>
     <string name="estate_slot_placed">The free slot is now slot %1$d at %2$s. Free slots to place: %3$d.</string>
-    <string name="estate_gold_costs">Building this level with gold costs %1$s. You have %2$s.</string>
+    <string name="estate_gold_costs">Building this level with gold costs %1$s. You have %2$s, short by %3$s.</string>
     <string name="estate_gold_paid">You paid %1$s gold. Your estate is now level %2$d.</string>
     <string name="estate_gold_paid_with_slot">Free slots to place: %3$d. You paid %1$s gold. Your estate is now level %2$d.</string>
     <string name="boost_slot_unknown">No such boost slot.</string>
     <string name="boost_slot_busy">That boost slot is busy.</string>
     <string name="unknown_boost">Unknown boost.</string>
     <string name="boost_locked">%1$s is still locked.</string>
-    <string name="boost_costs">Activating a boost costs %1$s gold. You have %2$s.</string>
+    <string name="boost_costs">Activating a boost costs %1$s gold. You have %2$s, short by %3$s.</string>
     <string name="boost_active">Boost %1$s active in slot %2$d for %3$d minutes.</string>
     <string name="no_chest">There is no chest on the map yet.</string>
     <string name="chest_found">You found %1$s gold in the chest.</string>
@@ -178,6 +178,7 @@
     <string name="sell_all_but_estate_none">Everything you hold is what the estate is waiting for. Nothing was sold.</string>
     <string name="sell_keep_nothing">The estate wants %1$s %2$s and you hold %3$s. Nothing was sold.</string>
     <string name="sell_everything">Sell everything for %1$s gold</string>
+    <string name="sell_everything_estate">Sell everything for %1$s gold, including %2$s, which the estate is waiting for</string>
     <string name="extend_storage">Extend the store by %1$d for %2$s gold</string>
 
     <!-- ===== taking back the last sale, and the second tap on a big purchase ===== -->
@@ -192,6 +193,8 @@
     <string name="big_spend_estate">this estate level</string>
     <string name="big_spend_boost">the %1$s boost</string>
     <string name="big_spend_slot">another slot</string>
+    <string name="big_spend_recipe">the %1$s recipe</string>
+    <string name="big_spend_estate_goods_ask">Build this level with the goods it asks for? Double tap to confirm.</string>
 
     <!-- ===== the princess ===== -->
     <string name="princess_header">Princess. Favour %1$d percent on every sale price. Gifts taken so far: %2$d.</string>
