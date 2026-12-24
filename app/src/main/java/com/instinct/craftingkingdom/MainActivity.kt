@@ -1714,8 +1714,23 @@ fun boostRows(
             ) {
                 val free = s.boostSlots.indexOfFirst { !it.active }
                 if (free < 0) {
-                    // nothing to buy, so nothing to arm: the refusal is the answer
-                    act(Msg(R.string.all_boost_slots_busy, sound = "error"))
+                    // nothing to buy, so nothing to arm: the refusal is the answer, and it says
+                    // when the first slot frees rather than only that they are all busy
+                    val at = System.currentTimeMillis()
+                    val soonest = s.boostSlots.filter { it.active }.minOfOrNull { it.expiresAt }
+                    act(
+                        // a slot whose time is already up frees on the next tick, so there is no
+                        // number to say and "0 minutes" would be the round eight defect again
+                        if (soonest == null || soonest <= at) {
+                            Msg(R.string.all_boost_slots_busy, sound = "error")
+                        } else {
+                            Msg(
+                                R.string.all_boost_slots_busy_until,
+                                listOf(Minutes.left(soonest - at)),
+                                "error"
+                            )
+                        }
+                    )
                 } else {
                     spendTap(key, boostPrice, Texts.s(R.string.big_spend_boost, boostName(b.id))) {
                         act(Engine.activateBoost(s, free, b.id, System.currentTimeMillis()))
