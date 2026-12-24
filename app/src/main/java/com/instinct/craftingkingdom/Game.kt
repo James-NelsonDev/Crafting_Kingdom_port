@@ -1134,7 +1134,7 @@ object Engine {
         val loc = Data.location(name) ?: return Msg(R.string.unknown_place, sound = "error")
         val st = s.loc(name)
         if (!st.owned) {
-            if (s.gold < loc.unlock) return Msg(R.string.location_costs, listOf(Data.siteName(name), fmt(loc.unlock), fmt(s.gold)), "error")
+            if (s.gold < loc.unlock) return cannotAfford(R.string.location_costs, listOf(Data.siteName(name), fmt(loc.unlock), fmt(s.gold)), loc.unlock, s.gold)
             s.gold -= loc.unlock
             st.owned = true
             repeat(max(1, loc.defaultBuildings)) {
@@ -1150,7 +1150,7 @@ object Engine {
         val st = s.loc(name)
         if (!st.owned) return Msg(R.string.location_not_owned, listOf(Data.siteName(name)), "error")
         val price = s.slotPrice(name, st.slots.size)
-        if (s.gold < price) return Msg(R.string.slot_costs, listOf(fmt(price), fmt(s.gold)), "error")
+        if (s.gold < price) return cannotAfford(R.string.slot_costs, listOf(fmt(price), fmt(s.gold)), price, s.gold)
         s.gold -= price
         st.slots.add(Slot())
         st.expansions++
@@ -1174,7 +1174,7 @@ object Engine {
         val p = Data.product(productId) ?: return Msg(R.string.unknown_product, sound = "error")
         if (s.recipes.contains(p.id)) return Msg(R.string.product_already_unlocked, listOf(p.display), "error")
         val price = s.recipePrice(p)
-        if (s.gold < price) return Msg(R.string.unlock_costs, listOf(p.display, fmt(price), fmt(s.gold)), "error")
+        if (s.gold < price) return cannotAfford(R.string.unlock_costs, listOf(p.display, fmt(price), fmt(s.gold)), price, s.gold)
         s.gold -= price
         s.recipes.add(p.id)
         return Msg(R.string.unlocked, listOf(p.display, fmt(price)), "new_building")
@@ -1450,7 +1450,7 @@ object Engine {
         val minutes = s.automationMinutesAt(name)
         if (!slot.automationOwned) {
             val price = s.automationPrice(name, slotIndex)
-            if (s.gold < price) return Msg(R.string.automation_costs, listOf(fmt(price), fmt(s.gold)), "error")
+            if (s.gold < price) return cannotAfford(R.string.automation_costs, listOf(fmt(price), fmt(s.gold)), price, s.gold)
             s.gold -= price
             slot.automationOwned = true
             slot.autoUntil = now + minutes * 60_000L
@@ -1579,7 +1579,7 @@ object Engine {
 
     fun extendStorage(s: GameState): Msg {
         val price = s.storageExtensionPrice()
-        if (s.gold < price) return Msg(R.string.storage_extension_costs, listOf(fmt(price), fmt(s.gold)), "error")
+        if (s.gold < price) return cannotAfford(R.string.storage_extension_costs, listOf(fmt(price), fmt(s.gold)), price, s.gold)
         s.gold -= price
         s.storageExtensions++
         s.storageCap += s.storageExtensionSize()
@@ -1775,7 +1775,7 @@ object Engine {
     fun reroll(s: GameState, questId: String): Msg {
         val q = Data.quest(questId) ?: return Msg(R.string.unknown_quest, sound = "error")
         val cost = s.rerollCost()
-        if (s.gold < cost) return Msg(R.string.reroll_costs, listOf(fmt(cost), fmt(s.gold)), "error")
+        if (s.gold < cost) return cannotAfford(R.string.reroll_costs, listOf(fmt(cost), fmt(s.gold)), cost, s.gold)
         val pool = rerollPool(s, q)
         if (pool.isEmpty()) return Msg(R.string.reroll_none, sound = "error")
         s.gold -= cost
@@ -1982,7 +1982,7 @@ object Engine {
     fun buildEstateWithGold(s: GameState): Msg {
         val req = estateRequirements(s) ?: return Msg(R.string.estate_done, sound = "error")
         val cost = req.second
-        if (s.gold < cost) return Msg(R.string.estate_gold_costs, listOf(fmt(cost), fmt(s.gold)), "error")
+        if (s.gold < cost) return cannotAfford(R.string.estate_gold_costs, listOf(fmt(cost), fmt(s.gold)), cost, s.gold)
         s.gold -= cost
         s.estateLevelsBuilt++
         s.estateLevel = s.estateLevelsBuilt
@@ -2070,7 +2070,7 @@ object Engine {
         val b = Data.boost(boostId) ?: return Msg(R.string.unknown_boost, sound = "error")
         if (!boostUnlocked(s, b)) return Msg(R.string.boost_locked, listOf(boostName(b.id)), "error")
         val cost = boostCost(s)
-        if (s.gold < cost) return Msg(R.string.boost_costs, listOf(fmt(cost), fmt(s.gold)), "error")
+        if (s.gold < cost) return cannotAfford(R.string.boost_costs, listOf(fmt(cost), fmt(s.gold)), cost, s.gold)
         s.gold -= cost
         slot.boostId = boostId
         slot.startedAt = now
@@ -2206,3 +2206,11 @@ object Engine {
         return out.toString()
     }
 }
+
+/**
+ * The one refusal every purchase he cannot afford says: what it costs, what he has, and how much he
+ * is short, so the subtraction is never his to do. All the "costs" sentences go through here, so a
+ * refusal can never be the one that stops at "You have" again.
+ */
+fun cannotAfford(id: Int, args: List<Any>, price: Long, gold: Long): Msg =
+    Msg(id, args + Engine.fmt((price - gold).coerceAtLeast(0L)), "error")
