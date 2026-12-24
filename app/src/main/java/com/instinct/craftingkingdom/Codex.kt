@@ -135,7 +135,9 @@ object Codex {
                 makes,
                 Counts.slots(st.slots.size),
                 Engine.fmt(s.slotPrice(loc.name, st.slots.size)),
-                Engine.fmt(s.automationPrice(loc.name, 0)),
+                // the next slot's automation, not the first slot's: automationPrice(name, 0) is
+                // the price of the slot he has probably already automated
+                Engine.fmt(s.automationPrice(loc.name, st.slots.size)),
                 Counts.minutes(s.automationMinutesAt(loc.name))
             )
         }
