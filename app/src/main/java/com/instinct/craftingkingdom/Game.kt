@@ -2070,7 +2070,15 @@ object Engine {
 
     fun princessVisit(s: GameState, now: Long): Msg {
         val today = utcDay(now)
-        if (today <= s.princessLastGiftDay) return Msg(R.string.princess_already, sound = "error")
+        if (today <= s.princessLastGiftDay) {
+            // the refusal said "come back after midnight UTC", which is a timezone sum for him:
+            // it says the hour in his own clock instead
+            return Msg(
+                R.string.princess_already,
+                listOf(Durations.clockAt(princessNextGiftAt(now), java.util.Locale.getDefault())),
+                "error"
+            )
+        }
         val missed = s.princessLastGiftDay != 0L && today - s.princessLastGiftDay > 1
         if (missed) s.princessFavour = 0
         // the amount is worked out from the gifts he has taken so far, so the first one is the

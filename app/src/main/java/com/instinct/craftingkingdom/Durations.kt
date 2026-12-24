@@ -8,6 +8,22 @@ package com.instinct.craftingkingdom
 object Durations {
 
     /**
+     * A moment on the clock in the phone's own time zone, in the language the game is speaking.
+     *
+     * The gift resets at midnight UTC, which is eight in the morning where he lives, so "in 7 hours
+     * 12 minutes" answered how long and nothing answered when. This is the when.
+     */
+    fun clockAt(epochMs: Long, locale: java.util.Locale): String = runCatching {
+        java.time.Instant.ofEpochMilli(epochMs)
+            .atZone(java.time.ZoneId.systemDefault())
+            .format(
+                java.time.format.DateTimeFormatter
+                    .ofLocalizedTime(java.time.format.FormatStyle.SHORT)
+                    .withLocale(locale)
+            )
+    }.getOrElse { "" }
+
+    /**
      * How long until [ms] milliseconds from now. Rounded up, so it never promises something sooner
      * than it comes.
      */
