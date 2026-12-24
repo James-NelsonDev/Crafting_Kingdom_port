@@ -5,6 +5,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random
@@ -1065,6 +1068,124 @@ object Engine {
             main.copyTo(copy, overwrite = false)
             copy
         }.getOrNull()
+    }
+
+    // ---- the copies of each day ------------------------------------------------------------
+
+    /**
+     * A copy of the save, taken the first time the game is opened each day, and what it held.
+     *
+     * [problem] is set instead of the three numbers when the copy cannot be put back: a file that
+     * will not read, or one written by a newer build than this one.
+     */
+    data class DailyCopy(
+        val file: File,
+        val day: String,
+        val round: Int = 0,
+        val gold: Long = 0L,
+        val estateLevel: Int = 0,
+        val problem: CopyProblem? = null
+    )
+
+    /** Why a copy cannot be restored. The words for it live in the screen. */
+    enum class CopyProblem { Unreadable, Newer }
+
+    /** What a copy holds, or why it cannot be put back. */
+    data class Restored(val state: GameState?, val problem: CopyProblem?)
+
+    /** where the copies live: a folder of their own beside the save, never inside it */
+    const val COPIES_DIR = "copies"
+    /** how many days back the game can go */
+    const val COPIES_KEPT = 7
+    private const val COPIES_MARK = "taken.txt"
+    private const val COPY_PREFIX = "save-"
+
+    fun copiesDir(filesDir: File): File = File(filesDir, COPIES_DIR)
+
+    /** the day a moment falls on, in the phone's own time zone: the day he would call it */
+    fun dayOf(now: Long, zone: ZoneId = ZoneId.systemDefault()): String =
+        LocalDate.ofInstant(Instant.ofEpochMilli(now), zone).toString()
+
+    fun copyName(day: String): String = COPY_PREFIX + day + ".json"
+
+    /**
+     * Takes today's copy, and answers with the file it made, or null when there was nothing to do.
+     *
+     * It is called before the save is read, migrated or written, so what it copies is the round as
+     * the build that wrote it left it, never a file this build has already changed. The day is
+     * claimed whether or not a copy came of it, so a save that was unreadable at the first open
+     * cannot be copied later the same day, once the game has written over it.
+     */
+    fun snapshot(save: File, dir: File, now: Long, zone: ZoneId = ZoneId.systemDefault()): File? {
+        val day = dayOf(now, zone)
+        if (!dir.isDirectory && !dir.mkdirs()) return null
+        val mark = File(dir, COPIES_MARK)
+        if (runCatching { mark.readText().trim() }.getOrNull() == day) return null
+        val copy = File(dir, copyName(day))
+        val made = if (copy.exists()) null else copySave(save, copy)
+        runCatching { mark.writeText(day) }
+        if (made != null) keepNewest(dir, COPIES_KEPT)
+        return made
+    }
+
+    private fun copySave(save: File, copy: File): File? {
+        // a file that cannot be read is not worth one of the seven places
+        if (!save.isFile || save.length() <= 0L) return null
+        if (runCatching { JSONObject(save.readText()) }.isFailure) return null
+        return runCatching { save.copyTo(copy, overwrite = false) }.getOrNull()
+    }
+
+    private fun keepNewest(dir: File, keep: Int) {
+        val copies = copiesIn(dir).sortedBy { it.name }
+        for (old in copies.dropLast(keep)) runCatching { old.delete() }
+    }
+
+    private fun copiesIn(dir: File): List<File> =
+        dir.listFiles { f -> f.isFile && f.name.startsWith(COPY_PREFIX) && f.name.endsWith(".json") }
+            ?.toList() ?: emptyList()
+
+    /**
+     * Every copy there is, newest first, with the round each one held. A copy that cannot be put
+     * back is listed too, with the reason instead of the numbers, so the screen can say why it is
+     * skipped rather than leaving it out.
+     */
+    fun snapshots(dir: File): List<DailyCopy> = copiesIn(dir).sortedByDescending { it.name }.map { f ->
+        val day = f.name.removePrefix(COPY_PREFIX).removeSuffix(".json")
+        when (val r = readCopy(f)) {
+            is CopyRead.Ok -> DailyCopy(
+                f, day,
+                round = r.state.ascensions + 1,
+                gold = r.state.gold,
+                estateLevel = r.state.estateLevel
+            )
+            is CopyRead.Problem -> DailyCopy(f, day, problem = r.why)
+        }
+    }
+
+    /**
+     * Reads a copy back into a round. Nothing is written here on purpose: the caller puts the round
+     * in place and marks it, so a restored round goes through the same writer every other save goes
+     * through. Writing the file directly would leave the game in memory on the round he restored
+     * away from, and the next tick would save that one back over the top of it.
+     */
+    fun restore(copy: File): Restored = when (val r = readCopy(copy)) {
+        is CopyRead.Ok -> Restored(r.state, null)
+        is CopyRead.Problem -> Restored(null, r.why)
+    }
+
+    private sealed class CopyRead {
+        class Ok(val state: GameState) : CopyRead()
+        class Problem(val why: CopyProblem) : CopyRead()
+    }
+
+    private fun readCopy(f: File): CopyRead {
+        val o = runCatching { JSONObject(f.readText()) }.getOrNull()
+            ?: return CopyRead.Problem(CopyProblem.Unreadable)
+        val version = GameState.versionOf(o)
+        // a copy of a newer build's save is real, and this build still cannot open it
+        if (version > GameState.SAVE_VERSION) return CopyRead.Problem(CopyProblem.Newer)
+        return runCatching { CopyRead.Ok(GameState.fromJson(GameState.migrate(o, version))) }
+            .getOrElse { CopyRead.Problem(CopyProblem.Unreadable) }
     }
 
     /**
