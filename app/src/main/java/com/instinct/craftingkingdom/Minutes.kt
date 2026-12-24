@@ -21,4 +21,7 @@ object Minutes {
 
     /** the same, in the words he hears: "1 minute", "9 minutes" */
     fun left(ms: Long): String = Counts.minutes(count(ms))
+
+    /** the slot rows' word order, unchanged from before this round: "1 more minute", "9 more minutes" */
+    fun leftMore(ms: Long): String = Counts.minutesMore(count(ms))
 }

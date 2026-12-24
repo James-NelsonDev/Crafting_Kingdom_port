@@ -63,6 +63,12 @@ class RoundEightQuantitiesTest {
         assertFalse("the line says a plural for one: $line", line.contains("1 ${thing}s"))
     }
 
+    /** the slot rows keep their word order: "1 more minute", never "1 more minutes" */
+    private fun assertOneMore(thing: String, line: String) {
+        assertTrue("the line does not say one more $thing: $line", line.contains("1 more $thing"))
+        assertFalse("the line says a plural for one: $line", line.contains("1 more ${thing}s"))
+    }
+
     // ---- R8-Q1: the counts of one ----------------------------------------------------------
 
     @Test
@@ -185,7 +191,7 @@ class RoundEightQuantitiesTest {
         slot.automationOwned = true
         slot.autoUntil = now + 30_000L
         val row = locationRows(s, "Lumberyard", now, { }, { }).first { it.text.startsWith("Slot 1,") }.text
-        assertOneOf("minute", row)
+        assertOneMore("minute", row)
     }
 
     @Test
@@ -198,7 +204,7 @@ class RoundEightQuantitiesTest {
         slot.automationOwned = true
         slot.autoUntil = now + 30_000L
         val row = locationRows(s, "Lumberyard", now, { }, { }).first { it.text.startsWith("Slot 1,") }.text
-        assertOneOf("minute", row)
+        assertOneMore("minute", row)
         assertTrue("the row stopped saying what it is producing: $row", row.contains("producing"))
     }
 
@@ -206,7 +212,7 @@ class RoundEightQuantitiesTest {
     fun aSlotMakingTwoAtOnceInItsLastMinuteAlsoSaysOneMinute() {
         val logs = Data.productNamed("Logs")!!
         val row = SlotLine.producing(1, logs, 5L, units = 2, autoMsLeft = 30_000L)
-        assertOneOf("minute", row)
+        assertOneMore("minute", row)
         assertTrue("the output is gone: $row", row.contains("2 each cycle"))
     }
 
@@ -224,7 +230,7 @@ class RoundEightQuantitiesTest {
     @Test
     fun everyMinuteRowCallsTheHelper() {
         for (file in listOf("BoostLine.kt", "SlotLine.kt", "MainActivity.kt")) {
-            assertTrue("$file does not use Minutes", File(main + file).readText().contains("Minutes.left("))
+            assertTrue("$file does not use Minutes", File(main + file).readText().contains("Minutes.left"))
         }
     }
 

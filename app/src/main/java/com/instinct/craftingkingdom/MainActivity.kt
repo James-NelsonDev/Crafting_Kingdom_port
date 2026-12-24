@@ -1508,7 +1508,7 @@ fun locationRows(
                 // store is full, or the first ingredient it cannot cover and what he holds
                 val idle = SlotStatus.idleLine(s, product, index + 1)
                 when {
-                    automated -> Texts.s(R.string.slot_idle_automated, index + 1, product.display, Minutes.left(autoMsLeft))
+                    automated -> Texts.s(R.string.slot_idle_automated, index + 1, product.display, Minutes.leftMore(autoMsLeft))
                     idle != null -> idle
                     else -> Texts.s(R.string.slot_idle, index + 1, product.display)
                 }

@@ -14,6 +14,9 @@
     <plurals name="count_minutes">
         <item quantity="other">%1$d menit</item>
     </plurals>
+    <plurals name="count_minutes_more">
+        <item quantity="other">%1$d menit lagi</item>
+    </plurals>
     <plurals name="count_levels">
         <item quantity="other">%1$d tingkat</item>
     </plurals>

@@ -10,7 +10,7 @@ object SlotLine {
         val many = units > 1
         val left = Durations.spoken(secondsLeft)
         // the last minute of an automation is a minute, not zero: the count comes from Minutes
-        val automatedFor = autoMsLeft?.let { Minutes.left(it) }
+        val automatedFor = autoMsLeft?.let { Minutes.leftMore(it) }
         return when {
             automatedFor != null && many ->
                 Texts.s(R.string.slot_producing_automated_many, number, product.display, left, units, automatedFor)

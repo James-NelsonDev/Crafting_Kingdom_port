@@ -18,6 +18,9 @@ object Counts {
     fun slots(n: Int): String = plural(R.plurals.count_slots, n)
     fun quests(n: Int): String = plural(R.plurals.count_quests, n)
     fun minutes(n: Int): String = plural(R.plurals.count_minutes, n)
+
+    /** "9 more minutes": the slot rows say how long the automation has left, in that word order */
+    fun minutesMore(n: Int): String = plural(R.plurals.count_minutes_more, n)
     fun levels(n: Int): String = plural(R.plurals.count_levels, n)
     fun products(n: Int): String = plural(R.plurals.count_products, n)
     fun sites(n: Int): String = plural(R.plurals.count_sites, n)

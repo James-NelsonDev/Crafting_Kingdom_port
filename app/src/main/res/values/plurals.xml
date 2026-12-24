@@ -17,6 +17,10 @@
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
+    <plurals name="count_minutes_more">
+        <item quantity="one">%1$d more minute</item>
+        <item quantity="other">%1$d more minutes</item>
+    </plurals>
     <plurals name="count_levels">
         <item quantity="one">%1$d level</item>
         <item quantity="other">%1$d levels</item>
