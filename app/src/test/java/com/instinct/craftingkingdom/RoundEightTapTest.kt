@@ -194,7 +194,7 @@ class RoundEightTapTest {
     // ---- S3: sell everything says what the estate is waiting for --------------------------------
 
     @Test
-    fun sellEverythingWarnsWithTheGoodsTheEstateIsWaitingForAndKeepsSellingEverything() {
+    fun sellEverythingWarnsThatTheEstateIsInItAndKeepsSellingEverything() {
         val s = estateAt(6)
         val req = Engine.estateRequirements(s)
         assertNotNull("level six asks for nothing", req)
@@ -217,8 +217,11 @@ class RoundEightTapTest {
         assertTrue("the safe row is not beside sell everything", safe > all && safe <= all + 2)
 
         val words = rows[all].text
-        assertTrue("the row does not warn about the estate: $words", words.contains(needed.display))
-        assertTrue("the row does not say the estate is waiting: $words", words.contains("waiting for"))
+        // the warning is there and the inventory is not: the per-good rows name the goods, and the
+        // row he taps every session stays short enough to hear in one breath
+        assertTrue("the row does not say the estate is waiting: $words", words.contains("estate is waiting for"))
+        assertFalse("the row lists the store again: $words", words.contains(needed.display))
+        assertFalse("the row lists the store again: $words", words.contains(other.display))
         assertTrue("the row does not say what it pays: $words", words.contains(Engine.fmt(Engine.sellAllValue(s))))
         assertFalse("a placeholder reached him: $words", words.contains("%1$"))
 
