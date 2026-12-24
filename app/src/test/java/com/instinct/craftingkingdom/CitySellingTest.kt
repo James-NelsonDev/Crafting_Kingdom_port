@@ -52,11 +52,7 @@ class CitySellingTest {
         // round eight: this store holds goods the estate is waiting for, so the row says so in the
         // same words the per-good rows use. It still names the money, which is what this test is for
         assertEquals(
-            Texts.s(
-                R.string.sell_everything_estate,
-                Engine.fmt(Engine.sellAllValue(s)),
-                estateNeedsPhrase(estateNeeds(s))
-            ),
+            Texts.s(R.string.sell_everything_estate, Engine.fmt(Engine.sellAllValue(s))),
             row.text
         )
         assertTrue("the row does not name a number", row.text.contains(Engine.fmt(Engine.sellAllValue(s))))

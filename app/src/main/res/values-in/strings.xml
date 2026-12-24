@@ -135,7 +135,7 @@
     <string name="sell_all_but_estate_none">Semua yang kamu punya dibutuhkan perkebunan. Tidak ada yang dijual.</string>
     <string name="sell_keep_nothing">Perkebunan butuh %1$s %2$s dan kamu punya %3$s. Tidak ada yang dijual.</string>
     <string name="sell_everything">Jual semua seharga %1$s emas</string>
-    <string name="sell_everything_estate">Jual semua seharga %1$s emas, termasuk %2$s yang ditunggu perkebunan</string>
+    <string name="sell_everything_estate">Jual semua seharga %1$s emas, termasuk yang ditunggu perkebunan</string>
     <string name="extend_storage">Perluas gudang %1$d seharga %2$s emas</string>
     <string name="undo_sale_one">Batalkan penjualan %1$d %2$s seharga %3$s emas</string>
     <string name="undo_sale_many">Batalkan penjualan %1$d tumpukan seharga %2$s emas</string>

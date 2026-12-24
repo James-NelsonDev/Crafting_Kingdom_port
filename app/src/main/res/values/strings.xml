@@ -178,7 +178,7 @@
     <string name="sell_all_but_estate_none">Everything you hold is what the estate is waiting for. Nothing was sold.</string>
     <string name="sell_keep_nothing">The estate wants %1$s %2$s and you hold %3$s. Nothing was sold.</string>
     <string name="sell_everything">Sell everything for %1$s gold</string>
-    <string name="sell_everything_estate">Sell everything for %1$s gold, including %2$s, which the estate is waiting for</string>
+    <string name="sell_everything_estate">Sell everything for %1$s gold, including what the estate is waiting for</string>
     <string name="extend_storage">Extend the store by %1$d for %2$s gold</string>
 
     <!-- ===== taking back the last sale, and the second tap on a big purchase ===== -->

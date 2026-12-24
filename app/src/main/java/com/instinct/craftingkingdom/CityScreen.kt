@@ -34,12 +34,6 @@ fun estateNeed(s: GameState, productId: Int): Int {
     return 0
 }
 
-/** the goods the estate is waiting for, in the words the per-good rows use, read off that same map */
-fun estateNeedsPhrase(needs: Map<Int, Int>): String =
-    needs.entries.sortedBy { it.key }.joinToString(Texts.s(R.string.list_separator)) { (id, count) ->
-        Texts.s(R.string.count_then_name, count, Data.product(id)?.display ?: id.toString())
-    }
-
 /** every good the estate is waiting for, and how many of each, keyed by the product id */
 fun estateNeeds(s: GameState): Map<Int, Int> {
     val req = Engine.estateRequirements(s) ?: return emptyMap()
@@ -180,11 +174,7 @@ fun cityRows(
                 if (waiting.isEmpty()) {
                     Texts.s(R.string.sell_everything, Engine.fmt(Engine.sellAllValue(s)))
                 } else {
-                    Texts.s(
-                        R.string.sell_everything_estate,
-                        Engine.fmt(Engine.sellAllValue(s)),
-                        estateNeedsPhrase(waiting)
-                    )
+                    Texts.s(R.string.sell_everything_estate, Engine.fmt(Engine.sellAllValue(s)))
                 }
             ) { act(Engine.sellAll(s)) }
         )
