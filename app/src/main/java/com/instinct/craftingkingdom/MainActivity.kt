@@ -362,6 +362,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Texts.install(this)
         Data.load(this)
+        // the first open of a day copies the save exactly as the last build left it, before anything
+        // reads it, migrates it or writes it: a copy taken after that would be of this build's own work
+        Engine.snapshot(File(filesDir, "game.json"), Engine.copiesDir(filesDir), System.currentTimeMillis())
         // the first time a build opens the save, keep the save as the old build left it
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()
         Engine.backupForVersion(File(filesDir, "game.json"), version.orEmpty())
@@ -440,6 +443,8 @@ sealed class Screen {
     object Estate : Screen()
     object Boosts : Screen()
     object Options : Screen()
+    /** the copies of the save, and going back to one of them */
+    object Restore : Screen()
     /** a save from a newer build is on the phone: he chooses what happens next, nothing is written */
     object NewerSave : Screen()
     object Codex : Screen()
@@ -480,6 +485,10 @@ fun App(
     var ascendRevision by remember { mutableIntStateOf(0) }
     val importGuard = remember { AscendGuard() }
     var importRevision by remember { mutableIntStateOf(0) }
+    // the copy the first tap has armed, by the day it was taken: only that copy can be restored
+    var restoreArmed by remember { mutableStateOf<String?>(null) }
+    var restoreRevision by remember { mutableIntStateOf(0) }
+    val restoreLocale = remember { copyLocale(shownLanguage(ctx)) }
     val buyGuard = remember { SiteGuard() }
     var buyRevision by remember { mutableIntStateOf(0) }
     // one guard for every purchase that clears BigSpend, whichever screen it is on
@@ -714,6 +723,56 @@ fun App(
         }.getOrElse { Msg(R.string.clipboard_not_save, sound = "error") }
     }
 
+    /**
+     * Puts a copy back.
+     *
+     * The round is put in place here and marked, so it goes through the same writer every other
+     * save goes through. Writing the copy straight to the file instead would leave the game in
+     * memory on the round he restored away from, and the next tick would save that one back over
+     * the top of it.
+     */
+    fun restoreCopy(copy: Engine.DailyCopy): Msg {
+        val r = Engine.restore(copy.file)
+        val back = r.state ?: return Msg(
+            if (r.problem == Engine.CopyProblem.Newer) R.string.restore_failed_newer
+            else R.string.restore_failed_unreadable,
+            sound = "error"
+        )
+        state = back
+        // a restored round is not news: the next look is its baseline, and its own clock starts now
+        notices.reset()
+        state.lastOpenMs = System.currentTimeMillis()
+        revision++
+        persist()
+        return Msg(
+            R.string.restore_done,
+            listOf(
+                copyDate(copy.day, restoreLocale),
+                state.ascensions + 1,
+                Engine.fmt(state.gold),
+                state.estateLevel
+            )
+        )
+    }
+
+    /** The first tap arms one copy and says what it would throw away; the second one puts it back. */
+    fun restoreTap(copy: Engine.DailyCopy) {
+        if (restoreArmed == copy.day) {
+            restoreArmed = null
+            restoreRevision++
+            act(restoreCopy(copy))
+        } else {
+            restoreArmed = copy.day
+            restoreRevision++
+            say(restoreAskText(copy, state, restoreLocale))
+        }
+    }
+
+    fun restoreCancel() {
+        restoreArmed = null
+        restoreRevision++
+    }
+
     // clock: production, boosts, chests, offline catch-up
     LaunchedEffect(Unit) {
         while (true) {
@@ -809,6 +868,12 @@ fun App(
 
     val screen = stack.last()
 
+    // the copies are read from their folder when the screen that lists them is in front, and again
+    // after a restore, so the list is the folder and never a memory of it
+    val restoreCopies = remember(screen, restoreRevision) {
+        Engine.snapshots(Engine.copiesDir(ctx.filesDir))
+    }
+
     // a real event in the round moves the ladder on, and the step is kept for the next launch
     LaunchedEffect(revision) {
         val reached = Onboarding.reached(state)
@@ -820,7 +885,7 @@ fun App(
 
     val items: List<Item> = remember(
         revision, screen, questCategory, codexSection, codexSite, ascendRevision, importRevision, buyRevision,
-        spendRevision, onboardStep,
+        spendRevision, onboardStep, restoreRevision, restoreArmed,
         codexQuery,
         // the Sell row quotes the typed amount, so the rows are rebuilt as he types
         TypedAmount.value
@@ -870,6 +935,7 @@ fun App(
             },
             exportSave = ::exportSave,
             importSave = ::importSave,
+            restore = RestoreNav(restoreCopies, restoreArmed, restoreLocale, ::restoreTap, ::restoreCancel),
             exportProblem = ::exportProblem,
             applyVolumes = { sound.applyVolumes() },
             previewSound = { sound.play("click") },
@@ -934,6 +1000,7 @@ fun App(
         // pressed load
         ascendGuard.cancel()
         importGuard.cancel()
+        restoreArmed = null
         // a site armed for purchase is disarmed by walking away, like the two above
         buyGuard.cancel()
         ascendRevision++
@@ -1791,7 +1858,8 @@ fun buildItems(
     buyArmed: String? = null,
     buyTap: (String) -> Unit = {},
     spendArmed: String? = null,
-    spendTap: (String, Long, String, () -> Unit) -> Unit = { _, _, _, spend -> spend() }
+    spendTap: (String, Long, String, () -> Unit) -> Unit = { _, _, _, spend -> spend() },
+    restore: RestoreNav = RestoreNav()
 ): List<Item> {
     val items = mutableListOf<Item>()
     val now = System.currentTimeMillis()
@@ -1846,6 +1914,17 @@ fun buildItems(
 
         is Screen.Princess -> items.addAll(princessRows(s, now, act, navigate))
 
+        is Screen.Restore -> items.addAll(
+            restoreRows(
+                s = s,
+                copies = restore.copies,
+                armed = restore.armed,
+                locale = restore.locale,
+                tap = restore.tap,
+                cancel = restore.cancel,
+                navigate = navigate
+            )
+        )
         is Screen.Codex -> items.addAll(codexRows(s, codex, navigate))
         is Screen.Statistics -> items.addAll(statisticsRows(s, s.bestGold, s.playMillis, navigate))
         is Screen.Help -> items.addAll(helpRows(navigate))
@@ -2016,6 +2095,8 @@ fun buildItems(
             } else {
                 items.add(Item(Texts.s(R.string.import_save)) { importTap() })
             }
+            // the copies of the save, one for each day he opened the game, and going back to one
+            items.add(Item(Texts.s(R.string.options_restore_row)) { navigate(Screen.Restore) })
             // which build he is running, so he never has to guess when reporting something
             val version = runCatching {
                 ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName

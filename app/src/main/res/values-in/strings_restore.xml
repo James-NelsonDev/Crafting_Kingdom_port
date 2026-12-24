@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Kata-kata untuk salinan simpanan dan layar untuk kembali ke salah satunya.
+-->
+<resources>
+    <string name="options_restore_row">Salinan tersimpan, dan kembali ke salah satunya</string>
+    <string name="restore_header">Salinan tersimpan. Game menyimpan satu salinan saat pertama kali dibuka setiap hari, dan tujuh yang terakhir disimpan.</string>
+    <string name="restore_none">Belum ada salinan tersimpan. Satu salinan dibuat saat game pertama kali dibuka setiap hari, jadi salinan pertama datang besok.</string>
+    <string name="restore_copy">%1$s. Ronde %2$d, emas %3$s, tingkat perkebunan %4$d.</string>
+    <string name="restore_copy_newer">%1$s. Salinan ini ditulis oleh versi game yang lebih baru, jadi versi ini tidak bisa membukanya.</string>
+    <string name="restore_copy_unreadable">%1$s. Salinan ini tidak bisa dibaca, jadi dilewati.</string>
+    <string name="restore_ask">Kembali ke salinan dari %1$s? Isinya ronde %2$d, emas %3$s dan tingkat perkebunan %4$d. Yang kamu punya sekarang hilang: ronde %5$d, emas %6$s dan tingkat perkebunan %7$d. Ketuk dua kali untuk memastikan.</string>
+    <string name="restore_cancel">Simpan yang sekarang, jangan kembalikan</string>
+    <string name="restore_done">Kembali ke salinan dari %1$s. Ronde %2$d, emas %3$s, tingkat perkebunan %4$d.</string>
+    <string name="restore_failed_unreadable">Salinan itu tidak bisa dibaca, jadi tidak ada yang berubah. Ronde kamu tetap seperti tadi.</string>
+    <string name="restore_failed_newer">Salinan itu ditulis oleh versi game yang lebih baru, jadi versi ini tidak bisa membukanya. Tidak ada yang berubah.</string>
+</resources>

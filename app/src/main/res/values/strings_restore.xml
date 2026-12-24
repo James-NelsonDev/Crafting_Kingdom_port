@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The words for the copies of the save and the screen that goes back to one.
+
+  They live in their own file so the rest of the game's words are not touched by this screen, the
+  same way the codex and the statistics screens have theirs.
+-->
+<resources>
+    <string name="options_restore_row">Saved copies, and going back to one</string>
+    <string name="restore_header">Saved copies. The game keeps one from the first time you open it each day, and the last seven are kept.</string>
+    <string name="restore_none">No saved copies yet. One is made the first time you open the game each day, so the first one arrives tomorrow.</string>
+    <string name="restore_copy">%1$s. Round %2$d, %3$s gold, estate level %4$d.</string>
+    <string name="restore_copy_newer">%1$s. This copy was written by a newer version of the game, so this build cannot open it.</string>
+    <string name="restore_copy_unreadable">%1$s. This copy cannot be read, so it is skipped.</string>
+    <string name="restore_ask">Go back to the copy from %1$s? It holds round %2$d, %3$s gold and estate level %4$d. What you have now goes: round %5$d, %6$s gold and estate level %7$d. Double tap to confirm.</string>
+    <string name="restore_cancel">Keep what I have, do not restore</string>
+    <string name="restore_done">Back to the copy from %1$s. Round %2$d, %3$s gold, estate level %4$d.</string>
+    <string name="restore_failed_unreadable">That copy could not be read, so nothing has changed. Your round is as it was.</string>
+    <string name="restore_failed_newer">That copy was written by a newer version of the game, so this build cannot open it. Nothing has changed.</string>
+</resources>
