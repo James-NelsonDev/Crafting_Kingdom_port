@@ -507,4 +507,6 @@
     <string name="auto_restart_off">Otomatis mulai sendiri: mati. Setiap otomatis menunggu kamu menyalakannya lagi.</string>
     <string name="auto_restart_now_on">Otomatis akan mulai sendiri dari sekarang, selama permainan terbuka.</string>
     <string name="auto_restart_now_off">Otomatis akan menunggu kamu menyalakannya lagi.</string>
+    <!-- ===== round eight: the speakers ===== -->
+    <string name="headphones_pulled">Headphone dicabut. Suara dimatikan.</string>
 </resources>

@@ -351,6 +351,12 @@ class MainActivity : ComponentActivity() {
     private val background = BackgroundTally()
     /** the alert's action, when this launch or this moment came from pressing it */
     private val alertPress = mutableStateOf<AlertPress?>(null)
+    /**
+     * True on the first resume after Android rebuilt this screen, which is not the same thing as
+     * him coming back to the game: a language change rebuilds it, and that must not turn the
+     * sound back on in a phone whose headphones are still in his pocket.
+     */
+    private var rebuilt = false
 
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -374,8 +380,10 @@ class MainActivity : ComponentActivity() {
         // only a real creation takes a press off the launch intent: a screen rebuilt after the
         // process died is not a second press, and its token was spent the first time anyway
         if (savedInstanceState == null) alertPress.value = AlertAction.take(intent)
+        rebuilt = savedInstanceState != null
         speech = Speech(this)
-        sound = Sound(this)
+        // only an open of the game clears the headphones having come out
+        sound = Sound(this, freshStart = savedInstanceState == null)
         sound.start()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -417,7 +425,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         AppLifecycle.inForeground = true
-        sound.resumeAll()
+        sound.resumeAll(fresh = !rebuilt)
+        rebuilt = false
         WatchService.stop(this)
     }
 
@@ -552,6 +561,15 @@ fun App(
         }
         routine = null
         speakNow(text)
+    }
+
+    // The moment the headphones come out the game goes quiet, and this is the only word it says
+    // about it: one line through the same announcement as everything else, so there is no new row
+    // to dismiss and nothing new to learn. The music comes back where it stopped when they are in
+    // again, or when he moves a volume slider in Options, or when he opens the game afresh.
+    DisposableEffect(sound) {
+        sound.onHeadphonesPulled = { say(Texts.s(R.string.headphones_pulled)) }
+        onDispose { sound.onHeadphonesPulled = null }
     }
 
     LaunchedEffect(routine, lastTapAt) {
