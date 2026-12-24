@@ -547,4 +547,6 @@
     <string name="auto_restart_off">Restart automation by itself: off. Each automation waits for you to start it again.</string>
     <string name="auto_restart_now_on">Automation will restart by itself from now on, while the game is open.</string>
     <string name="auto_restart_now_off">Automation will wait for you to restart it again.</string>
+    <!-- ===== round eight: the speakers ===== -->
+    <string name="headphones_pulled">Headphones unplugged. Sound is off.</string>
 </resources>
