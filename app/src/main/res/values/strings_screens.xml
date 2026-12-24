@@ -83,19 +83,33 @@
     <string name="help_top">With the screen reader off the game has its own gestures: swipe down jumps to the top of a screen, and swipe up to the bottom.</string>
     <string name="help_message">The last thing that happened stays at the top of every screen, so you can read it again.</string>
     <string name="help_back">The way back is the first choice under the heading on every screen that has one. The map has none, because there is nothing above it. The phone back button goes up one screen as well.</string>
-    <string name="help_sound">Sound tells you what is going on: production loops while a slot is making something, and a chest chimes for as long as it waits on the map.</string>
+    <string name="help_sound">Sound tells you what is going on: production loops while a slot is making something, a chest chimes while it waits on the map, and a bell rings when the store fills and every slot stops.</string>
+
+    <string name="help_heading_rules">What the game does by itself</string>
+    <string name="help_rule_blocked">When nothing is producing, one line under the map heading says what stopped the factory and what to do: sell something, start a slot, or restart an automation.</string>
+    <string name="help_rule_restart">Restart all, on the map and on every site, starts each automation you have already paid for again in one tap, and it is free. The row under it turns on a rule that restarts them by itself while the game is open.</string>
+    <string name="help_rule_keep_clear">Keep the store clear, in the city, sells what the store holds when it is nine tenths full, so a full store never stops every slot. It never sells what your estate is waiting for.</string>
+    <string name="help_rule_safe_sell">When your estate is waiting for a good, the city puts a row under it that sells only what the estate does not need, and the row that sells everything says what the estate is waiting for before you tap it.</string>
+    <string name="help_rule_watcher">While the game is shut it keeps watching if notifications are on: the permanent notification says what the store holds and when the next automation ends, and an alert arrives when the store fills or an automation ends.</string>
+    <string name="help_rule_blocked_notifications">If Android is blocking this game\'s notifications, Options says so and opens the setting that allows them. Until they are allowed, no alert can arrive.</string>
+    <string name="help_rule_test_alert">Options also sends a test alert about the store, so you can meet the alert and its button without waiting for the store to fill.</string>
+
     <string name="help_heading_screens">What each screen holds</string>
-    <string name="help_screen_map">The map. Your gold, your store and the round, then Options, the city, the castle, boosts, the princess, the estate, then the codex, the statistics and the help, and the eight sites below them.</string>
-    <string name="help_screen_options">Options. The language, the music and effects volumes with a mute switch each, production notifications, the save export and load, and the version you are running.</string>
-    <string name="help_screen_city">The city. Every good in your store with what it sells for, a row to sell everything, and a way to sell an amount you type.</string>
-    <string name="help_screen_castle">The castle. Quests by category, each with its progress, and a finished one says claim. Under the quests is the way to ascend and start a new round.</string>
-    <string name="help_screen_boosts">Boosts. The five slots and what is running in each, then every boost with what it does and what it costs.</string>
-    <string name="help_screen_princess">The princess. Your favour, which raises every sale price, and the gift you can take once a day.</string>
-    <string name="help_screen_estate">The estate. The next level, the goods it wants, what you already have, and the two ways to build it.</string>
-    <string name="help_screen_site">A site. Each slot says what it is making and how long is left, and under each slot you can choose another product or buy its automation.</string>
-    <string name="help_screen_picker">Choosing a product. Every good the site makes, with its price, its time and what it needs. A locked good says what the recipe costs.</string>
-    <string name="help_screen_codex">The codex. Every good, site, boost and estate level, and the chains: what each good is made from and what uses it.</string>
-    <string name="help_screen_statistics">Statistics. Quests done out of the whole ladder, the goods you have made and sold, your best gold, chests, boosts, the round and the time you have played.</string>
+    <string name="help_screen_map">The map. Your gold, your store and the round, then Options, the city, the castle, boosts, the princess, the estate, the codex, the statistics and the help, and the eight sites below them.</string>
+    <string name="help_screen_map_more">A chest row appears on the map while a chest is waiting, and a restart row once you own automation. A site you cannot afford yet says what it costs and what you have.</string>
+    <string name="help_screen_options">Options. The language, the music and the effects volumes with a mute switch each, the notifications switch, the row that says whether the watcher is running, and the row that appears when Android is blocking alerts.</string>
+    <string name="help_screen_options_more">Then the test alert, the save export and load, the last problem the app met, and the version you are running.</string>
+    <string name="help_screen_city">The city. What your store holds and what is left of it, a row that sells everything, a row to sell an amount you type, and a row that sells all but what your estate is waiting for.</string>
+    <string name="help_screen_city_more">Then the keep-the-store-clear rule, the undo of your last sale, and the way to extend the store. Every good has a row with its price, and one your estate wants has a row that sells only the rest.</string>
+    <string name="help_screen_castle">The castle. Quests by category, a filter for each and one for all, a row that claims every finished quest at once, and each quest with its progress. A reroll sits under the running ones, and the way to ascend is at the bottom.</string>
+    <string name="help_screen_boosts">Boosts. The five slots and what is running in each, then the boosts you can use with what each does and what it costs, and the locked ones with what would open them.</string>
+    <string name="help_screen_princess">The princess. Your favour, what it is worth on a good you hold, and the gift you can take once a day, with how long is left to take it.</string>
+    <string name="help_screen_estate">The estate. The next level, what it is short of, a row for each good it wants, and the two ways to build it: with the goods, or with gold.</string>
+    <string name="help_screen_site">A site. Every slot says what it is making and how long is left. Under each slot you can start it, choose another product, or buy its automation, and under those are the restart row and the rule that restarts automation by itself.</string>
+    <string name="help_screen_site_more">A slot the estate gave you is placed from here, and the last row buys another slot.</string>
+    <string name="help_screen_picker">Choosing a product. Every good the site makes, with its price, its time, what it needs and whether it would run now. A locked good says what its recipe costs, and choosing it buys the recipe.</string>
+    <string name="help_screen_codex">The codex. A field at the top finds a good by name. Under it are the sections: every good, every site, every boost, every estate level, and the chains that say what each good is made from and what uses it.</string>
+    <string name="help_screen_statistics">Statistics. Quests done out of the whole ladder, the goods you have made and sold, your best gold, the records for one hour, one sale and one store, chests, boosts, the round and the time you have played.</string>
     <string name="help_screen_help">Help. This screen.</string>
     <string name="codex_chosen">%1$s, shown</string>
 
