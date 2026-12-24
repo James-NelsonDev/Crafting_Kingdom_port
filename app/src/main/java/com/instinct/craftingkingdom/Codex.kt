@@ -133,10 +133,10 @@ object Codex {
                 name,
                 flavour,
                 makes,
-                st.slots.size,
+                Counts.slots(st.slots.size),
                 Engine.fmt(s.slotPrice(loc.name, st.slots.size)),
                 Engine.fmt(s.automationPrice(loc.name, 0)),
-                s.automationMinutesAt(loc.name)
+                Counts.minutes(s.automationMinutesAt(loc.name))
             )
         }
     }

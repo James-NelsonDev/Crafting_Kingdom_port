@@ -30,7 +30,7 @@
     <string name="codex_nothing_uses">Tidak dipakai barang lain.</string>
     <string name="codex_recipe_locked">Resep %1$s emas, belum terbuka.</string>
     <string name="codex_site_line">%1$s. %2$s Membuat %3$s. Terbuka seharga %4$s emas.</string>
-    <string name="codex_site_owned">%1$s. %2$s Membuat %3$s. Milikmu, %4$d slot. Slot berikutnya berharga %5$s emas, dan otomasi mulai dari %6$s emas untuk %7$d menit.</string>
+    <string name="codex_site_owned">%1$s. %2$s Membuat %3$s. Milikmu, %4$s. Slot berikutnya berharga %5$s emas, dan otomasi mulai dari %6$s emas untuk %7$s.</string>
     <string name="codex_flavour_Lumberyard">Hutan, tempat batang kayu ditebang dan digergaji menjadi balok.</string>
     <string name="codex_flavour_Farm">Ladang, tempat gandum, wol, dan daging berasal.</string>
     <string name="codex_flavour_Quarry">Lereng bukit, tempat batu dan bijih dipecah dari karang.</string>

@@ -40,7 +40,7 @@ class BoostLineTest {
             val line = BoostLine.active(GameState(), 1, slot(b.id, 10), now)
             assertEquals(
                 "wrong line for ${b.id}",
-                Texts.s(R.string.boost_slot_active_effect, 1, boostName(b.id), 10L, boostEffectText(GameState(), b)),
+                Texts.s(R.string.boost_slot_active_effect, 1, boostName(b.id), Counts.minutes(10), boostEffectText(GameState(), b)),
                 line
             )
         }

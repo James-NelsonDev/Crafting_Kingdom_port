@@ -3,8 +3,8 @@
     <!-- Indonesian. Approved by James, Dec 18 2026. Do not reword without him. -->
     <string name="unknown_place">Tempat tidak dikenal.</string>
     <string name="location_costs">%1$s berharga %2$s emas. Kamu punya %3$s.</string>
-    <string name="location_bought">Kamu membeli %1$s seharga %2$s emas. Sekarang punya %3$d slot.</string>
-    <string name="location_here">Kamu di %1$s. %2$d slot.</string>
+    <string name="location_bought">Kamu membeli %1$s seharga %2$s emas. Sekarang punya %3$s.</string>
+    <string name="location_here">Kamu di %1$s. %2$s.</string>
     <string name="location_not_owned">Kamu tidak memiliki %1$s.</string>
     <string name="slot_costs">Slot tambahan berharga %1$s emas. Kamu punya %2$s.</string>
     <string name="slot_bought">Slot %1$d dibeli seharga %2$s emas.</string>
@@ -23,8 +23,8 @@
     <string name="production_started">%1$s dimulai di slot %2$d, %3$d detik.</string>
     <string name="production_finished">Selesai memproduksi %1$s.</string>
     <string name="automation_costs">Otomasi berharga %1$s emas. Kamu punya %2$s.</string>
-    <string name="automation_bought">Otomasi untuk slot %1$d dibeli seharga %2$s emas. Berjalan %3$d menit, dan mulai sekarang memulainya gratis.</string>
-    <string name="automation_restarted">Slot %1$d otomatis selama %2$d menit.</string>
+    <string name="automation_bought">Otomasi untuk slot %1$d dibeli seharga %2$s emas. Berjalan %3$s, dan mulai sekarang memulainya gratis.</string>
+    <string name="automation_restarted">Slot %1$d otomatis selama %2$s.</string>
     <string name="nothing_to_sell">Kamu tidak punya %1$s untuk dijual.</string>
     <string name="sold">Terjual %1$d %2$s seharga %3$s emas.</string>
     <string name="sold_all">%1$s terjual seharga %2$s emas.</string>
@@ -83,16 +83,16 @@
     <string name="map_hours_one">Sekitar 1 jam dari pendapatan pabrikmu</string>
     <string name="map_hours_under">Kurang dari satu jam dari pendapatan pabrikmu</string>
     <string name="loc_buy_ask">Beli %1$s seharga %2$s emas? Ketuk dua kali untuk memastikan.</string>
-    <string name="screen_header">%1$s. %2$d slot.</string>
+    <string name="screen_header">%1$s. %2$s.</string>
     <string name="slot_empty">Slot %1$d, kosong, pilih produk</string>
     <string name="slot_idle">Slot %1$d, %2$s, menganggur</string>
     <string name="slot_idle_store_full">Slot %1$d, %2$s, menganggur. Gudang penuh, jadi tidak ada yang dibuat sampai kamu menjual sesuatu</string>
     <string name="slot_idle_needs">Slot %1$d, %2$s, menganggur. Bahan untuk membuatnya belum cukup</string>
     <string name="slot_producing">Slot %1$d, memproduksi %2$s, %3$s lagi</string>
-    <string name="slot_idle_automated">Slot %1$d, %2$s, menganggur, otomatis %3$s menit lagi</string>
-    <string name="slot_producing_automated">Slot %1$d, memproduksi %2$s, %3$s lagi, otomatis %4$s menit lagi</string>
+    <string name="slot_idle_automated">Slot %1$d, %2$s, menganggur, otomatis %3$s lagi</string>
+    <string name="slot_producing_automated">Slot %1$d, memproduksi %2$s, %3$s lagi, otomatis %4$s lagi</string>
     <string name="slot_producing_many">Slot %1$d, memproduksi %2$s, %3$s lagi, %4$d tiap siklus</string>
-    <string name="slot_producing_automated_many">Slot %1$d, memproduksi %2$s, %3$s lagi, %4$d tiap siklus, otomatis %5$s menit lagi</string>
+    <string name="slot_producing_automated_many">Slot %1$d, memproduksi %2$s, %3$s lagi, %4$d tiap siklus, otomatis %5$s lagi</string>
     <string name="slot_change_product">Slot %1$d, pilih produk lain</string>
     <string name="automation_restart_free">Mulai lagi otomatis untuk slot %1$d, gratis, %2$d menit</string>
     <string name="automation_buy">Beli otomatis untuk slot %1$d seharga %2$s emas, %3$d menit</string>
@@ -189,8 +189,8 @@
     <string name="estate_gold_paid">Kamu membayar %1$s emas. Perkebunanmu sekarang tingkat %2$d.</string>
     <string name="estate_gold_paid_with_slot">Slot gratis untuk ditempatkan: %3$d. Kamu membayar %1$s emas. Perkebunanmu sekarang tingkat %2$d.</string>
     <string name="boosts_header">Peningkatan. %1$d aktif dari %2$d. Aktivasi berharga %3$s emas untuk %4$d menit.</string>
-    <string name="boost_slot_active">Slot %1$d, %2$s, %3$s menit lagi</string>
-    <string name="boost_slot_active_effect">Slot %1$d, %2$s, %3$s menit lagi, %4$s</string>
+    <string name="boost_slot_active">Slot %1$d, %2$s, %3$s lagi</string>
+    <string name="boost_slot_active_effect">Slot %1$d, %2$s, %3$s lagi, %4$s</string>
     <string name="boost_slot_empty">Slot %1$d, kosong. Mulai dari daftar di bawah</string>
     <string name="boost_line">%1$s, %2$s</string>
     <string name="boost_line_locked">%1$s, %2$s, terkunci</string>

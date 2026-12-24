@@ -77,7 +77,7 @@ class SlotIdleTest {
             assertTrue("a line lost the product: $line", line.contains(logs))
             assertTrue("a line lost the slot number: $line", line.contains("3"))
         }
-        val automated = Texts.s(R.string.slot_idle_automated, 3, logs, 7)
+        val automated = Texts.s(R.string.slot_idle_automated, 3, logs, Counts.minutes(7))
         assertTrue("the automated line lost the product: $automated", automated.contains(logs))
         assertTrue("the automated line lost the minutes: $automated", automated.contains("7"))
     }

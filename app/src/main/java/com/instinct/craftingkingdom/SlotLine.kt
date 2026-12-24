@@ -6,14 +6,16 @@ package com.instinct.craftingkingdom
  */
 object SlotLine {
 
-    fun producing(number: Int, product: Prod, secondsLeft: Long, units: Int, minutesLeft: Long?): String {
+    fun producing(number: Int, product: Prod, secondsLeft: Long, units: Int, autoMsLeft: Long?): String {
         val many = units > 1
         val left = Durations.spoken(secondsLeft)
+        // the last minute of an automation is a minute, not zero: the count comes from Minutes
+        val automatedFor = autoMsLeft?.let { Minutes.left(it) }
         return when {
-            minutesLeft != null && many ->
-                Texts.s(R.string.slot_producing_automated_many, number, product.display, left, units, minutesLeft)
-            minutesLeft != null ->
-                Texts.s(R.string.slot_producing_automated, number, product.display, left, minutesLeft)
+            automatedFor != null && many ->
+                Texts.s(R.string.slot_producing_automated_many, number, product.display, left, units, automatedFor)
+            automatedFor != null ->
+                Texts.s(R.string.slot_producing_automated, number, product.display, left, automatedFor)
             many ->
                 Texts.s(R.string.slot_producing_many, number, product.display, left, units)
             else ->
