@@ -52,6 +52,7 @@ fun helpRows(navigate: (Screen) -> Unit): List<Item> {
     items.add(Item(Texts.s(R.string.help_screen_picker)))
     items.add(Item(Texts.s(R.string.help_screen_codex)))
     items.add(Item(Texts.s(R.string.help_screen_statistics)))
+    items.add(Item(Texts.s(R.string.help_screen_messages)))
     items.add(Item(Texts.s(R.string.help_screen_restore)))
     items.add(Item(Texts.s(R.string.help_screen_help)))
 

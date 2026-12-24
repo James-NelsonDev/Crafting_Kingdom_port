@@ -183,6 +183,11 @@ class HelpCoverageTest {
                     navigate = { }
                 )
             },
+            "messages" to {
+                Messages.clear()
+                Messages.note("Sold 100 Logs for 1,000 gold.", "Sold 100 Logs for 1,000 gold.", now)
+                messageRows(nudge = null, repeat = { }, navigate = { })
+            },
             "statistics" to { statisticsRows(s, s.bestGold, s.playMillis, navigate = { }) },
             "help" to { helpRows(navigate = { }) }
         )

@@ -59,7 +59,7 @@ class RoundSixWiringTest {
     fun aRuleSaleAndAFinishedCycleAreBothSaid() {
         assertTrue(
             "the house rule line is never said",
-            main.contains("r.houseRule?.let { say(it.text(), it.urgency) }")
+            main.contains("r.houseRule?.let { say(it.text(), it.urgency, it.spoken) }")
         )
     }
 
