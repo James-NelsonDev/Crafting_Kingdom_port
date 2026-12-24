@@ -1325,7 +1325,20 @@ object Engine {
         if (s.storageUsed() >= s.storageCap) {
             return Msg(R.string.storage_full, listOf(storageContents(s)), "error", spoken = storageFullSpoken(s))
         }
-        if (!hasIngredients(s, p)) return Msg(R.string.not_enough_ingredients, listOf(p.display), "error")
+        // the row he tapped already said which ingredient and both counts, so the refusal says the
+        // same thing rather than the older sentence that named only the product
+        if (!hasIngredients(s, p)) {
+            val missing = SlotStatus.missingIngredient(s, p)
+            return if (missing == null) {
+                Msg(R.string.not_enough_ingredients, listOf(p.display), "error")
+            } else {
+                Msg(
+                    R.string.not_enough_ingredients_named,
+                    listOf(p.display, missing.need, missing.name, missing.held),
+                    "error"
+                )
+            }
+        }
         takeIngredients(s, p)
         slot.start = now
         slot.durSec = s.productionTimeSec(p)

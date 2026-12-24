@@ -21,6 +21,7 @@
     <string name="storage_full">Gudangmu penuh: %1$s. Jual sesuatu untuk membuat ruang.</string>
     <string name="storage_full_short">Gudangmu penuh: %1$s, terbanyak %2$s. Jual sesuatu untuk membuat ruang.</string>
     <string name="not_enough_ingredients">Bahan untuk %1$s tidak cukup.</string>
+    <string name="not_enough_ingredients_named">Bahan untuk %1$s belum cukup. Butuh %2$d %3$s, kamu punya %4$d.</string>
     <string name="production_started">%1$s dimulai di slot %2$d, %3$d detik.</string>
     <string name="production_finished">Selesai memproduksi %1$s.</string>
     <string name="automation_costs">Otomasi berharga %1$s emas. Kamu punya %2$s, kurang %3$s.</string>
@@ -209,6 +210,7 @@
     <string name="boost_active">Peningkatan %1$s aktif di slot %2$d selama %3$d menit.</string>
     <string name="boost_is_locked">%1$s masih terkunci.</string>
     <string name="all_boost_slots_busy">Semua slot Peningkatan sedang dipakai.</string>
+    <string name="all_boost_slots_busy_until">Semua slot Peningkatan sedang dipakai. Yang pertama bebas dalam %1$s.</string>
     <string name="boost_effect_sales">harga jual %1$d persen lebih tinggi</string>
     <string name="boost_effect_output">%1$d %2$s lagi per siklus</string>
     <string name="boost_effect_speed">produksi di %2$s %1$d persen lebih cepat</string>

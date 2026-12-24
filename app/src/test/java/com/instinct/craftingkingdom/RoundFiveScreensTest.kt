@@ -228,6 +228,8 @@ class RoundFiveScreensTest {
         val b = Data.boosts.first { Engine.boostUnlocked(s, it) }
         items.first { it.text == Codex.boostLine(s, b) }.action!!.invoke()
         assertTrue("a row with nowhere to put a boost armed the guard", seen.isEmpty())
+        // round nine: the refusal now says when the first slot frees, and this fixture's expiries
+        // are long past, so it is the plain refusal that comes back
         assertEquals(Texts.s(R.string.all_boost_slots_busy), acted[0].text())
     }
 

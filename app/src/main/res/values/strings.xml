@@ -23,6 +23,7 @@
     <string name="storage_full">Your store is full: %1$s. Sell something to make room.</string>
     <string name="storage_full_short">Your store is full: %1$s, the biggest %2$s. Sell something to make room.</string>
     <string name="not_enough_ingredients">Not enough ingredients for %1$s.</string>
+    <string name="not_enough_ingredients_named">Not enough for %1$s. It needs %2$d %3$s and you have %4$d.</string>
     <string name="production_started">Started %1$s at slot %2$d, %3$d seconds.</string>
     <string name="production_finished">Finished producing %1$s.</string>
     <string name="automation_costs">Automation costs %1$s gold. You have %2$s, short by %3$s.</string>
@@ -240,6 +241,7 @@
     <string name="boost_group_locked">Locked, %1$d</string>
     <string name="boost_is_locked">%1$s is locked.</string>
     <string name="all_boost_slots_busy">All boost slots are busy.</string>
+    <string name="all_boost_slots_busy_until">All boost slots are busy. The first frees in %1$s.</string>
     <string name="boost_effect_sales">%1$d percent higher sale prices</string>
     <string name="boost_effect_output">%1$d more %2$s per cycle</string>
     <string name="boost_effect_speed">%1$d percent faster production at %2$s</string>
