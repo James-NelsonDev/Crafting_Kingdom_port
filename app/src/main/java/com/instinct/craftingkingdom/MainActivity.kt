@@ -157,10 +157,16 @@ fun bigSpendAskLine(what: String, price: Long, gold: Long): String = Texts.s(
 const val SPEND_STORAGE = "storage"
 const val SPEND_ESTATE_GOLD = "estate_gold"
 
+/** the goods route spends goods rather than gold, so it arms on a key of its own */
+const val SPEND_ESTATE_GOODS = "estate_goods"
+
 fun boostSpendKey(boostId: String): String = "boost:" + boostId
 
 /** a slot is bought at one site, so the site is part of the key */
 fun slotSpendKey(site: String): String = "slot:" + site
+
+/** a recipe is unlocked at one site for one good, so the site and the good are both in the key */
+fun recipeSpendKey(location: String, productId: Int): String = "recipe:" + location + ":" + productId
 
 /**
  * The guard on every purchase that clears [BigSpend], beside the one on a site.
@@ -858,6 +864,17 @@ fun App(
                     // the first tap never spends: it says the price and what he will have left, and
                     // the row he is on says the same words until he taps it again
                     act(Msg(R.string.big_spend_ask, listOf(what, Engine.fmt(price), Engine.fmt((state.gold - price).coerceAtLeast(0L)))))
+                }
+                spendRevision++
+            },
+            // the goods route is a purchase of its own: same guard, its own key, and its own words,
+            // because it spends the goods he made rather than the gold he has
+            goodsArmed = spendGuard.armed == SPEND_ESTATE_GOODS,
+            goodsTap = { price, spend ->
+                if (spendGuard.tap(SPEND_ESTATE_GOODS, price, state.gold)) {
+                    spend()
+                } else {
+                    act(Msg(R.string.big_spend_estate_goods_ask))
                 }
                 spendRevision++
             },
@@ -1634,7 +1651,9 @@ fun pickerRows(
     location: String,
     slot: Int,
     act: (Msg) -> Unit,
-    navigate: (Screen) -> Unit
+    navigate: (Screen) -> Unit,
+    spendArmed: String? = null,
+    spendTap: (String, Long, String, () -> Unit) -> Unit = { _, _, _, spend -> spend() }
 ): List<Item> {
     val items = mutableListOf<Item>()
     items.add(Item(Texts.s(R.string.picker_header, slot + 1), isHeading = true))
@@ -1642,9 +1661,18 @@ fun pickerRows(
     for (p in Data.productsFor(location)) {
         val unlocked = !p.needsRecipe || s.recipes.contains(p.id)
         if (!unlocked) {
-            items.add(Item(ProductLine.locked(p)) {
-                act(Engine.unlockRecipe(s, location, p.id))
-            })
+            // an unlock is a purchase like any other and goes through the one guard: the Reliquary
+            // costs 1,920,000,000 gold and used to open on a single tap from this row
+            val key = recipeSpendKey(location, p.id)
+            val what = Texts.s(R.string.big_spend_recipe, p.display)
+            items.add(
+                Item(
+                    if (spendArmed == key) bigSpendAskLine(what, p.recipePrice, s.gold)
+                    else ProductLine.locked(p)
+                ) {
+                    spendTap(key, p.recipePrice, what) { act(Engine.unlockRecipe(s, location, p.id)) }
+                }
+            )
             continue
         }
         var line = ProductLine.of(p)
@@ -1791,7 +1819,9 @@ fun buildItems(
     buyArmed: String? = null,
     buyTap: (String) -> Unit = {},
     spendArmed: String? = null,
-    spendTap: (String, Long, String, () -> Unit) -> Unit = { _, _, _, spend -> spend() }
+    spendTap: (String, Long, String, () -> Unit) -> Unit = { _, _, _, spend -> spend() },
+    goodsArmed: Boolean = false,
+    goodsTap: (Long, () -> Unit) -> Unit = { _, spend -> spend() }
 ): List<Item> {
     val items = mutableListOf<Item>()
     val now = System.currentTimeMillis()
@@ -1820,7 +1850,7 @@ fun buildItems(
         )
 
         is Screen.Picker -> items.addAll(
-            pickerRows(s, screen.location, screen.slot, act, navigate)
+            pickerRows(s, screen.location, screen.slot, act, navigate, spendArmed, spendTap)
         )
 
         is Screen.City -> items.addAll(
@@ -1858,7 +1888,9 @@ fun buildItems(
                 spendArmed = spendArmed == SPEND_ESTATE_GOLD,
                 spendTap = { price, spend ->
                     spendTap(SPEND_ESTATE_GOLD, price, Texts.s(R.string.big_spend_estate), spend)
-                }
+                },
+                goodsArmed = goodsArmed,
+                goodsTap = goodsTap
             )
         )
         is Screen.Boosts -> items.addAll(boostRows(s, now, act, navigate, spendArmed, spendTap))

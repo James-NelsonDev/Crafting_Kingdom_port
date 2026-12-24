@@ -16,7 +16,9 @@ fun estateRows(
     act: (Msg) -> Unit,
     navigate: (Screen) -> Unit,
     spendArmed: Boolean = false,
-    spendTap: (Long, () -> Unit) -> Unit = { _, spend -> spend() }
+    spendTap: (Long, () -> Unit) -> Unit = { _, spend -> spend() },
+    goodsArmed: Boolean = false,
+    goodsTap: (Long, () -> Unit) -> Unit = { _, spend -> spend() }
 ): List<Item> {
     val items = mutableListOf<Item>()
     val req = Engine.estateRequirements(s)
@@ -44,6 +46,11 @@ fun estateRows(
             Triple(name, need.second, held.getOrElse(i) { 0 })
         }
         val short = goods.filter { it.third < it.second }
+        // what this level takes, in the words the needs row uses, so the goods route can say what
+        // it is about to spend before it asks for the second tap
+        val needsText = needs.joinToString(Texts.s(R.string.list_separator)) {
+            Texts.s(R.string.count_then_name, it.second, Data.displayOf(it.first))
+        }
 
         // the answer before the arithmetic: can this level be built now, and if not, what is missing
         items.add(
@@ -59,10 +66,7 @@ fun estateRows(
         // one wants, what he has and what is short, so above that count the summary and the rows
         // are the whole answer.
         if (needs.size <= SUMMARY_NAMES) {
-            val needText = needs.joinToString(Texts.s(R.string.list_separator)) {
-                Texts.s(R.string.count_then_name, it.second, Data.displayOf(it.first))
-            }
-            items.add(Item(Texts.s(R.string.estate_needs, Engine.estateLevel(s), needText)))
+            items.add(Item(Texts.s(R.string.estate_needs, Engine.estateLevel(s), needsText)))
             // what he already has, so he is not left guessing until a build fails
             val heldText = needs.mapIndexed { i, need ->
                 Texts.s(R.string.count_then_name, held.getOrElse(i) { 0 }, Data.displayOf(need.first))
@@ -94,7 +98,18 @@ fun estateRows(
             )
         }
 
-        items.add(Item(Texts.s(R.string.estate_build_goods)) { act(Engine.buildEstateWithProducts(s)) })
+        items.add(
+            Item(
+                if (goodsArmed) Texts.s(R.string.big_spend_estate_goods_ask)
+                else Texts.s(R.string.estate_build_goods)
+            ) {
+                // the goods route is the cheaper one and the one he takes, and it spent on a single
+                // tap while the gold route asked twice. It is measured by the price the gold route
+                // pays, so a level worth two taps in gold asks twice in goods too and a small one
+                // still takes one tap, and the guard knows it by a key of its own.
+                goodsTap(goldCost) { act(Engine.buildEstateWithProducts(s)) }
+            }
+        )
         items.add(
             Item(
                 if (spendArmed) {
