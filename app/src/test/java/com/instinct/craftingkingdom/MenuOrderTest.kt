@@ -103,7 +103,11 @@ class MenuOrderTest {
     fun theGoodsComeAfterThat() {
         val s = city()
         val texts = cityTexts(s)
-        val firstGood = texts.indexOfFirst { it.contains(Data.product(1)!!.display) }
+        // round eight: sell everything now names the goods the estate is waiting for, so the first
+        // mention of a good is that warning. The goods rows are the ones that carry the count
+        val firstGood = texts.indexOfFirst {
+            it.startsWith(Data.product(1)!!.display) && it.contains("in the store")
+        }
         assertTrue("no goods on the list", firstGood > 3)
         assertTrue("a good is above the extension button", firstGood > texts.indexOfFirst { it.startsWith("Extend storage") })
         assertTrue("the selling rows left the goods behind", texts.any { it.startsWith("Sell everything") })

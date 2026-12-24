@@ -146,8 +146,10 @@ class RoundSixScreensTest {
         assertNotNull("the city has no row for the store rule", row)
         assertNotNull("the row cannot be pressed", row!!.action)
         assertFalse("the rule is on before he turned it on", s.keepStoreClear)
+        // round eight: when the estate is waiting the same row carries the warning, so the row is
+        // found by the words it still starts with rather than by the whole sentence
         val sellEverything = items.indexOfFirst {
-            it.text == Texts.s(R.string.sell_everything, Engine.fmt(Engine.sellAllValue(s)))
+            it.text.startsWith(Texts.s(R.string.sell_everything).substringBefore("%"))
         }
         assertTrue("the selling row is missing", sellEverything >= 0)
         assertTrue("the rule row is not under the selling rows", items.indexOf(row) > sellEverything)

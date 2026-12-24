@@ -116,6 +116,6 @@ class PickerChoiceTest {
     @Test
     fun theScreenBuildsItFromThisFunction() {
         val src = File("src/main/java/com/instinct/craftingkingdom/MainActivity.kt").readText()
-        assertTrue("the picker is not built from its own rows", src.contains("pickerRows(s, screen.location, screen.slot, act, navigate)"))
+        assertTrue("the picker is not built from its own rows", src.contains("pickerRows(s, screen.location, screen.slot, act, navigate, spendArmed, spendTap)"))
     }
 }
