@@ -1537,6 +1537,23 @@ fun mapRows(
         }
     }
 
+    // one row that answers what eight site visits would: what is producing, and when the next
+    // thing lands. It goes LAST, after the eighth site, on purpose: he walks this map by position,
+    // and a row anywhere above the sites moves all eight of them down by one while something is
+    // producing. A row further down the screen is worth less than eight taps that stay put.
+    Engine.productionSummary(s, now)?.let { (producing, product, secondsLeft) ->
+        items.add(
+            Item(
+                Texts.s(
+                    R.string.map_producing_row,
+                    Counts.slots(producing),
+                    product,
+                    Durations.spoken(secondsLeft)
+                )
+            )
+        )
+    }
+
     return items
 }
 
