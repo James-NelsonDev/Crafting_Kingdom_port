@@ -1141,9 +1141,9 @@ object Engine {
                 st.slots.add(Slot())
                 st.expansions++
             }
-            return Msg(R.string.location_bought, listOf(Data.siteName(name), fmt(loc.unlock), st.slots.size), "new_building")
+            return Msg(R.string.location_bought, listOf(Data.siteName(name), fmt(loc.unlock), Counts.slots(st.slots.size)), "new_building")
         }
-        return Msg(R.string.location_here, listOf(Data.siteName(name), st.slots.size))
+        return Msg(R.string.location_here, listOf(Data.siteName(name), Counts.slots(st.slots.size)))
     }
 
     fun buySlot(s: GameState, name: String): Msg {
@@ -1460,7 +1460,7 @@ object Engine {
                 slot.durSec = s.productionTimeSec(p)
                 slot.count = s.unitsPerCycle(p)
             }
-            return Msg(R.string.automation_bought, listOf(slotIndex + 1, fmt(price), minutes), "automate_building")
+            return Msg(R.string.automation_bought, listOf(slotIndex + 1, fmt(price), Counts.minutes(minutes)), "automate_building")
         }
         slot.autoUntil = now + minutes * 60_000L
         if (!slot.producing) {
@@ -1469,7 +1469,7 @@ object Engine {
             slot.durSec = s.productionTimeSec(p)
             slot.count = s.unitsPerCycle(p)
         }
-        return Msg(R.string.automation_restarted, listOf(slotIndex + 1, minutes), "automate_building")
+        return Msg(R.string.automation_restarted, listOf(slotIndex + 1, Counts.minutes(minutes)), "automate_building")
     }
 
     // ---- selling and storage ---------------------------------------------------------------

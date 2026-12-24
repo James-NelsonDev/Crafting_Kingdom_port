@@ -7,14 +7,15 @@ package com.instinct.craftingkingdom
 object BoostLine {
 
     fun active(s: GameState, number: Int, slot: BoostSlot, now: Long): String {
-        val minutesLeft = ((slot.expiresAt - now) / 60000L).coerceAtLeast(0L)
+        // a boost in its last minute has one minute left, not zero
+        val left = Minutes.left(slot.expiresAt - now)
         val boost = Data.boost(slot.boostId)
-            ?: return Texts.s(R.string.boost_slot_active, number, boostName(slot.boostId), minutesLeft)
+            ?: return Texts.s(R.string.boost_slot_active, number, boostName(slot.boostId), left)
         return Texts.s(
             R.string.boost_slot_active_effect,
             number,
             boostName(slot.boostId),
-            minutesLeft,
+            left,
             boostEffectText(s, boost)
         )
     }

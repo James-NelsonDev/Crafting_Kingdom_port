@@ -35,7 +35,7 @@
     <string name="codex_nothing_uses">Nothing else uses it.</string>
     <string name="codex_recipe_locked">Recipe %1$s gold, not unlocked yet.</string>
     <string name="codex_site_line">%1$s. %2$s Makes %3$s. It opens for %4$s gold.</string>
-    <string name="codex_site_owned">%1$s. %2$s Makes %3$s. Yours, %4$d slots. The next slot costs %5$s gold, and automation starts at %6$s gold for %7$d minutes.</string>
+    <string name="codex_site_owned">%1$s. %2$s Makes %3$s. Yours, %4$s. The next slot costs %5$s gold, and automation starts at %6$s gold for %7$s.</string>
     <string name="codex_flavour_Lumberyard">The forest, where logs are cut and sawn into beams.</string>
     <string name="codex_flavour_Farm">The fields, where grain, wool and meat come from.</string>
     <string name="codex_flavour_Quarry">The hillside, where stone and ore are broken out of the rock.</string>

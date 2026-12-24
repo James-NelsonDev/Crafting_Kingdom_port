@@ -1441,7 +1441,7 @@ fun locationRows(
 ): List<Item> {
     val items = mutableListOf<Item>()
     val st = s.loc(name)
-    items.add(Item(Texts.s(R.string.screen_header, Data.siteName(name), st.slots.size), isHeading = true))
+    items.add(Item(Texts.s(R.string.screen_header, Data.siteName(name), Counts.slots(st.slots.size)), isHeading = true))
     // a slot the estate has given him has to be placeable where he is already looking at his
     // slots, or the reward is one he can be told about and never spend
     if (s.freeSlots > 0) {
@@ -1490,8 +1490,10 @@ fun locationRows(
                 ) { navigate(Screen.Picker(name, index)) }
             )
         } else {
-            val minutesLeft = ((slot.autoUntil - now) / 60000L).coerceAtLeast(0L)
             val automated = slot.autoUntil > now
+            // the milliseconds are passed on, not a minute count: the row that says it works the
+            // minutes out through Minutes, so a minute with anything left in it is one minute
+            val autoMsLeft = slot.autoUntil - now
             val line = if (slot.producing) {
                 val left = ((slot.start + slot.durSec * 1000L - now) / 1000L).coerceAtLeast(0L)
                 SlotLine.producing(
@@ -1499,14 +1501,14 @@ fun locationRows(
                     product,
                     left,
                     s.unitsPerCycle(product),
-                    if (automated) minutesLeft else null
+                    if (automated) autoMsLeft else null
                 )
             } else {
                 // a stopped slot says which product it is for and the whole reason it stopped: the
                 // store is full, or the first ingredient it cannot cover and what he holds
                 val idle = SlotStatus.idleLine(s, product, index + 1)
                 when {
-                    automated -> Texts.s(R.string.slot_idle_automated, index + 1, product.display, minutesLeft)
+                    automated -> Texts.s(R.string.slot_idle_automated, index + 1, product.display, Minutes.left(autoMsLeft))
                     idle != null -> idle
                     else -> Texts.s(R.string.slot_idle, index + 1, product.display)
                 }

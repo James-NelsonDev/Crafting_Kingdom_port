@@ -5,8 +5,8 @@
     <!-- ===== what the engine says back after an action ===== -->
     <string name="unknown_place">Unknown place.</string>
     <string name="location_costs">%1$s costs %2$s gold. You have %3$s.</string>
-    <string name="location_bought">You bought the %1$s for %2$s gold. It has %3$d slot.</string>
-    <string name="location_here">You are at the %1$s. %2$d slots.</string>
+    <string name="location_bought">You bought the %1$s for %2$s gold. It has %3$s.</string>
+    <string name="location_here">You are at the %1$s. %2$s.</string>
     <string name="location_not_owned">You do not own the %1$s.</string>
     <string name="slot_costs">An extra slot costs %1$s gold. You have %2$s.</string>
     <string name="slot_bought">Bought slot %1$d for %2$s gold.</string>
@@ -25,8 +25,8 @@
     <string name="production_started">Started %1$s at slot %2$d, %3$d seconds.</string>
     <string name="production_finished">Finished producing %1$s.</string>
     <string name="automation_costs">Automation costs %1$s gold. You have %2$s.</string>
-    <string name="automation_bought">Automation bought for slot %1$d for %2$s gold. It runs for %3$d minutes, and restarting it is free from now on.</string>
-    <string name="automation_restarted">Slot %1$d is automated for %2$d minutes.</string>
+    <string name="automation_bought">Automation bought for slot %1$d for %2$s gold. It runs for %3$s, and restarting it is free from now on.</string>
+    <string name="automation_restarted">Slot %1$d is automated for %2$s.</string>
     <string name="nothing_to_sell">You have no %1$s to sell.</string>
     <string name="sold">Sold %1$d %2$s for %3$s gold.</string>
     <string name="sold_all">Sold %1$s for %2$s gold.</string>
@@ -122,16 +122,16 @@
     <string name="loc_buy_ask">Buy the %1$s for %2$s gold? Double tap to confirm.</string>
 
     <!-- ===== one production site ===== -->
-    <string name="screen_header">%1$s. %2$d slots.</string>
+    <string name="screen_header">%1$s. %2$s.</string>
     <string name="slot_empty">Slot %1$d, empty, choose a product</string>
     <string name="slot_idle">Slot %1$d, %2$s, idle</string>
     <string name="slot_idle_store_full">Slot %1$d, %2$s, idle. The store is full, so nothing is made until you sell something</string>
     <string name="slot_idle_needs">Slot %1$d, %2$s, idle. Not enough for the ingredients</string>
     <string name="slot_producing">Slot %1$d, producing %2$s, %3$s left</string>
-    <string name="slot_idle_automated">Slot %1$d, %2$s, idle, automated for %3$s more minutes</string>
-    <string name="slot_producing_automated">Slot %1$d, producing %2$s, %3$s left, automated for %4$s more minutes</string>
+    <string name="slot_idle_automated">Slot %1$d, %2$s, idle, automated for %3$s more</string>
+    <string name="slot_producing_automated">Slot %1$d, producing %2$s, %3$s left, automated for %4$s more</string>
     <string name="slot_producing_many">Slot %1$d, producing %2$s, %3$s left, %4$d each cycle</string>
-    <string name="slot_producing_automated_many">Slot %1$d, producing %2$s, %3$s left, %4$d each cycle, automated for %5$s more minutes</string>
+    <string name="slot_producing_automated_many">Slot %1$d, producing %2$s, %3$s left, %4$d each cycle, automated for %5$s more</string>
     <string name="slot_change_product">Slot %1$d, choose a different product</string>
     <string name="automation_restart_free">Restart automation for slot %1$d, free, %2$d minutes</string>
     <string name="automation_buy">Buy automation for slot %1$d for %2$s gold, %3$d minutes</string>
@@ -226,8 +226,8 @@
 
     <!-- ===== boosts ===== -->
     <string name="boosts_header">Boosts. %1$d active of %2$d. Activation costs %3$s gold for %4$d minutes.</string>
-    <string name="boost_slot_active">Slot %1$d, %2$s, %3$s minutes left</string>
-    <string name="boost_slot_active_effect">Slot %1$d, %2$s, %3$s minutes left, %4$s</string>
+    <string name="boost_slot_active">Slot %1$d, %2$s, %3$s left</string>
+    <string name="boost_slot_active_effect">Slot %1$d, %2$s, %3$s left, %4$s</string>
     <string name="boost_slot_empty">Slot %1$d, empty. Start one from the list below</string>
     <string name="boost_line">%1$s, %2$s</string>
     <string name="boost_line_locked">%1$s, %2$s, locked</string>

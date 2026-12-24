@@ -24,13 +24,13 @@ class SlotLineTest {
     fun oneUnitA_cycleReadsAsBefore() {
         assertEquals(
             Texts.s(R.string.slot_producing, 2, logs.display, Durations.spoken(12L)),
-            SlotLine.producing(2, logs, 12L, units = 1, minutesLeft = null)
+            SlotLine.producing(2, logs, 12L, units = 1, autoMsLeft = null)
         )
     }
 
     @Test
     fun twoUnitsACycleAreSaidOutLoud() {
-        val line = SlotLine.producing(2, logs, 12L, units = 2, minutesLeft = null)
+        val line = SlotLine.producing(2, logs, 12L, units = 2, autoMsLeft = null)
         assertTrue("the output is still silent: $line", line.contains("2 each cycle"))
         assertTrue("the product is gone: $line", line.contains(logs.display))
         assertTrue("the time is gone: $line", line.contains("12"))
@@ -38,7 +38,7 @@ class SlotLineTest {
 
     @Test
     fun theAutomatedLineKeepsBothFacts() {
-        val line = SlotLine.producing(3, logs, 5L, units = 4, minutesLeft = 9L)
+        val line = SlotLine.producing(3, logs, 5L, units = 4, autoMsLeft = 9 * 60_000L)
         assertTrue("the output is gone: $line", line.contains("4 each cycle"))
         assertTrue("the automation is gone: $line", line.contains("9"))
     }
@@ -46,8 +46,8 @@ class SlotLineTest {
     @Test
     fun theAutomatedLineWithOneUnitIsUnchanged() {
         assertEquals(
-            Texts.s(R.string.slot_producing_automated, 3, logs.display, Durations.spoken(5L), 9L),
-            SlotLine.producing(3, logs, 5L, units = 1, minutesLeft = 9L)
+            Texts.s(R.string.slot_producing_automated, 3, logs.display, Durations.spoken(5L), Counts.minutes(9)),
+            SlotLine.producing(3, logs, 5L, units = 1, autoMsLeft = 9 * 60_000L)
         )
     }
 
@@ -67,13 +67,13 @@ class SlotLineTest {
     @Test
     fun aLongWaitIsSaidInMinutes() {
         val crown = Data.productNamed("Crown")!!
-        val line = SlotLine.producing(1, crown, 300L, units = 1, minutesLeft = null)
+        val line = SlotLine.producing(1, crown, 300L, units = 1, autoMsLeft = null)
         assertTrue("still counting in seconds: $line", line.contains("5 minutes"))
     }
 
     @Test
     fun aShortWaitStaysInSeconds() {
-        val line = SlotLine.producing(1, logs, 45L, units = 1, minutesLeft = null)
+        val line = SlotLine.producing(1, logs, 45L, units = 1, autoMsLeft = null)
         assertTrue("seconds were lost: $line", line.contains("45 seconds"))
     }
 
