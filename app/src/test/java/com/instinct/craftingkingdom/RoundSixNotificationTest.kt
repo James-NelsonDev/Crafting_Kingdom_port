@@ -236,8 +236,10 @@ class RoundSixNotificationTest {
             slots = mutableListOf(Slot(autoUntil = now + 4 * minute))
         )
         val line = WatchStatus.line(snapshot(s), now)
-        assertEquals(Texts.s(R.string.watch_now_one_automation, "4 minutes"), line.substringAfter(". "))
-        assertTrue(line, line.contains("4 minutes"))
+        // round eight rounds the countdown up to five minutes, so the words settle instead of the
+        // shade rewriting itself every minute; four minutes left is said as five
+        assertEquals(Texts.s(R.string.watch_now_one_automation, "5 minutes"), line.substringAfter(". "))
+        assertTrue(line, line.contains("5 minutes"))
     }
 
     @Test
@@ -257,7 +259,8 @@ class RoundSixNotificationTest {
         assertEquals(now + 3 * minute, snapshot.nextEndsAt)
         val line = WatchStatus.line(snapshot, now)
         assertTrue(line, line.contains("3"))
-        assertTrue(line, line.contains("3 minutes"))
+        // three minutes left is rounded up to five, the step the shade moves in
+        assertTrue(line, line.contains("5 minutes"))
     }
 
     @Test
