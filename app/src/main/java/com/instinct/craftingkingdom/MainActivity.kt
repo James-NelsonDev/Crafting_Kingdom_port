@@ -1476,7 +1476,7 @@ fun mapRows(
         ) { navigate(Screen.Boosts) }
     )
     items.add(Item(Texts.s(R.string.nav_princess, s.princessFavour)) { navigate(Screen.Princess) })
-    items.add(Item(Texts.s(R.string.nav_estate, s.estateLevelsBuilt)) { navigate(Screen.Estate) })
+    items.add(Item(Texts.s(R.string.nav_estate, Engine.estateLevel(s))) { navigate(Screen.Estate) })
 
     // what the game knows and how far he has come, below the estate and above the sites: the eight
     // sites keep the order he set, and the chest still never lands above Options

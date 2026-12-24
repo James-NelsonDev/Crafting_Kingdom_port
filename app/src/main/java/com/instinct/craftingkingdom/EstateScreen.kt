@@ -26,7 +26,10 @@ fun estateRows(
         Item(
             Texts.s(
                 R.string.estate_header,
-                s.estateLevelsBuilt,
+                // the level he is on, which is the number the row under this one and the codex use.
+                // It used to read estateLevelsBuilt, so a new estate said "level 0 of 40" over a
+                // row that said "Level 1 needs 50 Ladder"
+                Engine.estateLevel(s),
                 Data.homesteadLevels.size,
                 s.storageExtensionSize()
             ),
