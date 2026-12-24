@@ -193,6 +193,25 @@ fun cityRows(
                 }
             )
         }
+        // when the store is nearly full the order to sell in is a multiplication he does in his
+        // head, so the row that follows names the one good to sell first. It sits after every
+        // selling action, so the rows he taps by position have not moved
+        if (s.storageCap > 0 && used * 10 >= s.storageCap * 8) {
+            val biggest = stocked.maxByOrNull { it.second }
+            val p = biggest?.let { Data.product(it.first) }
+            if (biggest != null && p != null) {
+                items.add(
+                    Item(
+                        Texts.s(
+                            R.string.city_sell_first,
+                            p.display,
+                            biggest.second,
+                            Engine.fmt(s.salePrice(p) * biggest.second)
+                        )
+                    )
+                )
+            }
+        }
         // what the best price is and which of the four things that move it are moving it: every
         // selling action comes first and the explanation follows all of them, so the taps he came
         // here for are still the first thing within reach

@@ -1632,6 +1632,32 @@ object Engine {
     }
 
     /** what selling the whole storage would fetch right now, so the city can say it before he commits */
+    /**
+     * What is producing across every site, the product that lands first and how long it has left.
+     *
+     * The map used to say how many slots were producing and nothing about when, so the answer to
+     * "is anything about to land" was eight site visits. Null when nothing produces, which is the
+     * one case the map already explains with [Blocked.line].
+     */
+    fun productionSummary(s: GameState, now: Long): Triple<Int, String, Long>? {
+        var producing = 0
+        var soonest = Long.MAX_VALUE
+        var soonestProduct: String? = null
+        for (loc in s.locations.values) {
+            for (slot in loc.slots) {
+                if (!slot.producing) continue
+                producing++
+                val left = ((slot.start + slot.durSec * 1000L - now) / 1000L).coerceAtLeast(1L)
+                if (left < soonest) {
+                    soonest = left
+                    soonestProduct = Data.product(slot.product)?.display
+                }
+            }
+        }
+        val product = soonestProduct ?: return null
+        return Triple(producing, product, soonest)
+    }
+
     fun sellAllValue(s: GameState): Long {
         var total = 0L
         for ((id, have) in s.storage) {

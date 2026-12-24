@@ -520,6 +520,8 @@
     <string name="notice_boost_ended">a boost has ended</string>
     <string name="notice_chest">a chest is waiting on the map</string>
     <string name="notice_gift">the princess gift is waiting</string>
+    <string name="map_producing_row">%1$s producing. Next: %2$s in %3$s.</string>
+    <string name="city_sell_first">Nearly full. Sell %1$s first: %2$d of them, worth %3$s gold.</string>
     <string name="nav_codex">Codex, every good, site, boost and estate level</string>
     <string name="nav_statistics">Statistics, quests done and everything you have run up</string>
     <string name="nav_help">Help, how to move and what each screen holds</string>
