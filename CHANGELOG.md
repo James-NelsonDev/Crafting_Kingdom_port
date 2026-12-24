@@ -39,8 +39,11 @@ Output: app/build/outputs/apk/debug/app-debug.apk
   left it, before anything reads or writes it, and the last seven are kept. A Restore screen under
   Options says what each copy holds and what would go, and takes two taps.
 - The help screen names every row the screens build, and a test fails the build when a row has no
-  line here. The permanent notification's countdown settles at five minutes instead of counting
-  every minute down.
+  line here.
+- The permanent notification's countdown is spoken in five minute steps rather than counting every
+  minute down, so a ten minute automation posts twice instead of ten times. That is coarser than
+  before and it is deliberate: the last stretch of an automation says "5 minutes" until it ends,
+  which is the number he acts on.
 
 Not proved without a phone: that a real day's first open makes a copy, that the seven-day trim
 behaves when the phone's date jumps forward, and that TalkBack reads the restore ask as one
