@@ -11,7 +11,14 @@ object ProductLine {
         val price = Engine.fmt(p.sale)
         val time = Durations.spoken(p.timeSec.toLong())
         val needs = if (p.ingredients.isEmpty()) null else needs(p)
+        // what the ingredients would sell for, so a good that eats more than it pays is visible on
+        // the row he chooses from rather than worked out afterwards
+        val worth = ingredientWorth(p)
         return when {
+            description != null && needs != null && worth != null ->
+                Texts.s(R.string.product_line_desc_needs_worth, p.display, description, price, time, needs, Engine.fmt(worth))
+            needs != null && worth != null ->
+                Texts.s(R.string.product_line_needs_worth, p.display, price, time, needs, Engine.fmt(worth))
             description != null && needs != null ->
                 Texts.s(R.string.product_line_desc_needs, p.display, description, price, time, needs)
             description != null ->
@@ -31,6 +38,22 @@ object ProductLine {
         } else {
             Texts.s(R.string.product_locked_line_desc, p.display, description, Engine.fmt(p.recipePrice))
         }
+    }
+
+    /**
+     * What the ingredients are worth at their own base prices, or null when the good has none or
+     * one of them has no price in the data. Base prices, the same ones the row already quotes, so
+     * the two numbers on the line are measured the same way.
+     */
+    fun ingredientWorth(p: Prod): Long? {
+        if (p.ingredients.isEmpty()) return null
+        var total = 0L
+        for ((name, count) in p.ingredients) {
+            val ing = Data.productNamed(name) ?: return null
+            if (ing.sale <= 0L || count <= 0) return null
+            total += ing.sale * count
+        }
+        return total
     }
 
     /** "2 Grain, 1 Milk", in the order the data gives them */

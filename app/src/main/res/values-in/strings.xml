@@ -104,6 +104,8 @@
     <string name="back_to_map">Kembali ke peta</string>
     <string name="back">Kembali</string>
     <string name="product_line">%1$s, %2$s emas per buah, %3$s</string>
+    <string name="product_line_needs_worth">%1$s, %2$s emas per buah, %3$s. Butuh %4$s, senilai %5$s emas</string>
+    <string name="product_line_desc_needs_worth">%1$s, %2$s. %3$s emas per buah, %4$s. Butuh %5$s, senilai %6$s emas</string>
     <string name="product_line_needs">%1$s, %2$s emas per buah, %3$s. Butuh %4$s</string>
     <string name="product_locked_line">%1$s, terkunci, buka seharga %2$s emas</string>
     <string name="product_line_desc">%1$s, %2$s. %3$s emas per buah, %4$s</string>
@@ -228,6 +230,7 @@
     <string name="quest_progress">%1$s. Kemajuan %2$s dari %3$s.</string>
     <string name="quest_blocked">%1$s. Belum: butuh lokasi atau resep yang belum kamu punya.</string>
     <string name="quest_progress_claim">%1$s. Kemajuan %2$s dari %3$s. Selesai. Ambil</string>
+    <string name="ascend_ask_nothing">Naik dan mulai ronde baru? Tempat, emas, slot dan gudangmu semua direset, dan belum ada yang kamu simpan: belum ada hadiah misi. Ketuk dua kali untuk memastikan.</string>
     <string name="ascend_ask">Naik dan mulai putaran baru? Lokasi, emas dan gudangmu direset, dan kamu menyimpan %1$d hadiah quest. Ketuk dua kali untuk memastikan.</string>
     <string name="ascend_cancel">Lanjut bermain, jangan naik</string>
     <string name="quest_reroll">Reroll jadi produk lain seharga %1$s emas</string>
@@ -253,6 +256,8 @@
     <string name="options_watch_never">Pemantau belum pernah memeriksa gudang.</string>
     <string name="options_watch_off">Pemantau mati, karena notifikasi produksi dimatikan.</string>
     <string name="options_blocked_row">Android memblokir notifikasi game ini, jadi gudang penuh dan otomasi yang selesai tidak akan diberitahukan. Buka pengaturan notifikasi untuk mengizinkannya.</string>
+    <string name="options_silenced_row">Hapemu sedang membisukan notifikasi sekarang, jadi gudang penuh dan otomasi selesai tidak akan diberitahukan sampai kembali normal. Game ini tidak bisa mengubahnya untukmu.</string>
+    <string name="options_silenced_test_alert">Tes alarm tidak bisa datang, karena hapemu sedang membisukan notifikasi sekarang.</string>
     <string name="options_blocked_opening">Membuka pengaturan notifikasi game ini.</string>
     <string name="options_test_alert_row">Kirim peringatan percobaan tentang gudang</string>
     <string name="options_test_alert_sent">Peringatan percobaan terkirim. Buka panel notifikasi dan tekan tombolnya untuk melihat apa yang terjadi.</string>

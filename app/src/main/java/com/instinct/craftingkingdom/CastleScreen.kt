@@ -108,7 +108,14 @@ fun castleRows(
         }
     }
     if (ascendArmed) {
-        items.add(Item(Texts.s(R.string.ascend_ask, s.claims.size)) { ascendTap() })
+        // at the start of a round there is nothing banked, and "you keep 0 quest rewards" says the
+        // least at the moment the tap costs the most: it lists what goes instead
+        items.add(
+            Item(
+                if (s.claims.isEmpty()) Texts.s(R.string.ascend_ask_nothing)
+                else Texts.s(R.string.ascend_ask, s.claims.size)
+            ) { ascendTap() }
+        )
         items.add(Item(Texts.s(R.string.ascend_cancel)) { ascendCancel() })
     } else {
         items.add(Item(Texts.s(R.string.ascend)) { ascendTap() })
