@@ -114,6 +114,7 @@ object HelpCoverage {
             R.string.quest_reroll,
             R.string.ascend,
             R.string.ascend_ask,
+            R.string.ascend_ask_nothing,
             R.string.ascend_cancel
         ),
         R.string.help_screen_boosts to listOf(
@@ -151,6 +152,8 @@ object HelpCoverage {
         ),
         R.string.help_screen_picker to listOf(
             R.string.product_line,
+            R.string.product_line_needs_worth,
+            R.string.product_line_desc_needs_worth,
             R.string.product_line_desc,
             R.string.product_line_desc_needs,
             R.string.product_line_needs,
@@ -217,7 +220,8 @@ object HelpCoverage {
             R.string.watch_now_automations
         ),
         R.string.help_rule_blocked_notifications to listOf(
-            R.string.options_blocked_row
+            R.string.options_blocked_row,
+            R.string.options_silenced_row
         ),
         R.string.help_rule_test_alert to listOf(
             R.string.options_test_alert_row

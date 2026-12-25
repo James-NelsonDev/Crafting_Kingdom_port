@@ -145,6 +145,8 @@
 
     <!-- ===== choosing a product ===== -->
     <string name="product_line">%1$s, %2$s gold each, %3$s</string>
+    <string name="product_line_needs_worth">%1$s, %2$s gold each, %3$s. Needs %4$s, worth %5$s gold</string>
+    <string name="product_line_desc_needs_worth">%1$s, %2$s. %3$s gold each, %4$s. Needs %5$s, worth %6$s gold</string>
     <string name="product_line_needs">%1$s, %2$s gold each, %3$s. Needs %4$s</string>
     <string name="product_locked_line">%1$s, locked, unlock for %2$s gold</string>
     <string name="product_line_desc">%1$s, %2$s. %3$s gold each, %4$s</string>
@@ -258,6 +260,7 @@
     <string name="quest_progress">%1$s. Progress %2$s of %3$s.</string>
     <string name="quest_blocked">%1$s. Not yet: it needs a site or a recipe you do not have.</string>
     <string name="quest_progress_claim">%1$s. Progress %2$s of %3$s. Complete. Claim</string>
+    <string name="ascend_ask_nothing">Ascend and start a new round? Your sites, gold, slots and store all reset, and you keep nothing yet: no quest rewards are banked. Double tap to confirm.</string>
     <string name="ascend_ask">Ascend and start a new round? Your sites, gold and store reset, and you keep %1$d quest rewards. Double tap to confirm.</string>
     <string name="ascend_cancel">Keep playing, do not ascend</string>
     <string name="quest_reroll">Reroll into another product for %1$s gold</string>
@@ -285,6 +288,8 @@
     <string name="options_watch_never">The watcher has not looked at the store yet.</string>
     <string name="options_watch_off">The watcher is off, because production notifications are off.</string>
     <string name="options_blocked_row">Android is blocking this game\'s notifications, so a full store and a finished automation will go unsaid. Open the notification settings to allow them.</string>
+    <string name="options_silenced_row">Your phone is silencing notifications right now, so a full store and a finished automation will go unsaid until it is back to normal. This game cannot change that for you.</string>
+    <string name="options_silenced_test_alert">The test alert cannot arrive, because your phone is silencing notifications right now.</string>
     <string name="options_blocked_opening">Opening this game\'s notification settings.</string>
     <string name="options_test_alert_row">Send a test alert about the store</string>
     <string name="options_test_alert_sent">Test alert sent. Open the notification shade and press its action to see what it does.</string>

@@ -34,7 +34,8 @@ class HelpCoverageTest {
         "music_now", "music_muted_now", "music_on_now",
         "effects_now", "sfx_muted_now", "sfx_on_now",
         "notifications_now_on", "notifications_now_off",
-        "options_blocked_opening", "options_test_alert_blocked", "options_test_alert_sent"
+        "options_blocked_opening", "options_test_alert_blocked", "options_test_alert_sent",
+        "options_silenced_test_alert"
     )
 
     @Before

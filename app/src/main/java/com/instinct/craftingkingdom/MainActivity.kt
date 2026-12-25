@@ -2186,6 +2186,10 @@ fun buildItems(
                         act(Msg(R.string.options_blocked_opening))
                     }
                 )
+            } else if (Blocking.silencedByMode(ctx)) {
+                // the app may post and the channel is on, but the phone is in a mode that silences
+                // it anyway. The row says so and offers nothing: the mode is his to choose
+                items.add(Item(Texts.s(R.string.options_silenced_row)))
             }
 
             // the alert he can fire himself: the same builder the watcher posts through, armed with
@@ -2194,6 +2198,8 @@ fun buildItems(
                 Item(Texts.s(R.string.options_test_alert_row)) {
                     if (Blocking.reasons(ctx)) {
                         act(Msg(R.string.options_test_alert_blocked, sound = "error"))
+                    } else if (Blocking.silencedByMode(ctx)) {
+                        act(Msg(R.string.options_silenced_test_alert, sound = "error"))
                     } else {
                         WatchService.postFullAlert(ctx, Engine.storageContents(s), now)
                         act(Msg(R.string.options_test_alert_sent))
