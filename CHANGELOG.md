@@ -13,6 +13,24 @@ gradle-8.7-bin.zip.
 
 Output: app/build/outputs/apk/debug/app-debug.apk
 
+## 0.9.31 - round ten
+
+Three small rows, no new numbers and nothing moved.
+
+- Ascending at the start of a round now says what goes: your sites, gold, slots and store reset,
+  and there is nothing banked yet. It used to say "you keep 0 quest rewards", which is true and
+  says the least at the moment the tap costs the most.
+- If the phone itself is silencing notifications, Options says so, and the test alert refuses
+  instead of pretending it was sent. A phone in do not disturb silenced the full-store alert as
+  thoroughly as a block and the game said nothing about it. The row tells you; changing the phone's
+  mode stays yours.
+- The picker row says what a good's ingredients are worth, beside what the good pays. A recipe that
+  eats more than it sells for is now visible on the row you choose from.
+
+Not provable without a phone: that the do not disturb row appears when the phone is in a mode, and
+disappears when it is not. The check reads the phone's interruption filter; what is tested is that
+the row is wired and says the right words.
+
 ## 0.9.30 - round nine
 
 - The last ten things the game said are kept, and Options has a Messages row that opens them: "Say
